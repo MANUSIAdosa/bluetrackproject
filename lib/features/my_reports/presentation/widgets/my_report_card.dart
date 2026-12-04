@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -29,153 +30,131 @@ class MyReportCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final languageCode = Localizations.localeOf(context).languageCode;
     final textTheme = Theme.of(context).textTheme;
+    final scheme = context.colorScheme;
     final categoryColor = context.p04CategoryColor(report.category);
     final statusColor = context.p04StatusColor(report.status);
 
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppDimens.cardRadius),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      child: InkWell(
-        key: ValueKey('my-report-${report.id}'),
-        onTap: onTap,
-        child: Stack(
-          children: [
-            Positioned(
-              left: 0,
-              top: 0,
-              bottom: 0,
-              width: 4,
-              child: ColoredBox(color: statusColor),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+    final hasProof =
+        report.status == ReportStatus.completed && report.hasCompletionProof;
+    final dateLabel = P04Format.date(report.reportedAt.toLocal(), languageCode);
+    final semanticsLabel =
+        '${context.p04StatusLabel(report.status)}, '
+        '${context.p04CategoryLabel(report.category)}, '
+        '$dateLabel. ${report.title}. '
+        '${context.tr('my_reports.open_detail')}.';
+
+    return Semantics(
+      key: ValueKey('my-report-${report.id}'),
+      container: true,
+      button: true,
+      label: semanticsLabel,
+      onTap: onTap,
+      customSemanticsActions: hasProof
+          ? {
+              CustomSemanticsAction(
+                label: context.tr('my_reports.completion_proof_available'),
+              ): onCompletionProofTap ?? onTap,
+            }
+          : null,
+      child: ExcludeSemantics(
+        child: Card(
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppDimens.cardRadius),
+            side: BorderSide(color: scheme.outlineVariant),
+          ),
+          child: InkWell(
+            // Semantics lives on the wrapper above so the card exposes one
+            // focusable action (plus the proof custom action).
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(AppDimens.spacingLG),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      _LeadingVisual(
-                        report: report,
-                        categoryColor: categoryColor,
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: SizedBox(
+                          width: 88,
+                          height: 88,
+                          child: _LeadingVisual(
+                            report: report,
+                            categoryColor: categoryColor,
+                          ),
+                        ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: AppDimens.spacingMD),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              context.p04CategoryLabel(report.category),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: textTheme.labelSmall?.copyWith(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                                color: categoryColor,
-                              ),
+                            Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: AppDimens.spacingMD,
+                              runSpacing: AppDimens.spacingXS,
+                              children: [
+                                ReportMetadataChip(
+                                  icon: context.p04StatusIcon(report.status),
+                                  label: context.p04StatusLabel(report.status),
+                                  color: statusColor,
+                                  foregroundColor: context.p04StatusForeground(
+                                    report.status,
+                                  ),
+                                  iconSize: 14,
+                                  fontSize: 12,
+                                ),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.calendar_today_outlined,
+                                      size: 14,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                    const SizedBox(width: AppDimens.spacingXS),
+                                    Flexible(
+                                      child: Text(
+                                        P04Format.dateCompact(
+                                          report.reportedAt.toLocal(),
+                                          languageCode,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: textTheme.bodySmall?.copyWith(
+                                          color: scheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 6),
                             Text(
                               report.title,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: textTheme.titleSmall?.copyWith(
-                                fontSize: 15,
                                 height: 1.35,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
+                                color: scheme.onSurface,
                               ),
                             ),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                const Icon(
-                                  Icons.calendar_today_outlined,
-                                  size: 14,
-                                  color: AppColors.textSecondary,
-                                ),
-                                const SizedBox(width: 4),
-                                Flexible(
-                                  child: Text(
-                                    P04Format.date(
-                                      report.reportedAt.toLocal(),
-                                      languageCode,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: textTheme.bodySmall?.copyWith(
-                                      fontSize: 12,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
+                            const SizedBox(height: AppDimens.spacingSM),
+                            _ReportMeta(report: report),
                           ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  const Divider(height: 1, color: AppColors.border),
-                  const SizedBox(height: 8),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Wrap(
-                          spacing: 10,
-                          runSpacing: 6,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            ReportMetadataChip(
-                              icon: context.p04StatusIcon(report.status),
-                              label: context.p04StatusLabel(report.status),
-                              color: statusColor,
-                              foregroundColor: context.p04StatusForeground(
-                                report.status,
-                              ),
-                              iconSize: 14,
-                              fontSize: 12,
-                            ),
-                            ReportMetadataChip(
-                              icon: Icons.speed_outlined,
-                              label: context.tr('my_reports.severity_chip', {
-                                'level': context.p04SeverityLabel(
-                                  report.severity,
-                                ),
-                              }),
-                              color: context.p04SeverityColor(report.severity),
-                              filled: false,
-                              padding: EdgeInsets.zero,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      const SizedBox(
-                        width: 20,
-                        height: 24,
-                        child: Align(
-                          alignment: Alignment.topCenter,
-                          child: Icon(
-                            Icons.chevron_right,
-                            size: 20,
-                            color: AppColors.inactiveTab,
-                          ),
                         ),
                       ),
                     ],
                   ),
                   if (report.status == ReportStatus.completed &&
                       report.hasCompletionProof) ...[
-                    const SizedBox(height: 8),
+                    const SizedBox(height: AppDimens.spacingMD),
                     _CompletionProofMarker(
                       onTap: onCompletionProofTap ?? onTap,
                     ),
@@ -183,9 +162,65 @@ class MyReportCard extends StatelessWidget {
                 ],
               ),
             ),
-          ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+/// Category and severity line shared by the card body.
+class _ReportMeta extends StatelessWidget {
+  const _ReportMeta({required this.report});
+
+  final Report report;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Wrap(
+      spacing: AppDimens.spacingMD,
+      runSpacing: 2,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              context.p04CategoryIcon(report.category),
+              size: 14,
+              color: scheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: AppDimens.spacingXS),
+            Flexible(
+              child: Text(
+                context.p04CategoryLabel(report.category),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+        ReportMetadataChip(
+          icon: Icons.speed_outlined,
+          label: context.tr('my_reports.severity_chip', {
+            'level': context.p04SeverityLabel(report.severity),
+          }),
+          color: scheme.onSurfaceVariant,
+          foregroundColor: scheme.onSurfaceVariant,
+          filled: false,
+          padding: EdgeInsets.zero,
+          iconSize: 14,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+      ],
     );
   }
 }
@@ -199,17 +234,14 @@ class _LeadingVisual extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final placeholder = Container(
-      width: 64,
-      height: 64,
-      decoration: BoxDecoration(
-        color: categoryColor.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Icon(
-        context.p04CategoryIcon(report.category),
-        size: 26,
-        color: categoryColor,
+    final placeholder = ColoredBox(
+      color: categoryColor.withValues(alpha: 0.12),
+      child: Center(
+        child: Icon(
+          context.p04CategoryIcon(report.category),
+          size: 32,
+          color: context.p04CategoryForeground(report.category),
+        ),
       ),
     );
 
@@ -219,15 +251,11 @@ class _LeadingVisual extends StatelessWidget {
       image: true,
       label: context.tr('my_reports.card_photo_semantics'),
       child: ExcludeSemantics(
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: Image.asset(
-            report.photoPaths.first,
-            width: 64,
-            height: 64,
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => placeholder,
-          ),
+        child: Image.asset(
+          report.photoPaths.first,
+          cacheWidth: (88 * MediaQuery.devicePixelRatioOf(context)).round(),
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => placeholder,
         ),
       ),
     );
@@ -237,7 +265,7 @@ class _LeadingVisual extends StatelessWidget {
 /// Shortcut on completed reports that carry proof.
 ///
 /// It lives on its own full-width row under the status chips, so it never
-/// wraps beside them, and it opens the detail sheet at the proof section.
+/// wraps beside them, and it opens the detail page at the proof section.
 class _CompletionProofMarker extends StatelessWidget {
   const _CompletionProofMarker({required this.onTap});
 
@@ -262,7 +290,7 @@ class _CompletionProofMarker extends StatelessWidget {
             borderRadius: borderRadius,
             onTap: onTap,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44),
+              constraints: const BoxConstraints(minHeight: 48),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
@@ -273,7 +301,7 @@ class _CompletionProofMarker extends StatelessWidget {
                     const Icon(
                       Icons.fact_check_outlined,
                       size: 16,
-                      color: AppColors.success,
+                      color: AppColors.successDeep,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -282,9 +310,8 @@ class _CompletionProofMarker extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: textTheme.bodySmall?.copyWith(
-                          fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.success,
+                          color: AppColors.successDeep,
                         ),
                       ),
                     ),

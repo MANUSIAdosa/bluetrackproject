@@ -68,7 +68,7 @@ class ExploreHeader extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppDimens.spacingLG,
-                AppDimens.spacingXS,
+                AppDimens.spacingSM,
                 AppDimens.spacingLG,
                 AppDimens.spacingSM,
               ),

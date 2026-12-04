@@ -95,8 +95,9 @@ class _CategoryTile extends StatelessWidget {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
       // "Semua" is text-only; the other categories keep their artwork.
+      // No blank leading either, so its label aligns with the sheet edge.
       leading: categoryId == 'semua'
-          ? const SizedBox(width: 38)
+          ? null
           : Container(
               width: 38,
               height: 38,

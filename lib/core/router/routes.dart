@@ -33,6 +33,7 @@ abstract final class Routes {
   static const report = '/report';
   static const reportSuccess = '/report/success/:id';
   static const myReports = '/my-reports';
+  static const myReportDetail = '/my-reports/:reportId';
   static const myActions = '/my-actions';
   static const communityActionApply = '/community-action/apply';
   static const donationTrace = '/support/trace/:donationId';
@@ -62,6 +63,8 @@ abstract final class Routes {
 
   static String reportSuccessUrl(String reportId) =>
       '/report/success/$reportId';
+
+  static String myReportDetailUrl(String reportId) => '/my-reports/$reportId';
 
   /// Whether [location] would resolve to a registered route. Segments match
   /// either literally or when the template segment is a `:param` slot. P13
@@ -104,6 +107,7 @@ abstract final class Routes {
     report,
     reportSuccess,
     myReports,
+    myReportDetail,
     myActions,
     communityActionApply,
     donationTrace,

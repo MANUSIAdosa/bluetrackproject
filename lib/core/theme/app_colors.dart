@@ -22,9 +22,16 @@ abstract final class AppColors {
 
   /// Text green for the "reached" chip; bright success is a fill/progress
   /// colour and is too light for 11px text.
-  static const Color successDeep = Color(0xFF15803D);
+  static const Color successDeep = Color(0xFF166534);
   static const Color warning = Color(0xFFF59E0B);
+
+  /// Text/icon amber that clears 4.5:1 on white; the bright [warning] stays a
+  /// fill colour for pending states.
+  static const Color warningDeep = Color(0xFFB45309);
   static const Color danger = Color(0xFFDC2626);
+
+  /// Text/icon red for labels on a danger tint; bright [danger] is a fill.
+  static const Color dangerDeep = Color(0xFFB91C1C);
 
   /// Unselected navigation content. Slate rather than the old #94A3B8, which
   /// measured 2.56:1 on white and failed WCAG AA for both labels and icons.

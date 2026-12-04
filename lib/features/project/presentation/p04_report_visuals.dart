@@ -36,6 +36,19 @@ extension P04ReportVisuals on BuildContext {
     ReportCategory.affectedWildlife => AppColors.teal,
   };
 
+  /// Text and icon colour for category labels.
+  ///
+  /// [p04CategoryColor] is the accent for artwork and fills; at 12px on white
+  /// its bright teal/coral/success variants only reach 2.5-3.3:1. The deep
+  /// variant of the same hue clears 4.5:1 for every category.
+  Color p04CategoryForeground(ReportCategory category) => switch (category) {
+    ReportCategory.marineDebris => AppColors.oceanDeep,
+    ReportCategory.damagedReef => AppColors.coralDeep,
+    ReportCategory.deforestedMangrove => AppColors.successDeep,
+    ReportCategory.destructiveFishing => AppColors.dangerDeep,
+    ReportCategory.affectedWildlife => AppColors.tealDeep,
+  };
+
   /// Severity label, which is also the chart y-axis label.
   String p04SeverityLabel(ReportSeverity severity) => tr(switch (severity) {
     ReportSeverity.low => 'p04_severity_low',
@@ -48,6 +61,16 @@ extension P04ReportVisuals on BuildContext {
     ReportSeverity.low => AppColors.success,
     ReportSeverity.medium => AppColors.warning,
     ReportSeverity.high => AppColors.danger,
+  };
+
+  /// Text and icon colour for severity labels.
+  ///
+  /// Bright amber at 12px is 2.15:1 on white; [AppColors.warningDeep] brings
+  /// the "Sedang" label to 5.03:1. Low/high reuse the deep green/red tokens.
+  Color p04SeverityForeground(ReportSeverity severity) => switch (severity) {
+    ReportSeverity.low => AppColors.successDeep,
+    ReportSeverity.medium => AppColors.warningDeep,
+    ReportSeverity.high => AppColors.dangerDeep,
   };
 
   /// Workflow status label.

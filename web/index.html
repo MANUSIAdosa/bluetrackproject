@@ -31,6 +31,18 @@
 
   <title>blue_track</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    /* image_picker_web mounts a visible file-input host; keep it off-screen
+       while leaving the element available for programmatic clicks. */
+    flt-image-picker-inputs {
+      position: fixed;
+      left: -9999px;
+      top: -9999px;
+      width: 0;
+      height: 0;
+      overflow: hidden;
+    }
+  </style>
 </head>
 <body>
   <!--
