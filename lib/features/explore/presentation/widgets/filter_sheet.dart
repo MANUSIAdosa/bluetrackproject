@@ -66,7 +66,7 @@ Future<ExploreFilterSelection?> showExploreFilterSheet(
   context: context,
   isScrollControlled: true,
   showDragHandle: true,
-  backgroundColor: AppColors.surface,
+  backgroundColor: context.colorScheme.surface,
   builder: (_) => _ExploreFilterSheet(
     selection: selection,
     userLocationLabel: userLocationLabel,
@@ -113,17 +113,16 @@ class _ExploreFilterSheetState extends State<_ExploreFilterSheet> {
                   Expanded(
                     child: Text(
                       context.tr('p03_filter_title'),
-                      style: const TextStyle(
-                        fontSize: 20,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
+                        color: context.colorScheme.onSurface,
                       ),
                     ),
                   ),
                   IconButton(
                     key: const ValueKey('explore.filter.close'),
                     tooltip: context.tr('p03_filter_close'),
-                    icon: const Icon(Icons.close),
+                    icon: const Icon(Icons.close, size: 20),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
@@ -182,6 +181,17 @@ class _ExploreFilterSheetState extends State<_ExploreFilterSheet> {
                           ),
                       ],
                     ),
+                    // One honest disclosure for the simulated distances,
+                    // instead of a "(mock)" qualifier on every label.
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: Text(
+                        context.tr('explore.mockNotice'),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: context.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
                     // No connectivity package exists, so the offline state can
                     // only be set by hand. The switch is debug-only.
                     if (kDebugMode) ...[
@@ -194,35 +204,63 @@ class _ExploreFilterSheetState extends State<_ExploreFilterSheet> {
             ),
             Container(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                border: Border(top: BorderSide(color: AppColors.border)),
+              decoration: BoxDecoration(
+                color: context.colorScheme.surface,
+                border: Border(
+                  top: BorderSide(color: context.colorScheme.outlineVariant),
+                ),
               ),
-              child: Row(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    flex: 3,
-                    child: OutlinedButton(
-                      key: const ValueKey('explore.filter.reset'),
-                      onPressed: () =>
-                          setState(() => _draft = _draft.withoutRefinements),
-                      child: Text(context.tr('p03_filter_reset')),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 5,
-                    child: FilledButton(
-                      key: const ValueKey('explore.filter.apply'),
-                      onPressed: () => Navigator.of(context).pop(_draft),
-                      child: Text(
-                        count == null
-                            ? context.tr('p03_filter_apply')
-                            : context.tr('p03_filter_result_count', {
-                                'n': '$count',
-                              }),
+                  if (count == 0) ...[
+                    Text(
+                      context.tr('p03_filter_zero_hint'),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: context.colorScheme.onSurfaceVariant,
                       ),
                     ),
+                    const SizedBox(height: 8),
+                  ],
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: OutlinedButton(
+                          key: const ValueKey('explore.filter.reset'),
+                          // Ocean label is 4.10:1; deep ocean clears AA.
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor:
+                                context.colorScheme.onPrimaryContainer,
+                          ),
+                          onPressed: () => setState(
+                            () => _draft = _draft.withoutRefinements,
+                          ),
+                          child: Text(context.tr('p03_filter_reset')),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        flex: 5,
+                        child: FilledButton(
+                          key: const ValueKey('explore.filter.apply'),
+                          // White on ocean is 4.10:1; deep ocean clears AA.
+                          style: FilledButton.styleFrom(
+                            backgroundColor:
+                                context.colorScheme.onPrimaryContainer,
+                          ),
+                          onPressed: () => Navigator.of(context).pop(_draft),
+                          child: Text(
+                            count == null
+                                ? context.tr('p03_filter_apply')
+                                : context.tr('p03_filter_result_count', {
+                                    'n': '$count',
+                                  }),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -251,8 +289,8 @@ class _FilterGroup extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.border),
+        color: context.colorScheme.surface,
+        border: Border.all(color: context.colorScheme.outlineVariant),
         borderRadius: BorderRadius.circular(AppDimens.cardRadius),
       ),
       child: Column(
@@ -265,20 +303,17 @@ class _FilterGroup extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    fontSize: 14,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
                     fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                    color: context.colorScheme.onSurface,
                   ),
                 ),
                 if (helper != null) ...[
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 4),
                   Text(
                     helper!,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: context.colorScheme.onSurfaceVariant),
                   ),
                 ],
               ],
@@ -307,33 +342,33 @@ class _FilterOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: selected ? AppColors.ocean : AppColors.textPrimary,
-                  ),
-                ),
-              ),
-              Icon(
-                selected ? Icons.radio_button_checked : Icons.radio_button_off,
-                size: 20,
-                color: selected ? AppColors.ocean : AppColors.inactiveTab,
-              ),
-            ],
+    // Material 3 radio row: one tap target per option, with an explicit
+    // unselected outline colour that clears the 3:1 non-text contrast bar.
+    return RadioGroup<bool>(
+      groupValue: selected,
+      onChanged: (_) => onTap(),
+      child: Material(
+        color: Colors.transparent,
+        child: RadioListTile<bool>(
+          value: true,
+          title: Text(
+            label,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected
+                  ? context.colorScheme.onPrimaryContainer
+                  : context.colorScheme.onSurface,
+            ),
           ),
+          activeColor: context.colorScheme.primary,
+          fillColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? context.colorScheme.primary
+                : context.colorScheme.onSurfaceVariant,
+          ),
+          selected: selected,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+          visualDensity: VisualDensity.compact,
         ),
       ),
     );

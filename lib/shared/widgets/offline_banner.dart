@@ -24,16 +24,17 @@ class OfflineBanner extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Row(
                 children: [
-                  const Icon(Icons.cloud_off, size: 16, color: Colors.white),
+                  Icon(
+                    Icons.cloud_off,
+                    size: 16,
+                    color: context.colorScheme.onSurface,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       context.tr('shell.offline'),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: Theme.of(context).textTheme.labelMedium
+                          ?.copyWith(color: context.colorScheme.onSurface),
                     ),
                   ),
                 ],

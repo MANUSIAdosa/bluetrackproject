@@ -46,7 +46,10 @@ Future<void> _pump(
   await tester.pumpWidget(
     wrapPage(
       MediaQuery(
-        data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+        // Derive from the configured view so the device size (including the
+        // 800dp tablet case) reaches the widget under test.
+        data: MediaQueryData.fromView(tester.view)
+            .copyWith(textScaler: TextScaler.linear(scale)),
         child: ExplorePage(
           projectRepository: FakeProjectRepository(_projects),
           filterRepository: FakeFilterRepository(_categories),
@@ -76,6 +79,14 @@ Future<void> _pump(
           AssetImage('assets/icons/categories/$id.png'),
           context,
         );
+      }
+      for (final asset in const [
+        'assets/mock/report_photo_wildlife.png',
+        'assets/mock/report_photo_coral_reef.png',
+        'assets/mock/report_photo_mangrove.png',
+        'assets/mock/report_photo_marine_debris.png',
+      ]) {
+        await precacheImage(AssetImage(asset), context);
       }
     });
   }
@@ -228,7 +239,7 @@ void main() {
     await _loadRealData(tester);
     await _pump(tester, size: const Size(390, 844));
     await tester.drag(
-      find.byKey(const ValueKey('explore.forYouRail')),
+      find.byKey(const ValueKey('explore.forYouList')),
       const Offset(-120, 0),
     );
     await tester.pump(const Duration(milliseconds: 50));
@@ -241,6 +252,12 @@ void main() {
   testWidgets('explore tablet', (tester) async {
     await _loadRealData(tester);
     await _pump(tester, size: const Size(800, 1000));
+    // Prove the tablet width actually reaches the widget, otherwise the
+    // golden would only capture a scaled phone layout.
+    expect(
+      MediaQuery.sizeOf(tester.element(find.byType(ExplorePage))).width,
+      800,
+    );
     expect(tester.takeException(), isNull);
     await expectLater(
       find.byType(ExplorePage),

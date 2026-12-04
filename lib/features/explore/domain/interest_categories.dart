@@ -12,6 +12,9 @@ abstract final class InterestCategories {
     'sampah_laut': [],
     'terumbu_karang': ['karang'],
     'mangrove': ['mangrove'],
+    // Release 1 intentionally maps fisheries to seagrass; onboarding tells the
+    // donor that fisheries-specific projects are not available yet. Replace
+    // this with a dedicated category once the mock data has one.
     'perikanan': ['lamun'],
     'satwa_laut': ['penyu', 'mamalia_laut'],
   };
