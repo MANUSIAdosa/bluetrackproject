@@ -16,6 +16,7 @@ class Project {
     required this.about,
     required this.budget,
     required this.galleryColors,
+    this.coverAsset,
   });
 
   final String id;
@@ -35,8 +36,12 @@ class Project {
   final List<String> about;
   final List<BudgetLine> budget;
 
-  /// Hex colors used as gallery placeholders (no image assets in mock data).
+  /// Hex colors used as gallery placeholders when no cover asset exists.
   final List<String> galleryColors;
+
+  /// Optional evidence cover from the project's own report photos. When null
+  /// or missing, the card falls back to [galleryColors] and the wave artwork.
+  final String? coverAsset;
 
   double get progress =>
       targetAmount == 0 ? 0 : (raisedAmount / targetAmount).clamp(0.0, 1.0);
@@ -59,6 +64,7 @@ class Project {
         .map((e) => BudgetLine.fromJson(e as Map<String, dynamic>))
         .toList(),
     galleryColors: (json['galleryColors'] as List<dynamic>).cast<String>(),
+    coverAsset: json['coverAsset'] as String?,
   );
 
   /// Round-trips [Project.fromJson] — used to cache a project for offline use.
@@ -81,6 +87,7 @@ class Project {
         {'item': line.item, 'amount': line.amount, 'percent': line.percent},
     ],
     'galleryColors': galleryColors,
+    'coverAsset': coverAsset,
   };
 }
 

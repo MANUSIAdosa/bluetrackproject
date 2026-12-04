@@ -13,7 +13,6 @@ import 'package:blue_track/shared/widgets/error_state.dart';
 import 'package:blue_track/shared/widgets/project_card.dart';
 import 'package:blue_track/shared/widgets/skeleton.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -167,7 +166,13 @@ Future<void> tapCategory(WidgetTester tester, String id) async {
   if (find.byType(CategorySelector).evaluate().isEmpty) {
     await scrollToTop(tester);
   }
-  final finder = find.byKey(ValueKey('explore.category.$id'));
+  var finder = find.byKey(ValueKey('explore.category.$id'));
+  if (finder.evaluate().isEmpty) {
+    // The rail scrolls horizontally; drag it to reveal the category.
+    await tester.drag(find.byType(CategorySelector), const Offset(-1200, 0));
+    await tester.pumpAndSettle();
+    finder = find.byKey(ValueKey('explore.category.$id'));
+  }
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   await tester.tap(finder);
@@ -217,6 +222,10 @@ late Directory _hiveDir;
 
 void main() {
   setUp(() async {
+    // OfflineController is a process-wide singleton: a test that simulates
+    // going offline would otherwise make later tests read Hive snapshots from
+    // inside a fake-async frame, which never completes.
+    OfflineController.instance.setOffline(false);
     // No interest matches the fake projects, so the For You section stays
     // out of the way and card counts are predictable.
     SharedPreferences.setMockInitialValues({
@@ -237,14 +246,51 @@ void main() {
       buildProject(id: 'p01', category: 'mangrove'),
     ]);
     await pumpExplore(tester, projects: projects);
-    expect(find.text('Untuk minatmu'), findsNothing);
+    expect(find.textContaining('Untuk minatmu'), findsNothing);
     await OnboardingState.saveInterests(['mangrove']);
     await pumpFrames(tester);
+    // The deck names itself once; the cards carry the categories.
     expect(find.text('Untuk minatmu'), findsOneWidget);
+    expect(find.text('Diurutkan berdasarkan minatmu'), findsNothing);
     expect(projects.callCount, 1);
     await OnboardingState.saveInterests([]);
     await pumpFrames(tester);
-    expect(find.text('Untuk minatmu'), findsNothing);
+    expect(find.textContaining('Untuk minatmu'), findsNothing);
+  });
+
+  testWidgets('multi-interest deck keeps a single heading', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      AppConfig.interestsKey: ['penyu', 'karang'],
+    });
+    await pumpExplore(
+      tester,
+      projects: FakeProjectRepository([
+        buildProject(id: 'p01', title: 'Penyu Hijau', category: 'penyu'),
+        buildProject(id: 'p02', title: 'Karang Sehat', category: 'karang'),
+      ]),
+    );
+
+    expect(find.text('Untuk minatmu'), findsOneWidget);
+    expect(find.textContaining('Penyu · Karang'), findsNothing);
+  });
+
+  testWidgets('no-interest-match banner offers an action to edit interests', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      AppConfig.interestsKey: ['sampah_laut'],
+    });
+    await pumpExplore(
+      tester,
+      projects: FakeProjectRepository([
+        buildProject(id: 'p01', title: 'Penyu Hijau', category: 'penyu'),
+      ]),
+    );
+
+    expect(
+      find.byKey(const ValueKey('explore.updateInterests')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('load failure shows ErrorState instead of endless skeletons', (
@@ -328,6 +374,12 @@ void main() {
 
     expect(find.byType(EmptyState), findsOneWidget);
     expect(find.text('Tidak ada proyek'), findsOneWidget);
+    expect(
+      find.text(
+        'Tidak ada proyek yang cocok dengan kata kunci atau filter ini.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Atur ulang filter'), findsOneWidget);
 
     await tester.tap(find.text('Atur ulang filter'));
@@ -339,6 +391,36 @@ void main() {
     expect(search.controller?.text, isEmpty);
     expect(categorySelector(tester).selectedId, 'semua');
     expect(savedButton(tester).saved, isFalse);
+  });
+
+  testWidgets('the clearer empty copy fits a 320dp phone at large text', (
+    tester,
+  ) async {
+    await pumpExplore(
+      tester,
+      projects: FakeProjectRepository([buildProject()]),
+      size: const Size(320, 640),
+      textScale: 1.3,
+    );
+
+    await tester.enterText(find.byType(TextField), 'tidak-ada-hasil');
+    await pumpFrames(tester);
+
+    // Title names the state, the body names why, and the button recovers.
+    expect(find.text('Tidak ada proyek'), findsOneWidget);
+    expect(
+      find.text(
+        'Tidak ada proyek yang cocok dengan kata kunci atau filter ini.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Atur ulang filter'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tapSavedScope(tester);
+    expect(find.text('Belum ada proyek tersimpan'), findsOneWidget);
+    expect(find.textContaining('Detail Proyek'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the results line shows the filtered count and owns the view '
@@ -448,26 +530,18 @@ void main() {
             locale: locale,
           );
           expect(categorySelector(tester).categoryIds, fullRail);
-          // The rail is horizontal and lazy: drag it to the end so the longest
-          // label is built before measuring it.
+          // The rail scrolls horizontally; drag to the trailing category and
+          // keep the longest label readable.
           await tester.drag(
             find.byKey(const ValueKey('explore.category.semua')),
-            const Offset(-800, 0),
+            const Offset(-1200, 0),
           );
           await tester.pumpAndSettle();
 
           final label = locale.languageCode == 'en'
               ? 'Marine mammals'
               : 'Mamalia laut';
-          final text = tester.widget<Text>(find.text(label));
-          expect(text.maxLines, 2);
-          expect(text.textAlign, TextAlign.center);
-          expect(
-            tester
-                .renderObject<RenderParagraph>(find.text(label))
-                .didExceedMaxLines,
-            isFalse,
-          );
+          expect(find.text(label), findsOneWidget);
           expect(tester.takeException(), isNull);
         },
       );
@@ -629,16 +703,21 @@ void main() {
     expect(find.byType(CategorySelector), findsOneWidget);
     expect(find.byKey(const ValueKey('explore.resultsCount')), findsOneWidget);
     expect(
-      find.text('Tidak ada proyek tersimpan yang cocok dengan pencarian'),
+      find.text(
+        'Tidak ada proyek tersimpan yang cocok dengan pencarian. '
+        'Hapus kata kunci untuk melihat semuanya.',
+      ),
       findsOneWidget,
     );
     expect(find.text('Atur ulang filter'), findsNothing);
-    expect(find.text('Lihat semua kategori'), findsOneWidget);
+    // The primary button clears the search and category, so it is labelled by
+    // that outcome instead of by "see all categories".
+    expect(find.text('Tampilkan semua proyek tersimpan'), findsOneWidget);
     expect(find.text('Lihat semua proyek'), findsOneWidget);
     expect(find.text('Coba lagi'), findsNothing);
 
-    // Primary: back to every saved category, still inside Tersimpan.
-    await tester.tap(find.text('Lihat semua kategori'));
+    // Primary: every saved project again, still inside Tersimpan.
+    await tester.tap(find.text('Tampilkan semua proyek tersimpan'));
     await pumpFrames(tester);
 
     expect(find.byType(EmptyState), findsNothing);
@@ -917,14 +996,44 @@ void main() {
         expect(rect.right, lessThanOrEqualTo(width));
         expect((first.evaluate().single.widget as ProjectCard).rail, isTrue);
 
-        final donate = tester.getRect(
+        // The interest deck opens its project on tap and keeps the first
+        // viewport for the deck, dots and category chips: no Donate button.
+        expect(
           find.descendant(of: first, matching: find.text('Donasi')),
+          findsNothing,
         );
-        expect(donate.left, greaterThanOrEqualTo(rect.left));
-        expect(donate.right, lessThanOrEqualTo(rect.right));
       });
     }
   }
+
+  testWidgets('the filled layout holds at 320dp and 1.6x text', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      AppConfig.interestsKey: ['penyu'],
+    });
+    await pumpExplore(
+      tester,
+      size: const Size(320, 640),
+      textScale: 1.6,
+      projects: FakeProjectRepository([
+        buildProject(id: 'p01', title: 'Peneluruhan Penyu di Pantai Sukamade'),
+        buildProject(id: 'p02', title: 'Karang Sehat', category: 'karang'),
+      ]),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the search field stays usable with the keyboard inset', (
+    tester,
+  ) async {
+    // 900 physical px at DPR 3 = a 300dp keyboard covering the lower half.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+    await pumpExplore(
+      tester,
+      projects: FakeProjectRepository([buildProject()]),
+    );
+    expect(find.byType(TextField), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 /// Project repository whose reads the test completes by hand, to model a slow

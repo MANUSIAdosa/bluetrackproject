@@ -29,6 +29,7 @@ class ProjectCard extends StatelessWidget {
     required this.project,
     this.onSavedChanged,
     this.rail = false,
+    this.compact = false,
   });
 
   static const double _gap4 = 4;
@@ -38,15 +39,14 @@ class ProjectCard extends StatelessWidget {
   static const double _donateHeight = 48;
   static const double _progressHeight = 8;
 
-  static const double _titleSize = 18;
+  static const double _titleSize = 16;
   static const double _titleHeight = 1.3;
   static const double _orgSize = 14;
   static const double _orgHeight = 1.3;
-  static const double _locationSize = 12;
   static const double _locationHeight = 1.2;
   static const double _percentSize = 12;
   static const double _percentHeight = 1.2;
-  static const double _amountSize = 20;
+  static const double _amountSize = 22;
   static const double _amountHeight = 1.2;
   static const double _targetSize = 12;
   static const double _targetHeight = 1.2;
@@ -60,14 +60,15 @@ class ProjectCard extends StatelessWidget {
   /// card's bottom edge. False lets the card follow its content.
   final bool rail;
 
+  /// Compact row mode for the list beneath the interest deck. Keeps the same
+  /// card identity while letting the first row share the phone's first screen.
+  final bool compact;
+
   static double _line(double size, double height, double scale) =>
       size * height * scale;
 
   static double _orgRowHeight(double scale) =>
       math.max(_line(_orgSize, _orgHeight, scale), _badgeSize);
-
-  static double _locationRowHeight(double scale) =>
-      math.max(_line(_locationSize, _locationHeight, scale), _iconSize);
 
   static double _titleAreaHeight(double scale) =>
       (_line(_titleSize, _titleHeight, scale) * 2).ceilToDouble();
@@ -76,22 +77,19 @@ class ProjectCard extends StatelessWidget {
   /// `ListView` for an intrinsic height, so it asks the card instead.
   static double heightFor(BuildContext context, double width) {
     final scale = MediaQuery.textScalerOf(context).scale(1);
-    return width * 9 / 16 +
-        _padding * 2 +
+    return width / 2.8 +
+        _gap12 * 2 +
         _titleAreaHeight(scale) +
         _gap8 +
         _orgRowHeight(scale) +
         _gap4 +
-        _locationRowHeight(scale) +
-        _gap12 +
         _line(_percentSize, _percentHeight, scale) +
         _gap4 +
         _progressHeight +
-        _gap12 +
+        _gap8 +
         _line(_amountSize, _amountHeight, scale) +
+        _gap4 +
         _line(_targetSize, _targetHeight, scale) +
-        _gap12 +
-        _donateHeight +
         2; // guard against fractional line heights
   }
 
@@ -101,12 +99,65 @@ class ProjectCard extends StatelessWidget {
     final saved = SavedProjectsController.instance.isSaved(project.id);
     final text = _CardText.of(context);
 
+    if (compact) {
+      return Card(
+        elevation: 0,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppDimens.cardRadius),
+          side: BorderSide(color: context.colorScheme.outlineVariant),
+        ),
+        child: InkWell(
+          onTap: () => context.push('/project/${project.id}'),
+          child: Padding(
+            padding: const EdgeInsets.all(_gap12),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 96),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 96,
+                    height: 96,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned.fill(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(_gap12),
+                            child: _cover(),
+                          ),
+                        ),
+                        Positioned(
+                          top: -4,
+                          right: -4,
+                          child: _SaveButton(
+                            project: project,
+                            saved: saved,
+                            surface: false,
+                            overlay: true,
+                            onSavedChanged: onSavedChanged,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: _gap12),
+                  Expanded(child: _compactBody(context, text)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     final gallery = AspectRatio(
-      aspectRatio: 16 / 9,
+      aspectRatio: rail ? 2.8 : 16 / 9,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          WavePlaceholder(colors: project.galleryColors, seed: project.id),
+          _cover(),
           // 60% black at the top keeps white icons above 4.5:1 even on the
           // lightest mock gallery colour and the white wave bands.
           const DecoratedBox(
@@ -114,7 +165,7 @@ class ProjectCard extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0x99000000), Color(0x00000000)],
+                colors: [AppColors.galleryTopScrim, Color(0x00000000)],
               ),
             ),
           ),
@@ -137,7 +188,7 @@ class ProjectCard extends StatelessWidget {
     );
 
     final body = Padding(
-      padding: const EdgeInsets.all(_padding),
+      padding: EdgeInsets.all(rail ? _gap12 : _padding),
       child: _body(context, lang, text),
     );
 
@@ -146,7 +197,7 @@ class ProjectCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppDimens.cardRadius),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: context.colorScheme.outlineVariant),
       ),
       child: InkWell(
         onTap: () => context.push('/project/${project.id}'),
@@ -159,6 +210,113 @@ class ProjectCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  /// Cover photo when the project has evidence imagery; the wave artwork stays
+  /// underneath so the card never flashes blank while the image loads, and it
+  /// remains the fallback if the asset is missing.
+  Widget _cover() {
+    final asset = project.coverAsset;
+    final wave = WavePlaceholder(
+      colors: project.galleryColors,
+      seed: project.id,
+    );
+    if (asset == null) return wave;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        wave,
+        Image.asset(
+          asset,
+          fit: BoxFit.cover,
+          excludeFromSemantics: true,
+          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+  }
+
+  Widget _compactBody(BuildContext context, _CardText text) {
+    final lang = Localizations.localeOf(context).languageCode;
+    final percent = (project.progress * 100).round();
+    final price = project.raisedAmount == 0
+        ? context.tr('p03_no_donation')
+        : Formatters.currency(project.raisedAmount, lang);
+    final priceStyle = project.raisedAmount == 0
+        ? text.compactAmount?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: context.colorScheme.onSurfaceVariant,
+          )
+        : text.compactAmount;
+    final percentStyle = text.percent?.copyWith(
+      color: context.colorScheme.primary,
+    );
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final titleArea = 2 * 15 * 1.3 * scale;
+    final progressArea = 20 * scale;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: titleArea,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: Text(
+              project.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: text.compactTitle,
+            ),
+          ),
+        ),
+        const SizedBox(height: _gap4),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                project.orgName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text.compactOrg,
+              ),
+            ),
+            if (project.orgVerified) ...[
+              const SizedBox(width: _gap4),
+              const VerifiedBadge(compact: true, size: 14),
+            ],
+          ],
+        ),
+        const SizedBox(height: _gap8),
+        SizedBox(
+          width: double.infinity,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(price, maxLines: 1, style: priceStyle),
+          ),
+        ),
+        const SizedBox(height: _gap8),
+        SizedBox(
+          height: progressArea,
+          child: Row(
+            children: [
+              Expanded(child: ProgressBar(value: project.progress, height: 6)),
+              const SizedBox(width: _gap8),
+              if (percent >= 100)
+                const _ReachedChip()
+              else
+                Text(
+                  context.tr('p03_percent_compact', {'n': '$percent'}),
+                  maxLines: 1,
+                  style: percentStyle,
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -190,25 +348,29 @@ class ProjectCard extends StatelessWidget {
             if (project.orgVerified) const VerifiedBadge(compact: true),
           ],
         ),
-        const SizedBox(height: _gap4),
-        Row(
-          children: [
-            const Icon(
-              Icons.place_outlined,
-              size: _iconSize,
-              color: AppColors.textSecondary,
-            ),
-            const SizedBox(width: _gap4),
-            Expanded(
-              child: Text(
-                project.location,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: text.location,
+        // The deck keeps title, organization and money; location and target
+        // belong on the detail page, not in the first viewport.
+        if (!rail) ...[
+          const SizedBox(height: _gap4),
+          Row(
+            children: [
+              Icon(
+                Icons.place_outlined,
+                size: _iconSize,
+                color: context.colorScheme.onSurfaceVariant,
               ),
-            ),
-          ],
-        ),
+              const SizedBox(width: _gap4),
+              Expanded(
+                child: Text(
+                  project.location,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.location,
+                ),
+              ),
+            ],
+          ),
+        ],
         // The rail absorbs its extra height here, between the text and the
         // funding block, so the bottom block sits on the card's bottom edge.
         if (rail) const Spacer() else const SizedBox(height: _gap12),
@@ -224,13 +386,20 @@ class ProjectCard extends StatelessWidget {
           width: double.infinity,
           child: ProgressBar(value: project.progress, height: _progressHeight),
         ),
-        const SizedBox(height: _gap12),
-        Text(
-          Formatters.currency(project.raisedAmount, lang),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: text.amount,
+        SizedBox(height: rail ? _gap8 : _gap12),
+        SizedBox(
+          width: double.infinity,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              Formatters.currency(project.raisedAmount, lang),
+              maxLines: 1,
+              style: text.amount,
+            ),
+          ),
         ),
+        if (rail) const SizedBox(height: _gap8),
         Text(
           '${context.tr('project.target')}: '
           '${Formatters.currency(project.targetAmount, lang)}',
@@ -238,89 +407,135 @@ class ProjectCard extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: text.target,
         ),
-        const SizedBox(height: _gap12),
-        SizedBox(
-          width: double.infinity,
-          height: _donateHeight,
-          child: FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.ocean,
-              minimumSize: const Size.fromHeight(_donateHeight),
-              padding: const EdgeInsets.symmetric(horizontal: _padding),
+        // The deck card opens its project on tap; a Donate button here would
+        // push the chips and the next section out of the first viewport.
+        if (!rail) ...[
+          const SizedBox(height: _gap12),
+          SizedBox(
+            width: double.infinity,
+            height: _donateHeight,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                // White 16/700 on ocean is 4.10:1; deep ocean clears AA.
+                backgroundColor: context.colorScheme.onPrimaryContainer,
+                minimumSize: const Size.fromHeight(_donateHeight),
+                padding: const EdgeInsets.symmetric(horizontal: _padding),
+              ),
+              onPressed: () => context.push('/donate/${project.id}'),
+              child: Text(context.tr('project.donate')),
             ),
-            onPressed: () => context.push('/donate/${project.id}'),
-            child: Text(context.tr('project.donate')),
           ),
-        ),
+        ],
       ],
     );
   }
 }
 
-/// Card typography derived from the app text theme. Sizes are the card scale
-/// from the review; line-height factors are what [ProjectCard.heightFor] uses.
+/// Card typography derived from the app text theme. The roles carry size and
+/// weight; line-height factors are what [ProjectCard.heightFor] uses.
 class _CardText {
   const _CardText({
     required this.title,
+    required this.compactTitle,
     required this.org,
+    required this.compactOrg,
     required this.location,
     required this.percent,
     required this.amount,
+    required this.compactAmount,
     required this.target,
     required this.badge,
   });
 
   factory _CardText.of(BuildContext context) {
     final base = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    const tabular = [FontFeature.tabularFigures()];
     return _CardText(
       title: base.titleMedium?.copyWith(
-        fontSize: ProjectCard._titleSize,
         fontWeight: FontWeight.w700,
         height: ProjectCard._titleHeight,
-        color: AppColors.textPrimary,
+        color: scheme.onSurface,
+      ),
+      compactTitle: base.bodyMedium?.copyWith(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        height: ProjectCard._titleHeight,
+        color: scheme.onSurface,
       ),
       org: base.bodyMedium?.copyWith(
-        fontSize: ProjectCard._orgSize,
         height: ProjectCard._orgHeight,
-        color: AppColors.textSecondary,
+        color: scheme.onSurfaceVariant,
       ),
+      compactOrg: base.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
       location: base.bodySmall?.copyWith(
-        fontSize: ProjectCard._locationSize,
         height: ProjectCard._locationHeight,
-        color: AppColors.textSecondary,
+        color: scheme.onSurfaceVariant,
       ),
       percent: base.labelMedium?.copyWith(
-        fontSize: ProjectCard._percentSize,
         fontWeight: FontWeight.w700,
         height: ProjectCard._percentHeight,
-        color: AppColors.ocean,
+        color: scheme.onPrimaryContainer,
+        fontFeatures: tabular,
       ),
-      amount: base.headlineSmall?.copyWith(
-        fontSize: ProjectCard._amountSize,
+      amount: base.titleLarge?.copyWith(
         fontWeight: FontWeight.w800,
         height: ProjectCard._amountHeight,
-        color: AppColors.ocean,
+        color: scheme.primary,
+        fontFeatures: tabular,
+      ),
+      compactAmount: base.bodyMedium?.copyWith(
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+        height: ProjectCard._amountHeight,
+        color: scheme.onPrimaryContainer,
+        fontFeatures: tabular,
       ),
       target: base.bodySmall?.copyWith(
-        fontSize: ProjectCard._targetSize,
         height: ProjectCard._targetHeight,
-        color: AppColors.textSecondary,
+        color: scheme.onSurfaceVariant,
+        fontFeatures: tabular,
       ),
-      badge: base.labelSmall?.copyWith(
-        fontSize: 12,
+      badge: base.labelMedium?.copyWith(
         fontWeight: FontWeight.w800,
-        color: AppColors.textPrimary,
+        color: scheme.onSurface,
       ),
     );
   }
 
   final TextStyle? title;
+  final TextStyle? compactTitle;
   final TextStyle? org;
+  final TextStyle? compactOrg;
   final TextStyle? location;
   final TextStyle? percent;
   final TextStyle? amount;
+  final TextStyle? compactAmount;
   final TextStyle? target;
   final TextStyle? badge;
+}
+
+/// Small green chip used when funding has reached 100%.
+class _ReachedChip extends StatelessWidget {
+  const _ReachedChip();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: AppColors.success.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        context.tr('p03_reached'),
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          fontWeight: FontWeight.w700,
+          color: AppColors.successDeep,
+        ),
+      ),
+    );
+  }
 }
 
 /// Category badge over the gallery: the same [CategoryIcon] artwork the rail
@@ -337,11 +552,11 @@ class _CategoryBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.94),
+        color: context.colorScheme.surface.withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(999),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x22000000),
+            color: AppColors.galleryControlShadow,
             blurRadius: 6,
             offset: Offset(0, 2),
           ),
@@ -359,56 +574,101 @@ class _CategoryBadge extends StatelessWidget {
   }
 }
 
-/// Frosted bookmark over the gallery. One tap flips the saved id *and* writes
-/// the offline snapshot the saved collection reads offline.
+/// Bookmark control. One tap flips the saved id *and* writes the offline
+/// snapshot the saved collection reads offline.
 class _SaveButton extends StatelessWidget {
   const _SaveButton({
     required this.project,
     required this.saved,
+    this.surface = true,
+    this.overlay = false,
     this.onSavedChanged,
   });
 
   final Project project;
   final bool saved;
+
+  /// True over gallery imagery, where the icon is white on the top scrim;
+  /// false on a card surface, where it uses the primary tone.
+  final bool surface;
+
+  /// Compact-card variant over the thumbnail. Uses the same bare white icon
+  /// as the deck save, with a soft shadow for contrast on the imagery.
+  final bool overlay;
+
   final VoidCallback? onSavedChanged;
 
   @override
   Widget build(BuildContext context) {
     final animate = !MediaQuery.of(context).disableAnimations;
+    final foreground = overlay || surface
+        ? context.colorScheme.onPrimary
+        : context.colorScheme.primary;
 
-    return Material(
-      color: Colors.black.withValues(alpha: 0.24),
-      shape: const CircleBorder(),
-      child: IconButton(
-        key: ValueKey('projectCard.save.${project.id}'),
-        tooltip: context.tr(saved ? 'p03_saved' : 'p03_save'),
-        isSelected: saved,
-        icon: AnimatedSwitcher(
-          duration: animate ? const Duration(milliseconds: 150) : Duration.zero,
-          transitionBuilder: (child, animation) =>
-              ScaleTransition(scale: animation, child: child),
-          child: Icon(
-            saved ? Icons.bookmark : Icons.bookmark_outline,
-            key: ValueKey(saved),
-            color: Colors.white,
-          ),
-        ),
-        style: IconButton.styleFrom(
-          minimumSize: const Size.square(48),
-          maximumSize: const Size.square(48),
-        ),
-        onPressed: () async {
-          try {
-            await toggleSavedProject(project);
-          } catch (_) {
-            // The entry point rolls the id back; the card shows a SnackBar
-            // only on the detail page, so a failure here just leaves the
-            // bookmark unchanged.
-            return;
-          }
-          onSavedChanged?.call();
-        },
+    final icon = AnimatedSwitcher(
+      duration: animate ? const Duration(milliseconds: 150) : Duration.zero,
+      transitionBuilder: (child, animation) =>
+          ScaleTransition(scale: animation, child: child),
+      child: Icon(
+        saved ? Icons.bookmark : Icons.bookmark_outline,
+        key: ValueKey(saved),
+        size: 20,
+        color: foreground,
+        shadows: overlay
+            ? const [Shadow(color: Color(0x66000000), blurRadius: 6)]
+            : null,
       ),
+    );
+
+    Future<void> toggle() async {
+      final messenger = ScaffoldMessenger.maybeOf(context);
+
+      Future<bool> save() async {
+        try {
+          await toggleSavedProject(project);
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      if (await save()) {
+        if (context.mounted) onSavedChanged?.call();
+        return;
+      }
+
+      // Saved projects are the offline promise: a silent failure would
+      // let a donor believe the project is kept for later.
+      if (!context.mounted || messenger == null) return;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(context.tr('p03_saveFailed')),
+            action: SnackBarAction(
+              label: context.tr('common.retry'),
+              onPressed: () async {
+                if (await save() && context.mounted) {
+                  onSavedChanged?.call();
+                }
+              },
+            ),
+          ),
+        );
+    }
+
+    // Bare icon control: 48dp target, no fill and no border.
+    return IconButton(
+      key: ValueKey('projectCard.save.${project.id}'),
+      tooltip: context.tr(saved ? 'p03_saved' : 'p03_save'),
+      isSelected: saved,
+      icon: icon,
+      style: IconButton.styleFrom(
+        backgroundColor: Colors.transparent,
+        side: BorderSide.none,
+        foregroundColor: foreground,
+      ),
+      onPressed: toggle,
     );
   }
 }

@@ -7,23 +7,10 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/project_card.dart';
 import '../../domain/project.dart';
 
-/// Local spacing scale (4/8/12/16/24). The theme is outside this change's
-/// scope, so the Explore list keeps its own tokens here.
-abstract final class ExploreSpacing {
-  static const double x4 = 4;
-  static const double x8 = 8;
-  static const double x12 = 12;
-  static const double x16 = 16;
-  static const double x24 = 24;
-}
-
 /// Section heading used by the Jelajahi list. Horizontal page padding is the
 /// caller's job, so both headings share the inset of the content below them.
-Widget exploreSectionHeader(BuildContext context, String text) => Text(
-  text,
-  style: Theme.of(context).textTheme.titleLarge
-      ?.copyWith(fontSize: 18, fontWeight: FontWeight.w800),
-);
+Widget exploreSectionHeader(BuildContext context, String text) =>
+    Text(text, style: Theme.of(context).textTheme.titleSmall);
 
 /// Horizontally snapping recommended projects with a small position indicator.
 class ForYouList extends StatefulWidget {
@@ -41,10 +28,12 @@ class ForYouList extends StatefulWidget {
 }
 
 class _ForYouListState extends State<ForYouList> {
-  static const double _maxCardWidth = 320;
-  static const double _minCardWidth = 240;
-  static const double _peekWidth = ExploreSpacing.x24 * 2;
-  static const double _dotGap = 6;
+  // The deck is the first viewport: almost the full card is visible and only
+  // a narrow strip of the next project peeks in to promise more.
+  static const double _maxCardWidth = 360;
+  static const double _minCardWidth = 260;
+  static const double _peekWidth = AppDimens.spacingLG * 2;
+  static const double _dotGap = 8;
 
   final _controller = ScrollController();
   double _itemExtent = 0;
@@ -99,6 +88,10 @@ class _ForYouListState extends State<ForYouList> {
     final target = (index * _itemExtent)
         .clamp(position.minScrollExtent, position.maxScrollExtent)
         .toDouble();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.jumpTo(target);
+      return;
+    }
     _controller.animateTo(
       target,
       duration: const Duration(milliseconds: 300),
@@ -111,21 +104,22 @@ class _ForYouListState extends State<ForYouList> {
     return LayoutBuilder(
       builder: (context, constraints) {
         // Leave 16dp for the page inset, 12dp for the card gap, and 48dp for
-        // the next-card peek; narrower viewports keep a 240dp minimum card.
+        // the next-card peek; narrower viewports keep a 260dp minimum card so
+        // the 299-320dp range still shows a usable strip of the next project.
         final availableWidth =
             constraints.maxWidth -
-            ExploreSpacing.x16 -
-            ExploreSpacing.x12 -
+            AppDimens.spacingLG -
+            AppDimens.spacingMD -
             _peekWidth;
         final cardWidth = math.max(
           _minCardWidth,
           math.min(_maxCardWidth, availableWidth),
         );
-        final itemExtent = cardWidth + ExploreSpacing.x12;
+        final itemExtent = cardWidth + AppDimens.spacingMD;
         _itemExtent = itemExtent;
         final trailingInset = math.max(
           0.0,
-          constraints.maxWidth - ExploreSpacing.x16 - cardWidth,
+          constraints.maxWidth - AppDimens.spacingLG - cardWidth,
         );
         final height = ProjectCard.heightFor(context, cardWidth);
         final multipleProjects = widget.projects.length > 1;
@@ -134,17 +128,21 @@ class _ForYouListState extends State<ForYouList> {
           key: const ValueKey('explore.forYouList'),
           controller: _controller,
           scrollDirection: Axis.horizontal,
-          physics: _ForYouSnapPhysics(
-            itemExtent: itemExtent,
-            itemCount: widget.projects.length,
-            dragStartIndex: () => _dragStartIndex,
-          ),
+          // Reduce Motion keeps the swipe but drops the spring snap.
+          physics: MediaQuery.disableAnimationsOf(context)
+              ? const ClampingScrollPhysics()
+              : _ForYouSnapPhysics(
+                  itemExtent: itemExtent,
+                  itemCount: widget.projects.length,
+                  dragStartIndex: () => _dragStartIndex,
+                ),
           padding: EdgeInsets.only(
-            left: ExploreSpacing.x16,
+            left: AppDimens.spacingLG,
             right: trailingInset,
           ),
           itemCount: widget.projects.length,
-          separatorBuilder: (_, _) => const SizedBox(width: ExploreSpacing.x12),
+          separatorBuilder: (_, _) =>
+              const SizedBox(width: AppDimens.spacingMD),
           itemBuilder: (context, index) => SizedBox(
             width: cardWidth,
             child: ProjectCard(
@@ -166,9 +164,9 @@ class _ForYouListState extends State<ForYouList> {
               ),
             ),
             if (multipleProjects) ...[
-              const SizedBox(height: ExploreSpacing.x12),
+              const SizedBox(height: AppDimens.spacingSM),
               _buildDots(context),
-              const SizedBox(height: ExploreSpacing.x4),
+              const SizedBox(height: AppDimens.spacingXS),
             ],
           ],
         );
@@ -188,7 +186,9 @@ class _ForYouListState extends State<ForYouList> {
       cursor += width + _dotGap;
     }
     final visualWidth = cursor - _dotGap;
-    const hitTargetSize = 24.0;
+    // Material 3 minimum touch target; the nearest-dot logic below keeps
+    // overlapping boxes unambiguous.
+    const hitTargetSize = 48.0;
     const visualInset = hitTargetSize / 2;
     final animationDuration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
@@ -226,8 +226,8 @@ class _ForYouListState extends State<ForYouList> {
                             height: 6,
                             decoration: BoxDecoration(
                               color: i == _activeIndex
-                                  ? AppColors.ocean
-                                  : AppColors.inactiveTab,
+                                  ? context.colorScheme.primary
+                                  : context.colorScheme.onSurfaceVariant,
                               borderRadius: BorderRadius.circular(999),
                             ),
                           ),

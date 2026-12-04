@@ -1,4 +1,3 @@
-import 'package:blue_track/core/theme/app_colors.dart';
 import 'package:blue_track/features/explore/domain/explore_map_data.dart';
 import 'package:blue_track/features/explore/presentation/widgets/explore_header.dart';
 import 'package:blue_track/features/explore/presentation/widgets/filter_sheet.dart';
@@ -186,6 +185,9 @@ void main() {
       );
       await tester.pump();
 
+      // The active scope is carried by the filled bookmark and its badge;
+      // the visible text label was removed to keep the header clean.
+      expect(find.text('3'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('explore.scope.saved')));
       expect(picked, isFalse);
     });
@@ -205,10 +207,10 @@ void main() {
       expect(size.width, greaterThanOrEqualTo(44));
     });
 
-    testWidgets('rests on the gradient and fills only when active', (
+    testWidgets('rests flat and fills with ocean tonal when active', (
       tester,
     ) async {
-      Future<Color?> backgroundOf(bool saved) async {
+      Future<IconButton> buttonOf(bool saved) async {
         await tester.pumpWidget(
           wrapPage(
             SavedScopeButton(saved: saved, savedCount: 2, onChanged: (_) {}),
@@ -216,22 +218,25 @@ void main() {
         );
         await tester.pump();
 
-        return tester
-            .widget<Material>(
-              find
-                  .descendant(
-                    of: find.byType(SavedScopeButton),
-                    matching: find.byType(Material),
-                  )
-                  .first,
-            )
-            .color;
+        return tester.widget<IconButton>(
+          find.byKey(const ValueKey('explore.scope.saved')),
+        );
       }
 
-      // At rest there is no surface of its own, so the header gradient shows
-      // through without a lighter square around the bookmark.
-      expect(await backgroundOf(false), Colors.transparent);
-      expect(await backgroundOf(true), AppColors.surface);
+      // The toggle is an IconButton, the same 48dp control language as the
+      // notification bell; selected uses the primary container.
+      final rest = await buttonOf(false);
+      final scheme = Theme.of(tester.element(find.byType(SavedScopeButton)))
+          .colorScheme;
+      expect(rest.isSelected, isFalse);
+      expect(rest.style?.backgroundColor?.resolve({}), scheme.surface);
+
+      final active = await buttonOf(true);
+      expect(active.isSelected, isTrue);
+      expect(
+        active.style?.backgroundColor?.resolve({}),
+        scheme.primaryContainer,
+      );
     });
   });
 

@@ -6,22 +6,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/test_harness.dart';
 
 void main() {
-  testWidgets('badge is teal', (tester) async {
+  testWidgets('badge uses the accessible teal', (tester) async {
     await tester.pumpWidget(wrapPage(const VerifiedBadge()));
     await tester.pumpAndSettle();
 
     final label = tester.widget<Text>(find.text('Terverifikasi'));
-    expect(label.style?.color, AppColors.teal);
+    // Bright teal measures 2.49:1 on white; the deeper teal clears AA.
+    expect(label.style?.color, AppColors.tealDeep);
     final icon = tester.widget<Icon>(find.byIcon(Icons.verified));
-    expect(icon.color, AppColors.teal);
+    expect(icon.color, AppColors.tealDeep);
   });
 
-  testWidgets('compact badge is teal too', (tester) async {
+  testWidgets('compact badge uses the accessible teal too', (tester) async {
     await tester.pumpWidget(wrapPage(const VerifiedBadge(compact: true)));
     await tester.pumpAndSettle();
 
     final icon = tester.widget<Icon>(find.byIcon(Icons.verified));
-    expect(icon.color, AppColors.teal);
+    expect(icon.color, AppColors.tealDeep);
   });
 
   testWidgets('tapping opens the verification explanation sheet', (

@@ -59,15 +59,15 @@ AppNotification buildNotification({
 /// Router hosting `/notifications` as the root, optionally with target routes
 /// the mock data navigates to.
 GoRouter pageRouter({List<GoRoute> extra = const []}) => GoRouter(
-      initialLocation: '/start',
-      routes: [
-        GoRoute(
-          path: '/start',
-          builder: (context, state) => const NotificationsPage(),
-        ),
-        ...extra,
-      ],
-    );
+  initialLocation: '/start',
+  routes: [
+    GoRoute(
+      path: '/start',
+      builder: (context, state) => const NotificationsPage(),
+    ),
+    ...extra,
+  ],
+);
 
 /// Host identical to the app's root environment: ProviderScope (P13 repo
 /// overridden with the harness fake seeded from [seed]) + MaterialApp.router.
@@ -79,8 +79,9 @@ Widget notifyHost({
   if (seed != null) fakeNotificationSeed = seed;
   return ProviderScope(
     overrides: [
-      notificationRepositoryProvider
-          .overrideWithValue(FakeNotificationRepository(fakeNotificationSeed)),
+      notificationRepositoryProvider.overrideWithValue(
+        FakeNotificationRepository(fakeNotificationSeed),
+      ),
     ],
     child: MaterialApp.router(
       theme: buildAppTheme(),
@@ -111,11 +112,9 @@ Future<void> pumpNotifications(
   // The list view only builds visible children; a tall surface keeps all
   // seeded tiles in the viewport so finder assertions stay simple.
   await tallSurface(tester);
-  await tester.pumpWidget(notifyHost(
-    router: actualRouter,
-    seed: seed,
-    locale: locale,
-  ));
+  await tester.pumpWidget(
+    notifyHost(router: actualRouter, seed: seed, locale: locale),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -128,7 +127,7 @@ Future<void> tallSurface(WidgetTester tester) async {
 /// Slow/failing repository for loading and error state tests.
 class GatedRepository implements NotificationRepository {
   GatedRepository([List<AppNotification>? items])
-      : items = List.of(items ?? [buildNotification(id: 'only')]);
+    : items = List.of(items ?? [buildNotification(id: 'only')]);
 
   List<AppNotification> items;
 
@@ -147,8 +146,8 @@ class GatedRepository implements NotificationRepository {
 
   @override
   Future<void> markAsRead(String id) => () async {
-        _replaceRead(id, true);
-      }();
+    _replaceRead(id, true);
+  }();
 
   @override
   Future<void> markAllAsRead() async {
@@ -163,42 +162,37 @@ class GatedRepository implements NotificationRepository {
   }
 
   @override
-  Future<int> unreadCount() async =>
-      items.where((item) => !item.read).length;
+  Future<int> unreadCount() async => items.where((item) => !item.read).length;
 
   void _replaceRead(String id, bool read) {
     final index = items.indexWhere((item) => item.id == id);
     if (index != -1) items[index] = _read(items[index], read);
   }
 
-  AppNotification _read(AppNotification item, bool read) =>
-      AppNotification(
-        id: item.id,
-        type: item.type,
-        title: item.title,
-        body: item.body,
-        time: item.time,
-        read: read,
-        route: item.route,
-      );
+  AppNotification _read(AppNotification item, bool read) => AppNotification(
+    id: item.id,
+    type: item.type,
+    title: item.title,
+    body: item.body,
+    time: item.time,
+    read: read,
+    route: item.route,
+  );
 }
 
 void main() {
   group('model', () {
     test('parses minutesAgo relative to the given now', () {
       final now = DateTime(2026, 10, 24, 10);
-      final notification = AppNotification.fromJson(
-        {
-          'id': 'n9',
-          'type': 'action_reminder',
-          'title': 'T',
-          'body': 'B',
-          'minutesAgo': 90,
-          'read': false,
-          'route': '/my-actions',
-        },
-        now,
-      );
+      final notification = AppNotification.fromJson({
+        'id': 'n9',
+        'type': 'action_reminder',
+        'title': 'T',
+        'body': 'B',
+        'minutesAgo': 90,
+        'read': false,
+        'route': '/my-actions',
+      }, now);
 
       expect(notification.id, 'n9');
       expect(notification.type, NotificationType.actionReminder);
@@ -208,41 +202,32 @@ void main() {
     });
 
     test('accepts ISO time entries and serializes them back', () {
-      final notification = AppNotification.fromJson(
-        {
-          'id': 'n8',
-          'type': 'reportStatus',
-          'title': 'T',
-          'body': 'B',
-          'time': '2026-10-01T08:00:00.000',
-          'read': true,
-          'route': '/report',
-        },
-        DateTime.now(),
-      );
+      final notification = AppNotification.fromJson({
+        'id': 'n8',
+        'type': 'reportStatus',
+        'title': 'T',
+        'body': 'B',
+        'time': '2026-10-01T08:00:00.000',
+        'read': true,
+        'route': '/report',
+      }, DateTime.now());
 
       final json = notification.toJson();
-      expect(
-        AppNotification.fromJson(json, DateTime.now()),
-        notification,
-      );
+      expect(AppNotification.fromJson(json, DateTime.now()), notification);
       expect(json['type'], 'reportStatus');
       expect(notification.read, isTrue);
     });
 
     test('unknown types fall back instead of crashing', () {
-      final notification = AppNotification.fromJson(
-        {
-          'id': 'n7',
-          'type': 'totally_new_kind',
-          'title': 'T',
-          'body': 'B',
-          'minutesAgo': 1,
-          'read': false,
-          'route': '/report',
-        },
-        DateTime.now(),
-      );
+      final notification = AppNotification.fromJson({
+        'id': 'n7',
+        'type': 'totally_new_kind',
+        'title': 'T',
+        'body': 'B',
+        'minutesAgo': 1,
+        'read': false,
+        'route': '/report',
+      }, DateTime.now());
       expect(notification.type, NotificationType.reportStatus);
     });
   });
@@ -366,8 +351,9 @@ void main() {
     Future<ProviderContainer> container([NotificationRepository? repo]) async {
       final c = ProviderContainer(
         overrides: [
-          notificationRepositoryProvider
-              .overrideWithValue(repo ?? FakeNotificationRepository(seed)),
+          notificationRepositoryProvider.overrideWithValue(
+            repo ?? FakeNotificationRepository(seed),
+          ),
         ],
       );
       addTearDown(c.dispose);
@@ -431,38 +417,33 @@ void main() {
 
   group('NotificationsPage', () {
     List<AppNotification> pageSeed() => [
-          buildNotification(id: 'n101', tier: NotificationTimeTier.today),
-          buildNotification(
-            id: 'n102',
-            type: NotificationType.locationUpdate,
-          ),
-          buildNotification(
-            id: 'n103',
-            type: NotificationType.actionReminder,
-            tier: NotificationTimeTier.thisWeek,
-            read: true,
-          ),
-          buildNotification(
-            id: 'n104',
-            tier: NotificationTimeTier.thisWeek,
-            read: true,
-          ),
-          buildNotification(
-            id: 'n108',
-            tier: NotificationTimeTier.older,
-            read: true,
-          ),
-        ];
+      buildNotification(id: 'n101', tier: NotificationTimeTier.today),
+      buildNotification(id: 'n102', type: NotificationType.locationUpdate),
+      buildNotification(
+        id: 'n103',
+        type: NotificationType.actionReminder,
+        tier: NotificationTimeTier.thisWeek,
+        read: true,
+      ),
+      buildNotification(
+        id: 'n104',
+        tier: NotificationTimeTier.thisWeek,
+        read: true,
+      ),
+      buildNotification(
+        id: 'n108',
+        tier: NotificationTimeTier.older,
+        read: true,
+      ),
+    ];
 
-    int unreadDotCount(WidgetTester tester) => tester
-        .widgetList<Container>(find.byType(Container))
-        .where((container) {
+    int unreadDotCount(WidgetTester tester) =>
+        tester.widgetList<Container>(find.byType(Container)).where((container) {
           final decoration = container.decoration;
           return decoration is BoxDecoration &&
               decoration.shape == BoxShape.circle &&
               decoration.color == AppColors.ocean;
-        })
-        .length;
+        }).length;
 
     testWidgets('groups show all three recency headers', (tester) async {
       await pumpNotifications(tester, seed: pageSeed());
@@ -519,10 +500,7 @@ void main() {
       tester,
     ) async {
       fakeNotificationSeed = [
-        buildNotification(
-          id: 'bad',
-          route: '/this-route/is-not-registered',
-        ),
+        buildNotification(id: 'bad', route: '/this-route/is-not-registered'),
       ];
       await pumpNotifications(tester, seed: fakeNotificationSeed);
       final container = ProviderScope.containerOf(
@@ -546,9 +524,7 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('swipe deletes the item and updates the page', (
-      tester,
-    ) async {
+    testWidgets('swipe deletes the item and updates the page', (tester) async {
       await pumpNotifications(tester, seed: pageSeed());
       final container = ProviderScope.containerOf(
         tester.element(find.byType(NotificationsPage)),
@@ -598,9 +574,7 @@ void main() {
       addTearDown(router.dispose);
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [
-            notificationRepositoryProvider.overrideWithValue(gated),
-          ],
+          overrides: [notificationRepositoryProvider.overrideWithValue(gated)],
           child: MaterialApp.router(
             theme: buildAppTheme(),
             locale: const Locale('id'),
@@ -671,7 +645,10 @@ void main() {
       await pumpNotifications(tester, seed: pageSeed());
 
       for (var i = 0; i < 5; i++) {
-        await tester.drag(find.byType(Dismissible).first, const Offset(-450, 0));
+        await tester.drag(
+          find.byType(Dismissible).first,
+          const Offset(-450, 0),
+        );
         await tester.pumpAndSettle();
       }
 
@@ -715,58 +692,59 @@ void main() {
 
   group('shell badge integration', () {
     GoRouter shellRouter() => GoRouter(
-          initialLocation: '/explore',
-          routes: [
-            StatefulShellRoute.indexedStack(
-              builder: (context, state, navigationShell) =>
-                  AppShell(shell: navigationShell),
-              branches: [
-                StatefulShellBranch(
-                  routes: [
-                    GoRoute(
-                      path: '/explore',
-                      builder: (c, s) => const SizedBox(),
-                    ),
-                  ],
-                ),
-                StatefulShellBranch(
-                  routes: [
-                    GoRoute(
-                      path: '/actions',
-                      builder: (c, s) => const SizedBox(),
-                    ),
-                  ],
-                ),
-                StatefulShellBranch(
-                  routes: [
-                    GoRoute(
-                      path: '/impact',
-                      builder: (c, s) => const SizedBox(),
-                    ),
-                  ],
-                ),
-                StatefulShellBranch(
-                  routes: [
-                    GoRoute(
-                      path: '/profile',
-                      builder: (c, s) => const SizedBox(),
-                    ),
-                  ],
-                ),
+      initialLocation: '/explore',
+      routes: [
+        StatefulShellRoute.indexedStack(
+          builder: (context, state, navigationShell) =>
+              AppShell(shell: navigationShell),
+          branches: [
+            StatefulShellBranch(
+              routes: [
+                GoRoute(path: '/explore', builder: (c, s) => const SizedBox()),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(path: '/actions', builder: (c, s) => const SizedBox()),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(path: '/impact', builder: (c, s) => const SizedBox()),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(path: '/profile', builder: (c, s) => const SizedBox()),
               ],
             ),
           ],
-        );
+        ),
+      ],
+    );
 
-    testWidgets('tab badge shows the live unread count', (tester) async {
+    void useCompactWindow(WidgetTester tester) {
+      // The tab badge lives on the compact bottom bar; wide shells use a rail.
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+    }
+
+    testWidgets('tab badge marks unread status without repeating the count', (
+      tester,
+    ) async {
+      useCompactWindow(tester);
       final router = shellRouter();
       addTearDown(router.dispose);
       await tester.pumpWidget(
-        notifyHost(router: router, seed: [
-          buildNotification(id: 'a'),
-          buildNotification(id: 'b'),
-          buildNotification(id: 'c', read: true),
-        ]),
+        notifyHost(
+          router: router,
+          seed: [
+            buildNotification(id: 'a'),
+            buildNotification(id: 'b'),
+            buildNotification(id: 'c', read: true),
+          ],
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -775,20 +753,27 @@ void main() {
         matching: find.byType(Badge),
       );
       expect(navBadge, findsOneWidget);
-      expect(find.descendant(of: navBadge, matching: find.text('2')),
-          findsOneWidget);
+      // The bell owns the number; the tab is a dot only.
+      expect(
+        find.descendant(of: navBadge, matching: find.byType(Text)),
+        findsNothing,
+      );
     });
 
     testWidgets('marking all read hides the badge without reloading', (
       tester,
     ) async {
+      useCompactWindow(tester);
       final router = shellRouter();
       addTearDown(router.dispose);
       await tester.pumpWidget(
-        notifyHost(router: router, seed: [
-          buildNotification(id: 'a'),
-          buildNotification(id: 'b'),
-        ]),
+        notifyHost(
+          router: router,
+          seed: [
+            buildNotification(id: 'a'),
+            buildNotification(id: 'b'),
+          ],
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -810,11 +795,10 @@ void main() {
     });
 
     testWidgets('no badge when the list is empty', (tester) async {
+      useCompactWindow(tester);
       final router = shellRouter();
       addTearDown(router.dispose);
-      await tester.pumpWidget(
-        notifyHost(router: router, seed: const []),
-      );
+      await tester.pumpWidget(notifyHost(router: router, seed: const []));
       await tester.pumpAndSettle();
 
       expect(

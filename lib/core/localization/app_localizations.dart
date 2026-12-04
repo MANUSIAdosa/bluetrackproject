@@ -227,8 +227,13 @@ class AppLocalizations {
 
       // --- Explore (P03) ---
       'explore.title': 'Jelajahi',
-      'explore.searchHint': 'Cari proyek, organisasi, atau lokasi',
       'explore.forYou': 'Untuk minatmu',
+      'explore.noInterestMatch':
+          'Belum ada proyek untuk minat yang kamu pilih. '
+          'Lihat semua proyek di bawah.',
+      'explore.updateInterests': 'Ubah minat',
+      'explore.mockNotice': 'Jarak dihitung dari lokasi contoh',
+      'p03_saveFailed': 'Gagal menyimpan proyek',
       'explore.forYouPosition': 'Proyek {n} dari {total}',
       'explore.allProjects': 'Semua proyek',
       'explore.savedProjects': 'Proyek tersimpan',
@@ -238,23 +243,24 @@ class AppLocalizations {
       'explore.viewList': 'Daftar',
       'explore.viewMap': 'Peta',
       'explore.empty.title': 'Tidak ada proyek',
-      'explore.empty.body': 'Coba ubah kata kunci atau kategori.',
-      'explore.emptySaved.title':
-          'Belum ada proyek tersimpan. Simpan lewat ikon bookmark di '
-          'Detail Proyek.',
+      'explore.empty.body':
+          'Tidak ada proyek yang cocok dengan kata kunci atau filter ini.',
+      'explore.emptySaved.title': 'Belum ada proyek tersimpan',
       'explore.emptySaved.body':
-          'Simpan proyek agar bisa diakses saat offline.',
+          'Ketuk ikon bookmark di Detail Proyek untuk menyimpan proyek '
+          'dan membukanya saat offline.',
       'explore.emptySavedFiltered.title':
           'Tidak ada proyek tersimpan yang cocok',
       'explore.emptySavedFiltered.category':
           'Tidak ada proyek tersimpan di kategori {category}',
       'explore.emptySavedFiltered.search':
-          'Tidak ada proyek tersimpan yang cocok dengan pencarian',
+          'Tidak ada proyek tersimpan yang cocok dengan pencarian. '
+          'Hapus kata kunci untuk melihat semuanya.',
       'explore.savedFilter.on': 'Tampilkan proyek tersimpan',
       'explore.savedFilter.off': 'Tampilkan semua proyek',
       'explore.resetFilter': 'Atur ulang filter',
       'explore.viewAll': 'Lihat semua proyek',
-      'explore.viewAllCategories': 'Lihat semua kategori',
+      'explore.showAllSaved': 'Tampilkan semua proyek tersimpan',
       'explore.mapUnavailable': 'Mode peta belum tersedia pada subproyek ini.',
 
       // P03 map, filters and offline collection. New keys use the `p03_`
@@ -262,7 +268,7 @@ class AppLocalizations {
       'p03_filter_action': 'Filter',
       'p03_filter_category': 'Kategori',
       'p03_filter_distance': 'Jarak',
-      'p03_distance_reference': 'Jarak dari {place} (mock)',
+      'p03_distance_reference': 'Jarak dari {place}',
       'p03_distance_semua': 'Semua',
       'p03_distance_dekat': '<250 km',
       'p03_distance_sedang': '250–1000 km',
@@ -281,25 +287,33 @@ class AppLocalizations {
       'p03_map_open_project': 'Lihat proyek',
       'p03_map_zoom_in': 'Perbesar peta',
       'p03_map_zoom_out': 'Perkecil peta',
-      'p03_map_distance': '{n} km dari {place} (mock)',
+      'p03_map_distance': '{n} km dari {place}',
       'p03_save': 'Simpan proyek',
       'p03_saved': 'Hapus dari tersimpan',
       'p03_save_failed': 'Gagal menyimpan proyek. Coba lagi.',
       'p03_map_condition': 'Kondisi',
       'p03_offline_empty_title': 'Belum ada proyek tersimpan',
+      'p03_offline_empty_body':
+          'Simpan proyek saat online agar bisa dibuka kembali tanpa koneksi.',
       'p03_offline_reload': 'Muat ulang daftar tersimpan',
       'p03_simulate_offline': 'Simulasikan offline',
-      'p03_scope_saved': 'Tersimpan',
       'p03_category_label': 'Kategori',
+      'p03_category_pick': 'Pilih kategori',
       'p03_clear_all': 'Hapus semua',
       'p03_filter_title': 'Filter',
       'p03_filter_close': 'Tutup filter',
       'p03_filter_all': 'Semua',
       'p03_filter_condition_helper': 'Status pemantauan proyek',
       'p03_filter_result_count': 'Tampilkan {n} proyek',
+      'p03_filter_zero_hint':
+          'Tidak ada proyek yang cocok dengan kombinasi ini.',
       'p03_percent_funded': '{n}% terkumpul',
+      'p03_percent_compact': '{n}%',
+      'p03_no_donation': 'Belum ada donasi',
+      'p03_reached': 'Tercapai',
       'p03_map_legend': 'Keterangan kondisi',
       'p03_search_hint': 'Cari proyek atau organisasi',
+      'p03_search_hint_short': 'Cari proyek',
 
       // --- Project detail (P04) ---
       'project.tab.about': 'Tentang',
@@ -1195,8 +1209,13 @@ class AppLocalizations {
 
       // --- Explore (P03) ---
       'explore.title': 'Explore',
-      'explore.searchHint': 'Search projects, organizations, or places',
       'explore.forYou': 'For you',
+      'explore.noInterestMatch':
+          'No projects match the interests you picked. '
+          'See all projects below.',
+      'explore.updateInterests': 'Edit interests',
+      'explore.mockNotice': 'Distances use a sample location',
+      'p03_saveFailed': 'Could not save project',
       'explore.forYouPosition': 'Project {n} of {total}',
       'explore.allProjects': 'All projects',
       'explore.savedProjects': 'Saved projects',
@@ -1206,27 +1225,27 @@ class AppLocalizations {
       'explore.viewList': 'List',
       'explore.viewMap': 'Map',
       'explore.empty.title': 'No projects',
-      'explore.empty.body': 'Try a different keyword or category.',
-      'explore.emptySaved.title':
-          'No saved projects yet. Save one with the bookmark icon on '
-          'Project Detail.',
-      'explore.emptySaved.body': 'Save projects to access them while offline.',
+      'explore.empty.body': 'No projects match this search or these filters.',
+      'explore.emptySaved.title': 'No saved projects yet',
+      'explore.emptySaved.body':
+          'Tap the bookmark on a project to save it and open it offline.',
       'explore.emptySavedFiltered.title': 'No saved projects match',
       'explore.emptySavedFiltered.category': 'No saved projects in {category}',
       'explore.emptySavedFiltered.search':
-          'No saved projects match your search',
+          'No saved projects match your search. Clear the search to see them '
+          'all.',
       'explore.savedFilter.on': 'Show saved projects',
       'explore.savedFilter.off': 'Show all projects',
       'explore.resetFilter': 'Reset filters',
       'explore.viewAll': 'View all projects',
-      'explore.viewAllCategories': 'See all categories',
+      'explore.showAllSaved': 'Show all saved projects',
       'explore.mapUnavailable': 'Map mode is not available in this subproject.',
 
       // --- Explore map (P03) ---
       'p03_filter_action': 'Filter',
       'p03_filter_category': 'Category',
       'p03_filter_distance': 'Distance',
-      'p03_distance_reference': 'Distance from {place} (mock)',
+      'p03_distance_reference': 'Distance from {place}',
       'p03_distance_semua': 'All',
       'p03_distance_dekat': '<250 km',
       'p03_distance_sedang': '250–1000 km',
@@ -1245,25 +1264,33 @@ class AppLocalizations {
       'p03_map_open_project': 'View project',
       'p03_map_zoom_in': 'Zoom in',
       'p03_map_zoom_out': 'Zoom out',
-      'p03_map_distance': '{n} km from {place} (mock)',
+      'p03_map_distance': '{n} km from {place}',
       'p03_save': 'Save project',
       'p03_saved': 'Remove from saved',
       'p03_save_failed': 'Could not save the project. Try again.',
       'p03_map_condition': 'Condition',
       'p03_offline_empty_title': 'No saved projects yet',
+      'p03_offline_empty_body':
+          'Save projects while online so you can open them without a '
+          'connection.',
       'p03_offline_reload': 'Reload saved projects',
       'p03_simulate_offline': 'Simulate offline',
-      'p03_scope_saved': 'Saved',
       'p03_category_label': 'Category',
+      'p03_category_pick': 'Choose category',
       'p03_clear_all': 'Clear all',
       'p03_filter_title': 'Filter',
       'p03_filter_close': 'Close filter',
       'p03_filter_all': 'All',
       'p03_filter_condition_helper': 'Project monitoring status',
       'p03_filter_result_count': 'Show {n} projects',
+      'p03_filter_zero_hint': 'No projects match this combination.',
       'p03_percent_funded': '{n}% funded',
+      'p03_percent_compact': '{n}%',
+      'p03_no_donation': 'No donations yet',
+      'p03_reached': 'Reached',
       'p03_map_legend': 'Condition legend',
       'p03_search_hint': 'Search projects or organizations',
+      'p03_search_hint_short': 'Search projects',
 
       // --- Project detail (P04) ---
       'project.tab.about': 'About',

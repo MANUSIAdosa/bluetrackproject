@@ -9,7 +9,12 @@ import '../../core/theme/app_colors.dart';
 /// [onTap] to override that behavior (e.g. to open the organization's own
 /// verification sheet with its checklist data).
 class VerifiedBadge extends StatelessWidget {
-  const VerifiedBadge({super.key, this.compact = false, this.onTap});
+  const VerifiedBadge({
+    super.key,
+    this.compact = false,
+    this.onTap,
+    this.size = 16,
+  });
 
   /// When true, renders icon-only (tight rows such as project cards).
   final bool compact;
@@ -17,68 +22,85 @@ class VerifiedBadge extends StatelessWidget {
   /// Overrides the default "open the explanation sheet" behavior.
   final VoidCallback? onTap;
 
+  /// Compact icon footprint; the touch target stays 48dp.
+  final double size;
+
   @override
   Widget build(BuildContext context) {
     final badge = _buildBadge(context);
-    if (onTap == null) return badge;
+    void openExplanation() {
+      final override = onTap;
+      if (override != null) {
+        override();
+        return;
+      }
+      showStaticVerificationSheet(context);
+    }
 
+    if (!compact) {
+      return Semantics(
+        button: true,
+        label: context.tr('org.verified.explanation'),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: openExplanation,
+          child: badge,
+        ),
+      );
+    }
+
+    // Keep the 16dp visual and the row height, but give the touch target a
+    // 48dp area that extends beyond the badge without pushing layout.
     return Semantics(
       button: true,
       label: context.tr('org.verified.explanation'),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(999),
-          child: badge,
-        ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          badge,
+          Positioned(
+            left: -16,
+            top: -16,
+            width: 48,
+            height: 48,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: openExplanation,
+            ),
+          ),
+        ],
       ),
     );
   }
 
+  /// Visual only; interaction and semantics live in [build].
   Widget _buildBadge(BuildContext context) {
     final label = context.tr('org.verified');
-    final badge = compact
-        ? const Icon(Icons.verified, size: 16, color: AppColors.teal)
+    final badgeColor = context.colorScheme.onSecondaryContainer;
+    return compact
+        ? Icon(Icons.verified, size: size, color: badgeColor)
         : Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: AppColors.teal.withValues(alpha: 0.10),
+              color: context.colorScheme.secondaryContainer,
               borderRadius: BorderRadius.circular(999),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.verified, size: 14, color: AppColors.teal),
+                Icon(Icons.verified, size: 14, color: badgeColor),
                 const SizedBox(width: 4),
                 Text(
                   label,
-                  style: const TextStyle(
-                    fontSize: 11,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.teal,
+                    color: badgeColor,
                   ),
                 ),
               ],
             ),
           );
-
-    return Semantics(
-      button: true,
-      label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          final override = onTap;
-          if (override != null) {
-            override();
-            return;
-          }
-          showStaticVerificationSheet(context);
-        },
-        child: badge,
-      ),
-    );
   }
 }
 
@@ -120,20 +142,20 @@ class _VerificationSheet extends StatelessWidget {
           children: [
             Text(
               context.tr('verify.sheet.title'),
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
             Text(
               context.tr('verify.sheet.body'),
-              style: const TextStyle(
-                fontSize: 14,
-                color: AppColors.textSecondary,
-              ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: context.colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 16),
             Text(
               context.tr('org.checklist.title'),
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              style: Theme.of(context).textTheme.labelLarge
+                  ?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             for (final key in _checklistKeys)
@@ -142,16 +164,16 @@ class _VerificationSheet extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.check_circle_outline,
                       size: 18,
-                      color: AppColors.teal,
+                      color: context.colorScheme.onSecondaryContainer,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         context.tr(key),
-                        style: const TextStyle(fontSize: 14),
+                        style: Theme.of(context).textTheme.bodyMedium,
                       ),
                     ),
                   ],

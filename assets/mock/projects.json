@@ -1,6 +1,7 @@
 [
   {
     "id": "p01",
+    "coverAsset": "assets/mock/report_photo_wildlife.png",
     "title": "Peneluruhan Penyu di Pantai Sukamade",
     "category": "penyu",
     "orgId": "o01",
@@ -26,6 +27,7 @@
   },
   {
     "id": "p02",
+    "coverAsset": "assets/mock/report_photo_coral_reef.png",
     "title": "Pemulihan Terumbu Karang Pulau Pramuka",
     "category": "karang",
     "orgId": "o01",
@@ -51,6 +53,7 @@
   },
   {
     "id": "p03",
+    "coverAsset": "assets/mock/report_photo_mangrove.png",
     "title": "Konservasi Mangrove Muara Angke",
     "category": "mangrove",
     "orgId": "o02",
@@ -126,6 +129,7 @@
   },
   {
     "id": "p06",
+    "coverAsset": "assets/mock/report_photo_mangrove.png",
     "title": "Sekolah Sungai dan Pembersihan Pesisir Makassar",
     "category": "mangrove",
     "orgId": "o02",
@@ -151,6 +155,7 @@
   },
   {
     "id": "p07",
+    "coverAsset": "assets/mock/report_photo_wildlife.png",
     "title": "Tukik Kembali",
     "category": "penyu",
     "orgId": "c02",
@@ -176,6 +181,7 @@
   },
   {
     "id": "p08",
+    "coverAsset": "assets/mock/report_photo_wildlife.png",
     "title": "Penjagaan Sarang Penyu dan Pelepasan Tukik di Pantai Pangumbahan Bersama Relawan Pesisir Sukabumi",
     "category": "penyu",
     "orgId": "o01",
@@ -201,6 +207,7 @@
   },
   {
     "id": "p09",
+    "coverAsset": "assets/mock/report_photo_coral_reef.png",
     "title": "Pemulihan Karang Bunaken",
     "category": "karang",
     "orgId": "o02",
@@ -226,6 +233,7 @@
   },
   {
     "id": "p10",
+    "coverAsset": "assets/mock/report_photo_coral_reef.png",
     "title": "Karang Karimunjawa",
     "category": "karang",
     "orgId": "o01",
@@ -251,6 +259,7 @@
   },
   {
     "id": "p11",
+    "coverAsset": "assets/mock/report_photo_mangrove.png",
     "title": "Mangrove Delta Mahakam",
     "category": "mangrove",
     "orgId": "c01",

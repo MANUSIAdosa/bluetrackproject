@@ -24,15 +24,16 @@ class NotificationBell extends ConsumerWidget {
 
     final bell = IconButton(
       tooltip: context.tr('shell.notifications'),
-      icon: Icon(Icons.notifications_outlined, color: color),
+      icon: Icon(Icons.notifications_outlined, size: 20, color: color),
       onPressed: () => context.push('/notifications'),
     );
 
     if (count <= 0) return bell;
 
+    // Ink on coral clears AA (6.5:1); white on coral measures 2.73:1.
     return Badge(
-      backgroundColor: AppColors.coral,
-      textColor: Colors.white,
+      backgroundColor: context.colorScheme.tertiary,
+      textColor: context.colorScheme.onTertiary,
       label: Text('$count'),
       child: bell,
     );
