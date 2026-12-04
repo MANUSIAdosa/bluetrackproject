@@ -15,7 +15,9 @@ import '../../features/impact/presentation/impact_page.dart';
 import '../../features/learn/presentation/learn_page.dart';
 import '../../features/legal/presentation/legal_page.dart';
 import '../../features/my_actions/presentation/my_actions_page.dart';
+import '../../features/my_reports/presentation/my_report_detail_page.dart';
 import '../../features/my_reports/presentation/my_reports_page.dart';
+import '../../features/project/domain/report.dart';
 import '../../features/notification/presentation/notifications_page.dart';
 import '../../features/onboarding/presentation/onboarding_page.dart';
 import '../../features/organization/presentation/org_profile_page.dart';
@@ -173,6 +175,18 @@ GoRouter createRouter({required bool onboardingDone}) {
         path: Routes.myReports,
         parentNavigatorKey: rootKey,
         builder: (context, state) => const MyReportsPage(),
+      ),
+      GoRoute(
+        path: Routes.myReportDetail,
+        parentNavigatorKey: rootKey,
+        builder: (context, state) {
+          final extra = state.extra;
+          return MyReportDetailPage(
+            reportId: state.pathParameters['reportId'] ?? '',
+            report: extra is Report ? extra : null,
+            openCompletionProof: state.uri.queryParameters['proof'] == '1',
+          );
+        },
       ),
       GoRoute(
         path: Routes.myActions,

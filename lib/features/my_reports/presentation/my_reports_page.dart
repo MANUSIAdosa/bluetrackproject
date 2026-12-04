@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart' show TileProvider;
 import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/app_localizations.dart';
@@ -13,12 +12,11 @@ import '../../../shared/widgets/skeleton.dart';
 import '../../project/data/project_data_repositories.dart';
 import '../../project/data/report_repository.dart';
 import '../../project/domain/report.dart';
+import '../../project/presentation/p04_format.dart';
 import '../../project/presentation/p04_report_visuals.dart';
 import '../data/my_reports_config.dart';
 import '../data/my_reports_store.dart';
 import 'widgets/my_report_card.dart';
-import 'widgets/my_report_detail_sheet.dart';
-import 'widgets/my_reports_filter_sheet.dart';
 
 /// Widest the report list grows. On tablets the cards stay centred instead of
 /// stretching edge to edge; on phones the normal page padding applies.
@@ -27,11 +25,15 @@ const double _kMaxListWidth = 640;
 /// Padding shared by the report list and its skeleton, so the placeholder
 /// lines up with the real cards. The bottom keeps the last card clear of the
 /// floating action button and the system inset.
-EdgeInsets _listPadding(BuildContext context) {
+double _sideInset(BuildContext context) {
   final width = MediaQuery.sizeOf(context).width;
-  final side = width > _kMaxListWidth + AppDimens.padding * 2
+  return width > _kMaxListWidth + AppDimens.padding * 2
       ? (width - _kMaxListWidth) / 2
       : AppDimens.padding;
+}
+
+EdgeInsets _listPadding(BuildContext context) {
+  final side = _sideInset(context);
   final bottom = 96 + MediaQuery.paddingOf(context).bottom;
   return EdgeInsets.fromLTRB(side, 12, side, bottom);
 }
@@ -48,7 +50,6 @@ class MyReportsPage extends StatefulWidget {
     this.repository,
     this.store,
     this.userId = kMockCurrentUserId,
-    this.mapTileProvider,
   });
 
   /// Repository used to seed the session collection with bundled mock reports.
@@ -60,9 +61,6 @@ class MyReportsPage extends StatefulWidget {
   /// Owner of the reports. Mock auth has no profile yet, so this defaults to
   /// the mock user id; [kMockCurrentUserId] documents the replacement point.
   final String userId;
-
-  /// Test seam for the map tiles inside the detail sheet.
-  final TileProvider? mapTileProvider;
 
   @override
   State<MyReportsPage> createState() => _MyReportsPageState();
@@ -132,10 +130,11 @@ class _MyReportsPageState extends State<MyReportsPage> {
   }
 
   List<Report> _reportsForUser() {
-    final reports = _store.reports
-        .where((report) => report.reporterId == widget.userId)
-        .toList()
-      ..sort((a, b) => b.reportedAt.compareTo(a.reportedAt));
+    final reports =
+        _store.reports
+            .where((report) => report.reporterId == widget.userId)
+            .toList()
+          ..sort((a, b) => b.reportedAt.compareTo(a.reportedAt));
     return reports;
   }
 
@@ -175,26 +174,15 @@ class _MyReportsPageState extends State<MyReportsPage> {
     await context.push<void>(Routes.report);
   }
 
+  void _openReport(Report report, {bool proof = false}) {
+    final url = Routes.myReportDetailUrl(report.id);
+    context.push<void>(proof ? '$url?proof=1' : url, extra: report);
+  }
+
   List<Report> _visibleReports(List<Report> reports) {
     final selected = _selectedStatus;
     if (selected == null) return reports;
     return reports.where((report) => report.status == selected).toList();
-  }
-
-  Future<void> _openFilter() async {
-    final reports = _reports ?? const <Report>[];
-    final counts = <String, int>{
-      'all': reports.length,
-      for (final status in ReportStatus.values)
-        status.id: reports.where((report) => report.status == status).length,
-    };
-    final id = await showMyReportsFilterSheet(
-      context,
-      selectedId: _selectedStatus?.id ?? 'all',
-      counts: counts,
-    );
-    if (!mounted || id == null) return;
-    _selectFilter(id);
   }
 
   Widget _refreshableState(BuildContext context, Widget state) {
@@ -227,94 +215,43 @@ class _MyReportsPageState extends State<MyReportsPage> {
         final subtitle = reports == null
             ? null
             : selected == null
-            ? context.tr('my_reports.count', {'n': '${reports.length}'})
-            : context.tr('my_reports.filtered_count', {
-                'status': context.p04StatusLabel(selected),
-                'n': '${visible!.length}',
-              });
+            ? context.tr(
+                reports.length == 1
+                    ? 'my_reports.count_one'
+                    : 'my_reports.count',
+                {'n': '${reports.length}'},
+              )
+            : context.tr(
+                visible!.length == 1
+                    ? 'my_reports.filtered_count_one'
+                    : 'my_reports.filtered_count',
+                {
+                  'status': context.p04StatusLabel(selected),
+                  'n': '${visible.length}',
+                },
+              );
 
+        final scheme = context.colorScheme;
         return Scaffold(
-          backgroundColor: AppColors.background,
+          backgroundColor: scheme.surfaceContainerLowest,
           appBar: AppBar(
             titleSpacing: AppDimens.padding,
-            title: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  context.tr('detail.myReports'),
-                  style: textTheme.titleLarge?.copyWith(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 1),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ],
+            title: Text(
+              context.tr('detail.myReports'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: scheme.onSurface,
+              ),
             ),
-            actions: reports != null && reports.isNotEmpty
-                ? [
-                    IconButton(
-                      key: const ValueKey('my-reports-filter-button'),
-                      tooltip: context.tr('my_reports.filter_title'),
-                      onPressed: _openFilter,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 48,
-                        height: 48,
-                      ),
-                      icon: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Icon(
-                            Icons.tune,
-                            color: selected == null
-                                ? AppColors.textPrimary
-                                : AppColors.ocean,
-                          ),
-                          if (selected != null)
-                            Positioned(
-                              top: -2,
-                              right: -2,
-                              child: Container(
-                                width: 8,
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  color: AppColors.coral,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: AppColors.surface,
-                                    width: 1.5,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                  ]
-                : null,
           ),
           floatingActionButton: showCreateAction
-              ? FloatingActionButton.extended(
+              ? FloatingActionButton(
                   key: const ValueKey('my-reports-create'),
+                  tooltip: context.tr('my_reports.create'),
                   onPressed: _openReportForm,
-                  backgroundColor: AppColors.ocean,
-                  foregroundColor: AppColors.surface,
-                  icon: const Icon(Icons.add),
-                  label: Text(context.tr('my_reports.create')),
+                  child: const Icon(Icons.add),
                 )
               : null,
           body: !signedIn
@@ -322,7 +259,19 @@ class _MyReportsPageState extends State<MyReportsPage> {
                   padding: const EdgeInsets.all(AppDimens.padding),
                   child: LoginPromptCard(returnLocation: Routes.myReports),
                 )
-              : _buildBody(context, reports),
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (subtitle != null) _CountHeader(countLabel: subtitle),
+                    if (reports != null && reports.isNotEmpty)
+                      _StatusRail(
+                        reports: reports,
+                        selected: selected,
+                        onSelected: _selectFilter,
+                      ),
+                    Expanded(child: _buildBody(context, reports)),
+                  ],
+                ),
         );
       },
     );
@@ -383,23 +332,151 @@ class _MyReportsPageState extends State<MyReportsPage> {
           final report = visible[index];
           return MyReportCard(
             report: report,
-            onTap: () => showMyReportDetailSheet(
-              context,
-              report: report,
-              mapTileProvider: widget.mapTileProvider,
-            ),
+            onTap: () => _openReport(report),
             onCompletionProofTap:
                 report.status == ReportStatus.completed &&
                     report.hasCompletionProof
-                ? () => showMyReportDetailSheet(
-                    context,
-                    report: report,
-                    mapTileProvider: widget.mapTileProvider,
-                    openCompletionProof: true,
-                  )
+                ? () => _openReport(report, proof: true)
                 : null,
           );
         },
+      ),
+    );
+  }
+}
+
+class _StatusRail extends StatelessWidget {
+  const _StatusRail({
+    required this.reports,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<Report> reports;
+  final ReportStatus? selected;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = Localizations.localeOf(context).languageCode;
+    final scheme = context.colorScheme;
+    final selectedId = selected?.id ?? 'all';
+    final counts = <String, int>{
+      'all': reports.length,
+      for (final status in ReportStatus.values)
+        status.id: reports.where((report) => report.status == status).length,
+    };
+    final options = <({String id, String label, int count})>[
+      (
+        id: 'all',
+        label: context.tr('my_reports.filter_all'),
+        count: counts['all']!,
+      ),
+      for (final status in ReportStatus.values)
+        (
+          id: status.id,
+          label: context.p04StatusLabel(status),
+          count: counts[status.id]!,
+        ),
+    ];
+    final side = _sideInset(context);
+
+    return Stack(
+      children: [
+        SingleChildScrollView(
+          key: const ValueKey('my-reports-status-rail'),
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.fromLTRB(
+            side,
+            AppDimens.spacingSM,
+            side,
+            AppDimens.spacingXS,
+          ),
+          child: Row(
+            children: [
+              for (final option in options)
+                if (option.count > 0 || option.id == selectedId)
+                  Padding(
+                    padding: const EdgeInsets.only(right: AppDimens.spacingSM),
+                    child: ChoiceChip(
+                      key: ValueKey('my-reports-status-${option.id}'),
+                      label: Text(
+                        '${option.label} '
+                        '(${P04Format.integer(option.count, lang)})',
+                      ),
+                      selected: option.id == selectedId,
+                      showCheckmark: false,
+                      visualDensity: VisualDensity.compact,
+                      labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                      onSelected: option.count == 0
+                          ? null
+                          : (_) => onSelected(option.id),
+                      selectedColor: scheme.primaryContainer,
+                      backgroundColor: scheme.surface,
+                      side: BorderSide(
+                        color: option.id == selectedId
+                            ? scheme.primary
+                            : scheme.outlineVariant,
+                      ),
+                      labelStyle: Theme.of(context).textTheme.labelMedium
+                          ?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: option.id == selectedId
+                                ? scheme.onPrimaryContainer
+                                : scheme.onSurface,
+                          ),
+                    ),
+                  ),
+            ],
+          ),
+        ),
+        // The fade makes the horizontal overflow read as "scroll" instead of
+        // a chip cut off mid-label at the screen edge.
+        Positioned(
+          top: 0,
+          bottom: 0,
+          right: 0,
+          width: 28,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [
+                    scheme.surfaceContainerLowest.withValues(alpha: 0),
+                    scheme.surfaceContainerLowest,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Count / active-filter line that lives in the body, not the app bar, so it
+/// can grow with large text instead of being clipped by the 56dp toolbar.
+class _CountHeader extends StatelessWidget {
+  const _CountHeader({required this.countLabel});
+
+  final String countLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final side = _sideInset(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(side, 12, side, 0),
+      child: Text(
+        countLabel,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          fontWeight: FontWeight.w600,
+          color: context.colorScheme.onSurfaceVariant,
+        ),
       ),
     );
   }
@@ -432,66 +509,50 @@ class _MyReportCardSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppDimens.cardRadius),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: scheme.outlineVariant),
       ),
-      child: Stack(
-        children: [
-          const Positioned(
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: 4,
-            child: DecoratedBox(
-              decoration: BoxDecoration(color: AppColors.border),
+      child: Padding(
+        padding: const EdgeInsets.all(AppDimens.spacingLG),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Skeleton(width: 86, height: 24, radius: 999),
+                const Spacer(),
+                const Skeleton(width: 96, height: 12, radius: 6),
+              ],
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-            child: Column(
+            const SizedBox(height: AppDimens.spacingMD),
+            Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Skeleton(width: 64, height: 64, radius: 14),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Skeleton(width: 96, height: 12, radius: 6),
-                          const SizedBox(height: 8),
-                          const Skeleton(height: 16, radius: 6),
-                          const SizedBox(height: 5),
-                          const Skeleton(width: 170, height: 16, radius: 6),
-                          const SizedBox(height: 8),
-                          const Skeleton(width: 132, height: 12, radius: 6),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                const Divider(height: 1, color: AppColors.border),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Skeleton(width: 86, height: 24, radius: 999),
-                    const SizedBox(width: 10),
-                    const Skeleton(width: 96, height: 14, radius: 7),
-                    const Spacer(),
-                    const Skeleton(width: 20, height: 20, radius: 10),
-                  ],
+                const Skeleton(width: 64, height: 64, radius: 14),
+                const SizedBox(width: AppDimens.spacingMD),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Skeleton(width: 110, height: 12, radius: 6),
+                      const SizedBox(height: AppDimens.spacingXS),
+                      const Skeleton(height: 16, radius: 6),
+                      const SizedBox(height: 5),
+                      const Skeleton(width: 170, height: 16, radius: 6),
+                    ],
+                  ),
                 ),
               ],
             ),
-          ),
-        ],
+            const SizedBox(height: AppDimens.spacingMD),
+            const Skeleton(width: 120, height: 14, radius: 7),
+          ],
+        ),
       ),
     );
   }

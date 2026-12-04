@@ -5,77 +5,151 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../../../core/localization/app_localizations.dart';
-import '../../../../core/router/routes.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../shared/widgets/report_metadata_chip.dart';
-import '../../../../shared/widgets/zoomable_photo_viewer.dart';
-import '../../../project/domain/report.dart';
-import '../../../project/presentation/p04_format.dart';
-import '../../../project/presentation/p04_report_visuals.dart';
+import '../../../core/localization/app_localizations.dart';
+import '../../../core/router/routes.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/error_state.dart';
+import '../../../shared/widgets/report_metadata_chip.dart';
+import '../../../shared/widgets/zoomable_photo_viewer.dart';
+import '../../project/data/project_data_repositories.dart';
+import '../../project/data/report_repository.dart';
+import '../../project/domain/report.dart';
+import '../../project/presentation/p04_format.dart';
+import '../../project/presentation/p04_report_visuals.dart';
+import '../data/my_reports_store.dart';
 
-/// Opens the full detail of one of the user's reports.
+/// Full-page detail of one of the user's reports.
 ///
-/// The report is already loaded by the list, so the sheet does not fetch again:
-/// it shows the status tracker, the zoomable photo, a small map, the verifier
-/// note and the description. Followed-up and finished reports also expose a
-/// secondary link to the general Aksi agenda.
-Future<void> showMyReportDetailSheet(
-  BuildContext context, {
-  required Report report,
-  TileProvider? mapTileProvider,
-  bool openCompletionProof = false,
-}) {
-  final proofSectionKey = GlobalKey();
-  var scrollScheduled = false;
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(AppDimens.cardRadius),
-      ),
-    ),
-    builder: (_) {
-      return LayoutBuilder(
-        builder: (context, constraints) {
-          if (openCompletionProof && !scrollScheduled) {
-            scrollScheduled = true;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              final proofContext = proofSectionKey.currentContext;
-              if (proofContext == null) return;
-              unawaited(
-                Scrollable.ensureVisible(
-                  proofContext,
-                  alignment: 0.08,
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOut,
-                ),
-              );
-            });
-          }
-          final available = constraints.maxHeight.isFinite
-              ? constraints.maxHeight
-              : MediaQuery.sizeOf(context).height;
-          return SizedBox(
-            height: available * 0.92,
-            child: _MyReportDetailSheet(
-              report: report,
-              mapTileProvider: mapTileProvider,
-              proofSectionKey: proofSectionKey,
-            ),
-          );
-        },
-      );
-    },
-  );
+/// The card opens this route instead of a modal sheet: the report is a whole
+/// field record with its own status, photo and evidence, so it gets a real
+/// back stack and room to breathe. The list passes the loaded [report] so the
+/// page paints instantly; deep links resolve the id from the session store and
+/// then the repository.
+class MyReportDetailPage extends StatefulWidget {
+  const MyReportDetailPage({
+    super.key,
+    required this.reportId,
+    this.report,
+    this.repository,
+    this.mapTileProvider,
+    this.openCompletionProof = false,
+  });
+
+  final String reportId;
+  final Report? report;
+  final ReportRepository? repository;
+  final TileProvider? mapTileProvider;
+
+  /// Scrolls the completion-proof section into view when the card's proof
+  /// shortcut opens this page.
+  final bool openCompletionProof;
+
+  @override
+  State<MyReportDetailPage> createState() => _MyReportDetailPageState();
 }
 
-class _MyReportDetailSheet extends StatelessWidget {
-  const _MyReportDetailSheet({
+class _MyReportDetailPageState extends State<MyReportDetailPage> {
+  late final ReportRepository _repository =
+      widget.repository ?? ProjectDataRepositories.reports;
+  final _proofSectionKey = GlobalKey();
+  Report? _report;
+  bool _loading = false;
+  bool _error = false;
+  bool _scrolledToProof = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _report = widget.report ?? _fromStore();
+    if (_report == null) _load();
+  }
+
+  Report? _fromStore() {
+    for (final report in MyReportsStore.instance.reports) {
+      if (report.id == widget.reportId) return report;
+    }
+    return null;
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = false;
+    });
+    try {
+      final report = await _repository.getReportById(widget.reportId);
+      if (!mounted) return;
+      MyReportsStore.instance.addAllIfMissing([report]);
+      setState(() {
+        _report = report;
+        _loading = false;
+        _error = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = true;
+      });
+    }
+  }
+
+  void _scheduleProofScroll() {
+    if (!widget.openCompletionProof || _scrolledToProof || _report == null) {
+      return;
+    }
+    _scrolledToProof = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final proofContext = _proofSectionKey.currentContext;
+      if (proofContext == null) return;
+      unawaited(
+        Scrollable.ensureVisible(
+          proofContext,
+          alignment: 0.08,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        ),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final report = _report;
+    _scheduleProofScroll();
+
+    return Scaffold(
+      backgroundColor: context.colorScheme.surfaceContainerLowest,
+      appBar: AppBar(
+        title: Text(
+          context.tr('p04_detail_title'),
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(fontWeight: FontWeight.w800),
+        ),
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error || report == null
+          ? ErrorState(
+              message: context.tr('my_reports.load_error'),
+              onRetry: _load,
+            )
+          : Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: _MyReportDetailBody(
+                  report: report,
+                  mapTileProvider: widget.mapTileProvider,
+                  proofSectionKey: _proofSectionKey,
+                ),
+              ),
+            ),
+    );
+  }
+}
+
+class _MyReportDetailBody extends StatelessWidget {
+  const _MyReportDetailBody({
     required this.report,
     required this.mapTileProvider,
     required this.proofSectionKey,
@@ -94,155 +168,128 @@ class _MyReportDetailSheet extends StatelessWidget {
     final lang = Localizations.localeOf(context).languageCode;
     final textTheme = Theme.of(context).textTheme;
 
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(AppDimens.padding, 0, 4, 8),
-          child: Row(
+    return SingleChildScrollView(
+      key: const ValueKey('my-report-detail-scroll'),
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: ClampingScrollPhysics(),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        AppDimens.padding,
+        AppDimens.spacingMD,
+        AppDimens.padding,
+        AppDimens.spacingXL + MediaQuery.paddingOf(context).bottom,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _ReportPhoto(photoPaths: report.photoPaths),
+          const SizedBox(height: AppDimens.spacingMD),
+          Text(
+            report.title,
+            style: textTheme.titleLarge?.copyWith(
+              height: 1.3,
+              fontWeight: FontWeight.w800,
+              color: context.colorScheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 6),
+          _StatusSummary(report: report),
+          const SizedBox(height: AppDimens.spacingMD),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              Expanded(
-                child: Text(
-                  context.tr('p04_detail_title'),
-                  style: textTheme.titleLarge?.copyWith(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
+              ReportMetadataChip(
+                icon: context.p04CategoryIcon(report.category),
+                label: context.p04CategoryLabel(report.category),
+                color: context.p04CategoryColor(report.category),
+                foregroundColor: context.p04CategoryForeground(report.category),
               ),
-              IconButton(
-                key: const ValueKey('my-report-sheet-close'),
-                onPressed: () => Navigator.of(context).maybePop(),
-                tooltip: context.tr('p04_detail_close'),
-                icon: const Icon(Icons.close),
-                constraints: const BoxConstraints.tightFor(
-                  width: 48,
-                  height: 48,
-                ),
+              ReportMetadataChip(
+                icon: Icons.speed_outlined,
+                label: context.tr('my_reports.severity_chip', {
+                  'level': context.p04SeverityLabel(report.severity),
+                }),
+                color: context.p04SeverityColor(report.severity),
+                foregroundColor: context.p04SeverityForeground(report.severity),
               ),
             ],
           ),
-        ),
-        const Divider(height: 1),
-        Expanded(
-          child: ListView(
-            key: const ValueKey('my-report-sheet-scroll'),
-            primary: false,
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: ClampingScrollPhysics(),
+          const SizedBox(height: AppDimens.spacingLG),
+          _SectionCard(
+            icon: Icons.timeline,
+            title: context.tr('my_reports.tracker'),
+            child: _StatusTracker(
+              status: report.status,
+              completedAt: report.completionProof?.completedAt,
+              languageCode: lang,
             ),
-            padding: const EdgeInsets.fromLTRB(
-              AppDimens.padding,
-              12,
-              AppDimens.padding,
-              24,
-            ),
-            children: [
-              _ReportPhoto(photoPaths: report.photoPaths),
-              const SizedBox(height: AppDimens.gap),
-              Text(
-                report.title,
-                style: textTheme.titleLarge?.copyWith(
-                  fontSize: 20,
-                  height: 1.3,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 6),
-              _DateRow(
-                label: context.tr('my_reports.report_date'),
-                value: P04Format.date(report.reportedAt.toLocal(), lang),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  ReportMetadataChip(
-                    icon: context.p04CategoryIcon(report.category),
-                    label: context.p04CategoryLabel(report.category),
-                    color: context.p04CategoryColor(report.category),
-                  ),
-                  ReportMetadataChip(
-                    icon: Icons.speed_outlined,
-                    label: context.tr('my_reports.severity_chip', {
-                      'level': context.p04SeverityLabel(report.severity),
-                    }),
-                    color: context.p04SeverityColor(report.severity),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              _SectionCard(
-                icon: Icons.timeline,
-                title: context.tr('my_reports.tracker'),
-                child: _StatusTracker(
-                  status: report.status,
-                  completedAt: report.completionProof?.completedAt,
-                  languageCode: lang,
-                ),
-              ),
-              if (report.status == ReportStatus.completed) ...[
-                const SizedBox(height: 12),
-                KeyedSubtree(
-                  key: proofSectionKey,
-                  child: _SectionCard(
-                    key: const ValueKey('my-report-completion-proof-section'),
-                    icon: Icons.fact_check_outlined,
-                    title: context.tr('my_reports.completion_proof'),
-                    child: report.completionProof == null
-                        ? const _CompletionProofEmptyState()
-                        : _CompletionProofDetails(
-                            proof: report.completionProof!,
-                            languageCode: lang,
-                          ),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 12),
-              _SectionCard(
-                icon: Icons.notes_outlined,
-                title: context.tr('p04_detail_description'),
-                child: Text(
-                  report.description,
-                  style: textTheme.bodyMedium?.copyWith(
-                    height: 1.6,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              _SectionCard(
-                icon: Icons.rate_review_outlined,
-                title: context.tr('p04_detail_verifier_note'),
-                child: _VerifierNote(
-                  note: report.verifierNote,
-                  status: report.status,
-                ),
-              ),
-              const SizedBox(height: 12),
-              _SectionCard(
-                icon: Icons.place_outlined,
-                title: context.tr('p04_detail_location'),
-                child: _MiniMap(report: report, tileProvider: mapTileProvider),
-              ),
-              if (_showActionsAgenda) ...[
-                const SizedBox(height: 12),
-                const _OpenActionsRow(),
-              ],
-            ],
           ),
-        ),
-      ],
+          if (report.status == ReportStatus.completed) ...[
+            const SizedBox(height: AppDimens.spacingXL),
+            KeyedSubtree(
+              key: proofSectionKey,
+              child: _SectionCard(
+                key: const ValueKey('my-report-completion-proof-section'),
+                icon: Icons.fact_check_outlined,
+                title: context.tr('my_reports.completion_proof'),
+                child: report.completionProof == null
+                    ? const _CompletionProofEmptyState()
+                    : _CompletionProofDetails(
+                        proof: report.completionProof!,
+                        languageCode: lang,
+                      ),
+              ),
+            ),
+          ],
+          const SizedBox(height: AppDimens.spacingXL),
+          _SectionCard(
+            icon: Icons.notes_outlined,
+            title: context.tr('p04_detail_description'),
+            child: Text(
+              report.description,
+              style: textTheme.bodyMedium?.copyWith(
+                height: 1.6,
+                color: context.colorScheme.onSurface,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppDimens.spacingXL),
+          _SectionCard(
+            icon: Icons.rate_review_outlined,
+            title: context.tr('p04_detail_verifier_note'),
+            child: _VerifierNote(
+              note: report.verifierNote,
+              status: report.status,
+            ),
+          ),
+          const SizedBox(height: AppDimens.spacingXL),
+          _SectionCard(
+            icon: Icons.place_outlined,
+            title: context.tr('p04_detail_location'),
+            child: _LocationBlock(
+              report: report,
+              tileProvider: mapTileProvider,
+            ),
+          ),
+          if (_showActionsAgenda) ...[
+            const SizedBox(height: AppDimens.spacingXL),
+            const _OpenActionsRow(),
+          ],
+        ],
+      ),
     );
   }
 }
 
 class _ReportPhoto extends StatelessWidget {
-  const _ReportPhoto({required this.photoPaths});
+  const _ReportPhoto({
+    required this.photoPaths,
+    this.photoKey = const ValueKey('my-report-photo'),
+  });
 
   final List<String> photoPaths;
+  final Key photoKey;
 
   void _openViewer(BuildContext context) {
     showDialog<void>(
@@ -274,85 +321,102 @@ class _ReportPhoto extends StatelessWidget {
       return const AspectRatio(aspectRatio: 16 / 9, child: _PhotoPlaceholder());
     }
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppDimens.cardRadius),
-      child: AspectRatio(
-        aspectRatio: 16 / 9,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Semantics(
-              button: true,
-              label: context.tr('p04_photo_open'),
-              child: GestureDetector(
-                key: const ValueKey('my-report-photo'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _openViewer(context),
-                child: Image.asset(
-                  photoPaths.first,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) =>
-                      const _PhotoPlaceholder(),
+    return Semantics(
+      key: photoKey,
+      button: true,
+      label: context.tr('p04_photo_open'),
+      onTap: () => _openViewer(context),
+      child: ExcludeSemantics(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppDimens.cardRadius),
+          child: AspectRatio(
+            aspectRatio: 16 / 9,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                InkWell(
+                  excludeFromSemantics: true,
+                  onTap: () => _openViewer(context),
+                  child: Image.asset(
+                    photoPaths.first,
+                    fit: BoxFit.cover,
+                    cacheWidth: (640 * MediaQuery.devicePixelRatioOf(context))
+                        .round(),
+                    frameBuilder:
+                        (context, child, frame, wasSynchronouslyLoaded) {
+                          if (wasSynchronouslyLoaded || frame != null) {
+                            return child;
+                          }
+                          return ColoredBox(
+                            color: context.colorScheme.surfaceContainerHighest,
+                          );
+                        },
+                    errorBuilder: (context, error, stackTrace) =>
+                        const _PhotoPlaceholder(),
+                  ),
                 ),
-              ),
-            ),
-            Positioned(
-              left: 8,
-              bottom: 8,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.textPrimary.withValues(alpha: 0.62),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.zoom_in,
-                      size: 14,
-                      color: AppColors.surface,
+                Positioned(
+                  left: 8,
+                  bottom: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
                     ),
-                    const SizedBox(width: 4),
-                    Text(
-                      context.tr('p04_photo_open'),
-                      style: textTheme.bodySmall?.copyWith(
-                        fontSize: 12,
-                        color: AppColors.surface,
-                        fontWeight: FontWeight.w700,
+                    decoration: BoxDecoration(
+                      color: AppColors.textPrimary.withValues(alpha: 0.62),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.zoom_in,
+                          size: 14,
+                          color: AppColors.surface,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          context.tr('p04_photo_open'),
+                          style: textTheme.bodySmall?.copyWith(
+                            fontSize: 12,
+                            color: AppColors.surface,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (photoPaths.length > 1)
+                  Positioned(
+                    right: 8,
+                    bottom: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.textPrimary.withValues(alpha: 0.72),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        context.tr('p04_photo_counter', {
+                          'current': '1',
+                          'total': '${photoPaths.length}',
+                        }),
+                        style: textTheme.bodySmall?.copyWith(
+                          fontSize: 12,
+                          color: AppColors.surface,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                  ],
-                ),
-              ),
+                  ),
+              ],
             ),
-            if (photoPaths.length > 1)
-              Positioned(
-                right: 8,
-                bottom: 8,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.textPrimary.withValues(alpha: 0.72),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    context.tr('p04_photo_counter', {
-                      'current': '1',
-                      'total': '${photoPaths.length}',
-                    }),
-                    style: textTheme.bodySmall?.copyWith(
-                      fontSize: 12,
-                      color: AppColors.surface,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-          ],
+          ),
         ),
       ),
     );
@@ -365,22 +429,23 @@ class _PhotoPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.border,
+      color: context.colorScheme.surfaceContainerHighest,
       alignment: Alignment.center,
       padding: const EdgeInsets.all(AppDimens.padding),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.broken_image_outlined,
-            color: AppColors.textSecondary,
+            color: context.colorScheme.onSurface,
             size: 32,
           ),
           const SizedBox(height: 8),
           Text(
             context.tr('p04_photo_error'),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.textSecondary),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: context.colorScheme.onSurface),
           ),
         ],
       ),
@@ -562,18 +627,18 @@ class _TrackerRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (current)
-                      Row(
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Expanded(
-                            child: Text(
-                              context.p04StatusLabel(status),
-                              style: textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.textPrimary,
-                              ),
+                          Text(
+                            context.p04StatusLabel(status),
+                            style: textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: context.colorScheme.onSurface,
                             ),
                           ),
-                          const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
@@ -585,8 +650,7 @@ class _TrackerRow extends StatelessWidget {
                             ),
                             child: Text(
                               context.tr('my_reports.current_status'),
-                              style: textTheme.labelSmall?.copyWith(
-                                fontSize: 12,
+                              style: textTheme.labelMedium?.copyWith(
                                 fontWeight: FontWeight.w700,
                                 color: foreground,
                               ),
@@ -628,6 +692,84 @@ class _TrackerRow extends StatelessWidget {
                 ),
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusSummary extends StatelessWidget {
+  const _StatusSummary({required this.report});
+
+  final Report report;
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = Localizations.localeOf(context).languageCode;
+    final latest = report.completionProof?.completedAt ?? report.reportedAt;
+    final completed = report.status == ReportStatus.completed;
+    final nextKey = switch (report.status) {
+      ReportStatus.submitted => 'my_reports.next_step_submitted',
+      ReportStatus.verified => 'my_reports.next_step_verified',
+      ReportStatus.followedUp => 'my_reports.next_step_followed_up',
+      ReportStatus.completed => 'my_reports.next_step_completed',
+    };
+    final scheme = context.colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.all(AppDimens.spacingMD),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(AppDimens.cardRadius),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppDimens.spacingMD,
+            runSpacing: AppDimens.spacingXS,
+            children: [
+              ReportMetadataChip(
+                icon: context.p04StatusIcon(report.status),
+                label: context.p04StatusLabel(report.status),
+                color: context.p04StatusColor(report.status),
+                foregroundColor: context.p04StatusForeground(report.status),
+              ),
+              Text(
+                context.tr('my_reports.last_updated', {
+                  'date': P04Format.dateTime(latest.toLocal(), lang),
+                }),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppDimens.spacingSM),
+          Text(
+            context.tr(nextKey),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: scheme.onSurface,
+            ),
+          ),
+          if (!completed) ...[
+            const SizedBox(height: 2),
+            Text(
+              context.tr('my_reports.expected_window'),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ],
+          const SizedBox(height: AppDimens.spacingSM),
+          _DateRow(
+            label: context.tr('my_reports.report_date'),
+            value: P04Format.date(report.reportedAt.toLocal(), lang),
           ),
         ],
       ),
@@ -698,7 +840,7 @@ class _VerifierNote extends StatelessWidget {
         ? context.tr('my_reports.waiting_verification')
         : context.tr('my_reports.no_verifier_note');
     final color = waiting
-        ? AppColors.warning
+        ? AppColors.warningDeep
         : noNote
         ? AppColors.textSecondary
         : AppColors.ocean;
@@ -751,6 +893,49 @@ class _VerifierNote extends StatelessWidget {
   }
 }
 
+class _LocationBlock extends StatelessWidget {
+  const _LocationBlock({required this.report, required this.tileProvider});
+
+  final Report report;
+  final TileProvider? tileProvider;
+
+  @override
+  Widget build(BuildContext context) {
+    final place = [report.areaName, report.locationDetail]
+        .whereType<String>()
+        .map((value) => value.trim())
+        .where((value) => value.isNotEmpty)
+        .join(' · ');
+    final label = place.isEmpty
+        ? '${report.latitude.toStringAsFixed(4)}, '
+              '${report.longitude.toStringAsFixed(4)}'
+        : place;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: context.colorScheme.onSurface,
+          ),
+        ),
+        const SizedBox(height: AppDimens.spacingSM),
+        Semantics(
+          image: true,
+          label: context.tr('my_reports.location_map_semantics', {
+            'place': label,
+          }),
+          child: ExcludeSemantics(
+            child: _MiniMap(report: report, tileProvider: tileProvider),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _MiniMap extends StatelessWidget {
   const _MiniMap({required this.report, required this.tileProvider});
 
@@ -795,7 +980,7 @@ class _MiniMap extends StatelessWidget {
                           Icons.location_on,
                           key: ValueKey('my-report-marker'),
                           size: 40,
-                          color: AppColors.coral,
+                          color: AppColors.coralDeep,
                           shadows: [
                             Shadow(
                               color: Colors.black26,
@@ -815,13 +1000,13 @@ class _MiniMap extends StatelessWidget {
               bottom: 4,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                color: AppColors.surface.withValues(alpha: 0.82),
+                color: AppColors.surface.withValues(alpha: 0.94),
                 child: Text(
                   '© OpenStreetMap',
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondary,
+                    color: context.colorScheme.onSurface,
                   ),
                 ),
               ),
@@ -846,11 +1031,7 @@ class _OpenActionsRow extends StatelessWidget {
       child: InkWell(
         key: const ValueKey('my-report-open-actions'),
         borderRadius: borderRadius,
-        onTap: () {
-          final router = GoRouter.of(context);
-          Navigator.of(context).pop();
-          router.go(Routes.actionAgenda);
-        },
+        onTap: () => context.go(Routes.actionAgenda),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
@@ -890,7 +1071,7 @@ class _OpenActionsRow extends StatelessWidget {
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         fontSize: 12,
                         height: 1.35,
-                        color: AppColors.textSecondary,
+                        color: context.colorScheme.onPrimaryContainer,
                       ),
                     ),
                   ],
@@ -964,7 +1145,10 @@ class _CompletionProofDetails extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          _ReportPhoto(photoPaths: proof.photoPaths),
+          _ReportPhoto(
+            photoPaths: proof.photoPaths,
+            photoKey: const ValueKey('my-report-proof-photo'),
+          ),
         ],
         const SizedBox(height: 12),
         Text(
@@ -1010,13 +1194,14 @@ class _CompletionProofPhotoMissing extends StatelessWidget {
         alignment: Alignment.center,
         padding: const EdgeInsets.all(AppDimens.padding),
         decoration: BoxDecoration(
-          color: AppColors.border,
+          color: context.colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(AppDimens.cardRadius),
         ),
         child: Text(
           context.tr('my_reports.completion_photo_missing'),
           textAlign: TextAlign.center,
-          style: const TextStyle(color: AppColors.textSecondary),
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: context.colorScheme.onSurface),
         ),
       ),
     );
@@ -1061,7 +1246,7 @@ class _CompletionProofInfoRow extends StatelessWidget {
   }
 }
 
-/// One titled block of the detail sheet, with a soft panel behind it.
+/// One titled section of the report dossier.
 class _SectionCard extends StatelessWidget {
   const _SectionCard({
     super.key,
@@ -1076,36 +1261,28 @@ class _SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(AppDimens.cardRadius),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 18, color: AppColors.ocean),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                  ),
+    final scheme = context.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 18, color: scheme.primary),
+            const SizedBox(width: AppDimens.spacingSM),
+            Expanded(
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: scheme.onSurface,
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          child,
-        ],
-      ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppDimens.spacingSM),
+        child,
+      ],
     );
   }
 }
