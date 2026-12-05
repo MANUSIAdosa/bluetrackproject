@@ -92,10 +92,7 @@ class _DonateConfirmationPageState extends State<DonateConfirmationPage> {
   DonationDraft? get _currentDraft {
     final draft = _draft;
     if (draft == null) return null;
-    return draft.copyWith(
-      paymentMethod: _method,
-      showNameInReport: _showName,
-    );
+    return draft.copyWith(paymentMethod: _method, showNameInReport: _showName);
   }
 
   Future<void> _loadProject() async {
@@ -133,9 +130,7 @@ class _DonateConfirmationPageState extends State<DonateConfirmationPage> {
   }
 
   void _openAuth() {
-    final redirect = Uri.encodeComponent(
-      '/donate/${widget.projectId}?step=3',
-    );
+    final redirect = Uri.encodeComponent('/donate/${widget.projectId}?step=3');
     context.push('/auth?redirect=$redirect');
   }
 
@@ -167,8 +162,9 @@ class _DonateConfirmationPageState extends State<DonateConfirmationPage> {
     final methodMissing = _method == null;
     setState(() {
       _amountError = amountInvalid;
-      _methodError =
-          methodMissing ? context.tr('p06_confirm_method_required') : null;
+      _methodError = methodMissing
+          ? context.tr('p06_confirm_method_required')
+          : null;
       _payErrorKey = null;
     });
     if (amountInvalid || methodMissing) return;
@@ -182,10 +178,7 @@ class _DonateConfirmationPageState extends State<DonateConfirmationPage> {
     Donation created;
     try {
       created = await _donations.createDonation(
-        draft.copyWith(
-          projectName: project.title,
-          orgName: project.orgName,
-        ),
+        draft.copyWith(projectName: project.title, orgName: project.orgName),
       );
       await _payments.processPayment(created.id);
     } catch (_) {
@@ -234,8 +227,9 @@ class _DonateConfirmationPageState extends State<DonateConfirmationPage> {
           Expanded(child: _buildContent(context)),
         ],
       ),
-      bottomNavigationBar:
-          showBottomBar ? _buildBottomBar(context, signedIn) : null,
+      bottomNavigationBar: showBottomBar
+          ? _buildBottomBar(context, signedIn)
+          : null,
     );
   }
 
@@ -305,7 +299,8 @@ class _DonateConfirmationPageState extends State<DonateConfirmationPage> {
     if (draft == null || project == null) {
       return EmptyState(
         icon: Icons.receipt_long_outlined,
-        message: '${context.tr('p06_confirm_empty_title')}\n'
+        message:
+            '${context.tr('p06_confirm_empty_title')}\n'
             '${context.tr('p06_confirm_empty_body')}',
         actionLabel: context.tr('p06_confirm_back_to_amount'),
         onAction: () => context.go('/donate/${widget.projectId}'),
@@ -338,8 +333,9 @@ class _DonateConfirmationPageState extends State<DonateConfirmationPage> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: _amountError ? FontWeight.w600 : FontWeight.w400,
-                color:
-                    _amountError ? AppColors.danger : AppColors.textSecondary,
+                color: _amountError
+                    ? AppColors.danger
+                    : AppColors.textSecondary,
               ),
             ),
           ),
@@ -387,10 +383,7 @@ class _DonateConfirmationPageState extends State<DonateConfirmationPage> {
             contentPadding: EdgeInsets.zero,
             title: Text(
               context.tr('p06_confirm_show_name'),
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-              ),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
             ),
           ),
           const SizedBox(height: 8),

@@ -108,10 +108,7 @@ class ArticleCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: _gap),
-              _MetaRow(
-                icon: Icons.schedule,
-                text: '$readingTime · $published',
-              ),
+              _MetaRow(icon: Icons.schedule, text: '$readingTime · $published'),
               const SizedBox(height: _gap),
               _MetaRow(
                 icon: Icons.person_outline,

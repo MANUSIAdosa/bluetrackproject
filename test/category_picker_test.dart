@@ -4,7 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/test_harness.dart';
 
-Future<void> openPicker(WidgetTester tester, {String selected = 'penyu'}) async {
+Future<void> openPicker(
+  WidgetTester tester, {
+  String selected = 'penyu',
+}) async {
   await tester.pumpWidget(
     wrapPage(
       Builder(
@@ -30,7 +33,10 @@ void main() {
   ) async {
     await openPicker(tester);
 
-    expect(find.byKey(const ValueKey('explore.categoryPicker')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('explore.categoryPicker')),
+      findsOneWidget,
+    );
     expect(find.byType(ListView), findsOneWidget);
     expect(find.byType(GridView), findsNothing);
     expect(find.text('Semua'), findsOneWidget);

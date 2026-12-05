@@ -76,24 +76,24 @@ class AppNotification {
               Duration(minutes: max(0, (json['minutesAgo'] as num).toInt())),
             )
           : json.containsKey('time')
-              ? DateTime.parse(json['time']! as String)
-              : now,
+          ? DateTime.parse(json['time']! as String)
+          : now,
       read: json['read']! as bool,
       route: json['route']! as String,
     );
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        // Canonical Dart enum name (`reportStatus`); `fromJson` accepts both
-        // this and the asset's snake_case spelling.
-        'type': type.name,
-        'title': title,
-        'body': body,
-        'time': time.toIso8601String(),
-        'read': read,
-        'route': route,
-      };
+    'id': id,
+    // Canonical Dart enum name (`reportStatus`); `fromJson` accepts both
+    // this and the asset's snake_case spelling.
+    'type': type.name,
+    'title': title,
+    'body': body,
+    'time': time.toIso8601String(),
+    'read': read,
+    'route': route,
+  };
 }
 
 /// The three kinds of notification defined by P13.
@@ -105,11 +105,10 @@ enum NotificationType {
   /// Accepts the asset's snake_case spelling and the canonical Dart name.
   /// Unknown values fall back to [reportStatus] so a bad mock row can never
   /// crash the whole list.
-  static NotificationType tryParse(String? raw) =>
-      switch (raw) {
-        'report_status' || 'reportStatus' => reportStatus,
-        'action_reminder' || 'actionReminder' => actionReminder,
-        'location_update' || 'locationUpdate' => locationUpdate,
-        _ => reportStatus,
-      };
+  static NotificationType tryParse(String? raw) => switch (raw) {
+    'report_status' || 'reportStatus' => reportStatus,
+    'action_reminder' || 'actionReminder' => actionReminder,
+    'location_update' || 'locationUpdate' => locationUpdate,
+    _ => reportStatus,
+  };
 }

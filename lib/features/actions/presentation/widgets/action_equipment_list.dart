@@ -37,9 +37,8 @@ class ActionEquipmentList extends StatelessWidget {
         ),
         child: Text(
           context.tr(emptyLabelKey),
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: colors.onSurfaceVariant,
-          ),
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: colors.onSurfaceVariant),
         ),
       );
     }

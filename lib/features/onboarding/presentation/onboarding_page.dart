@@ -506,6 +506,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
     const labelStyle = TextStyle(fontSize: 12, fontWeight: FontWeight.w600);
     // Icon (20) + icon-label gap + horizontal button padding (8 + 8).
     const actionChrome = 44.0;
+
     /// Width the title always keeps for itself, whatever the action shows.
     const minTitleWidth = 120.0;
 

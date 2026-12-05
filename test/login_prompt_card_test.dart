@@ -17,9 +17,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      wrapPage(
-        phoneSized(const LoginPromptCard(returnLocation: '/impact')),
-      ),
+      wrapPage(phoneSized(const LoginPromptCard(returnLocation: '/impact'))),
     );
     await tester.pumpAndSettle();
 

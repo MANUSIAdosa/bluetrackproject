@@ -21,10 +21,7 @@ class ActionCardSkeleton extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const AspectRatio(
-            aspectRatio: 16 / 9,
-            child: Skeleton(radius: 0),
-          ),
+          const AspectRatio(aspectRatio: 16 / 9, child: Skeleton(radius: 0)),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
             child: Column(

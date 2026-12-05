@@ -187,8 +187,7 @@ class InMemoryActionParticipationStore implements ActionParticipationStore {
     _states[actionId] = current.copyWith(reminder: enabled);
   }
 
-  bool isRegistered(String actionId) =>
-      _states[actionId]?.registered ?? false;
+  bool isRegistered(String actionId) => _states[actionId]?.registered ?? false;
 
   bool isReminderOn(String actionId) => _states[actionId]?.reminder ?? false;
 }

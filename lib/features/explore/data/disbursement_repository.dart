@@ -70,10 +70,9 @@ class MockDisbursementRepository implements DisbursementRepository {
 
     final raw = await rootBundle.loadString(_disbursementsAsset);
     final decoded = jsonDecode(raw) as List<dynamic>;
-    final disbursements =
-        decoded
-            .map((item) => Disbursement.fromJson(item as Map<String, dynamic>))
-            .toList();
+    final disbursements = decoded
+        .map((item) => Disbursement.fromJson(item as Map<String, dynamic>))
+        .toList();
     return _disbursements = disbursements;
   }
 
@@ -109,14 +108,12 @@ class MockDisbursementRepository implements DisbursementRepository {
 
     final project = await MockProjectRepository().getProjectById(locationId);
     final collected = project?.raisedAmount ?? 0;
-    final entries =
-        (await _load())
-            .where((entry) => entry.locationId == locationId)
-            .toList();
-    final disbursed =
-        entries
-            .where((entry) => entry.status == DisbursementStatus.disalurkan)
-            .fold<int>(0, (sum, entry) => sum + entry.amount);
+    final entries = (await _load())
+        .where((entry) => entry.locationId == locationId)
+        .toList();
+    final disbursed = entries
+        .where((entry) => entry.status == DisbursementStatus.disalurkan)
+        .fold<int>(0, (sum, entry) => sum + entry.amount);
     final pending = (collected - disbursed).clamp(0, collected);
 
     return DisbursementSummary(

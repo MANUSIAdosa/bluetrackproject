@@ -89,22 +89,26 @@ class _ImpactPageState extends State<ImpactPage> {
     try {
       final overview = await _repository.getOverview();
 
-      String? displayName;
-      try {
-        displayName = await AuthRepository.instance.readDisplayName();
-      } catch (_) {
-        // A storage failure must not block the contribution content; the page
-        // falls back to the localized generic greeting.
-      }
-
       if (!mounted || requestId != _requestId) return;
       setState(() {
         _overview = overview;
-        _displayName = displayName;
         _status = overview.hasContributions
             ? _ImpactStatus.ready
             : _ImpactStatus.empty;
       });
+
+      // The greeting never gates the contribution content: secure storage can
+      // be slow or unavailable (widget tests), so the name loads afterwards
+      // and simply falls back to the localized generic greeting on failure.
+      String? displayName;
+      try {
+        displayName = await AuthRepository.instance.readDisplayName();
+      } catch (_) {
+        // Keep the generic greeting instead of blocking the page.
+      }
+
+      if (!mounted || requestId != _requestId || displayName == null) return;
+      setState(() => _displayName = displayName);
     } catch (_) {
       if (!mounted || requestId != _requestId) return;
       setState(() {
@@ -141,14 +145,36 @@ class _ImpactPageState extends State<ImpactPage> {
             );
           }
           if (_status == _ImpactStatus.empty) {
-            return _buildFeedback(
-              context,
-              EmptyState(
-                icon: Icons.waves_outlined,
-                message: context.tr('impact.empty.message'),
-                actionLabel: context.tr('report_title'),
-                onAction: () => context.push(Routes.report),
-              ),
+            // New supporters see the same Data laut entry as contributors, so
+            // Pemantauan Laut stays reachable before the first donation.
+            return ListView(
+              padding: const EdgeInsets.symmetric(vertical: AppDimens.padding),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppDimens.padding,
+                  ),
+                  child: _ImpactGreeting(
+                    name: _displayName ?? context.tr('impact.greetingFallback'),
+                  ),
+                ),
+                const SizedBox(height: AppDimens.padding),
+                EmptyState(
+                  icon: Icons.waves_outlined,
+                  message: context.tr('impact.empty.message'),
+                  actionLabel: context.tr('report_title'),
+                  onAction: () => context.push(Routes.report),
+                ),
+                const SizedBox(height: AppDimens.padding),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppDimens.padding,
+                  ),
+                  child: _SeaDataSection(
+                    onOpen: () => context.push(Routes.monitoring),
+                  ),
+                ),
+              ],
             );
           }
 
@@ -280,6 +306,111 @@ class _ImpactPageState extends State<ImpactPage> {
                 onLoadMore: () => setState(() => _historyCount = overview.months.length),
               ),
             ],
+          ),
+        ),
+        const SizedBox(height: AppDimens.padding),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppDimens.padding),
+          child: _SeaDataSection(onOpen: () => context.push(Routes.monitoring)),
+        ),
+      ],
+    );
+  }
+}
+
+/// “Data laut” — the P01 entry point on Dampakku.
+///
+/// The card opens `/monitoring` above the shell; it never fetches monitoring
+/// data itself, so Dampakku keeps its existing repository and states.
+class _SeaDataSection extends StatelessWidget {
+  const _SeaDataSection({required this.onOpen});
+
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = context.tr('impact.seaData.cardTitle');
+    final meta = context.tr('impact.seaData.cardMeta');
+    final open = context.tr('impact.seaData.open');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          context.tr('impact.seaData.title'),
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          context.tr('impact.seaData.body'),
+          style: const TextStyle(
+            fontSize: 12,
+            height: 1.4,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: AppDimens.gap),
+        Semantics(
+          container: true,
+          button: true,
+          label: '$title. $meta. $open',
+          excludeSemantics: true,
+          child: Card(
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: const ValueKey('impact-sea-data'),
+              onTap: onOpen,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: AppColors.ocean.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.monitor_heart_outlined,
+                        size: 20,
+                        color: AppColors.ocean,
+                      ),
+                    ),
+                    const SizedBox(width: AppDimens.gap),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              height: 1.3,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            meta,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              height: 1.35,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.textSecondary,
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ],
@@ -805,6 +936,22 @@ class _ImpactLoadingView extends StatelessWidget {
                 Skeleton(width: 220, height: 12),
                 SizedBox(height: AppDimens.padding),
                 Skeleton(height: 220, radius: 12),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(height: AppDimens.padding),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: AppDimens.padding),
+          child: _SkeletonCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Skeleton(width: 100, height: 16),
+                SizedBox(height: 8),
+                Skeleton(width: 200, height: 12),
+                SizedBox(height: AppDimens.padding),
+                Skeleton(height: 56, radius: 12),
               ],
             ),
           ),

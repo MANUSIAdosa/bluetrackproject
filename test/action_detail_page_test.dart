@@ -86,26 +86,27 @@ void main() {
     expect(_registerButton(tester).onPressed, isNull);
   });
 
-  testWidgets('shows Selesai and disables registration after the action ended', (
-    tester,
-  ) async {
-    final item = buildAction(
-      startsAt: DateTime(2026, 11, 1, 7),
-      endsAt: DateTime(2026, 11, 1, 10),
-    );
+  testWidgets(
+    'shows Selesai and disables registration after the action ended',
+    (tester) async {
+      final item = buildAction(
+        startsAt: DateTime(2026, 11, 1, 7),
+        endsAt: DateTime(2026, 11, 1, 10),
+      );
 
-    await _pumpDetail(tester, item: item);
+      await _pumpDetail(tester, item: item);
 
-    expect(_statusText('Selesai'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byKey(_registerButtonKey),
-        matching: find.text('Selesai'),
-      ),
-      findsOneWidget,
-    );
-    expect(_registerButton(tester).onPressed, isNull);
-  });
+      expect(_statusText('Selesai'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(_registerButtonKey),
+          matching: find.text('Selesai'),
+        ),
+        findsOneWidget,
+      );
+      expect(_registerButton(tester).onPressed, isNull);
+    },
+  );
 
   testWidgets('shows Berlangsung once the activity has started', (
     tester,
@@ -128,7 +129,9 @@ void main() {
     expect(_registerButton(tester).onPressed, isNull);
   });
 
-  testWidgets('shows the not-found state for an unknown action', (tester) async {
+  testWidgets('shows the not-found state for an unknown action', (
+    tester,
+  ) async {
     await _pumpDetail(
       tester,
       item: buildAction(id: 'missing'),
@@ -181,10 +184,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(
-      find.byKey(const ValueKey('action.detail.loading')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const ValueKey('action.detail.loading')), findsOneWidget);
 
     repository.detailCompleter.complete(buildAction());
     await tester.pumpAndSettle();
@@ -215,12 +215,7 @@ void main() {
     final store = InMemoryActionParticipationStore();
     await store.setRegistered('a01', true);
 
-    await _pumpRouted(
-      tester,
-      item: item,
-      repository: repository,
-      store: store,
-    );
+    await _pumpRouted(tester, item: item, repository: repository, store: store);
 
     // Activity status and the user's own registration status are both shown.
     expect(find.text('Terbuka'), findsOneWidget);
@@ -240,12 +235,7 @@ void main() {
     final repository = FakeActionRepository([item]);
     final store = InMemoryActionParticipationStore();
     await store.setRegistered('a01', true);
-    await _pumpRouted(
-      tester,
-      item: item,
-      repository: repository,
-      store: store,
-    );
+    await _pumpRouted(tester, item: item, repository: repository, store: store);
 
     await tester.tap(find.byKey(_registerButtonKey));
     await tester.pumpAndSettle();
@@ -262,19 +252,12 @@ void main() {
     );
   });
 
-  testWidgets('cancels the registration and releases the seat', (
-    tester,
-  ) async {
+  testWidgets('cancels the registration and releases the seat', (tester) async {
     final item = buildAction();
     final repository = FakeActionRepository([item]);
     final store = InMemoryActionParticipationStore();
     await store.setRegistered('a01', true);
-    await _pumpRouted(
-      tester,
-      item: item,
-      repository: repository,
-      store: store,
-    );
+    await _pumpRouted(tester, item: item, repository: repository, store: store);
 
     await tester.tap(find.byKey(_registerButtonKey));
     await tester.pumpAndSettle();
@@ -300,12 +283,7 @@ void main() {
       ..shouldFailCancellation = true;
     final store = InMemoryActionParticipationStore();
     await store.setRegistered('a01', true);
-    await _pumpRouted(
-      tester,
-      item: item,
-      repository: repository,
-      store: store,
-    );
+    await _pumpRouted(tester, item: item, repository: repository, store: store);
 
     await tester.tap(find.byKey(_registerButtonKey));
     await tester.pumpAndSettle();
@@ -313,10 +291,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(store.isRegistered('a01'), isTrue);
-    expect(
-      find.text('Pembatalan gagal. Silakan coba lagi.'),
-      findsOneWidget,
-    );
+    expect(find.text('Pembatalan gagal. Silakan coba lagi.'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('action.detail.registeredChip')),
       findsOneWidget,
@@ -350,7 +325,10 @@ void main() {
     await store.setRegistered('a01', true);
     await _pumpDetail(tester, item: item, store: store);
 
-    expect(tester.widget<Switch>(find.byKey(_reminderSwitchKey)).value, isFalse);
+    expect(
+      tester.widget<Switch>(find.byKey(_reminderSwitchKey)).value,
+      isFalse,
+    );
 
     await tester.scrollUntilVisible(find.byKey(_reminderSwitchKey), 200);
     await tester.pump();
@@ -413,8 +391,8 @@ void main() {
 
   testWidgets('the mini map does not block vertical scrolling', (tester) async {
     final item = buildAction(
-      description: 'Deskripsi panjang untuk memastikan halaman dapat digulir. ' *
-          4,
+      description:
+          'Deskripsi panjang untuk memastikan halaman dapat digulir. ' * 4,
     );
     await _pumpDetail(tester, item: item, size: const Size(320, 640));
 
@@ -478,10 +456,7 @@ void main() {
   });
 
   testWidgets('renders theme colours in dark mode', (tester) async {
-    await _pumpDetail(
-      tester,
-      theme: ThemeData.dark(useMaterial3: true),
-    );
+    await _pumpDetail(tester, theme: ThemeData.dark(useMaterial3: true));
 
     expect(find.text('Bersih Pantai Kuta'), findsOneWidget);
     expect(find.text('Terbuka'), findsOneWidget);
@@ -574,10 +549,8 @@ Future<void> _pumpRouted(
       ),
       GoRoute(
         path: Routes.actionAgenda,
-        builder: (context, state) => Scaffold(
-          appBar: AppBar(),
-          body: const Text('AGENDA'),
-        ),
+        builder: (context, state) =>
+            Scaffold(appBar: AppBar(), body: const Text('AGENDA')),
       ),
     ],
   );
@@ -624,11 +597,9 @@ OutlinedButton _cancelButton(WidgetTester tester) {
   // The registered state puts the key directly on the cancel button.
   return tester.widget<OutlinedButton>(find.byKey(_registerButtonKey));
 }
+
 Finder _statusText(String text) {
-  return find.descendant(
-    of: find.byKey(_statusKey),
-    matching: find.text(text),
-  );
+  return find.descendant(of: find.byKey(_statusKey), matching: find.text(text));
 }
 
 Widget _wrapWithTheme(

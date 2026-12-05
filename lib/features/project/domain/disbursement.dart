@@ -108,4 +108,3 @@ class DisbursementSummary {
   /// Funds raised but not disbursed yet.
   final int pending;
 }
-

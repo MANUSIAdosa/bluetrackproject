@@ -117,7 +117,9 @@ void main() {
     expect(find.text('Share'), findsOneWidget);
   });
 
-  testWidgets('reports tab owns the space above the donate bar', (tester) async {
+  testWidgets('reports tab owns the space above the donate bar', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(393, 852);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

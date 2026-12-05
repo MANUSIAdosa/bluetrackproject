@@ -165,10 +165,7 @@ class _ActionsPageState extends State<ActionsPage>
     final items = _items ?? const <ActionItem>[];
     return TabBarView(
       controller: _tabController,
-      children: [
-        _agendaTab(context, items),
-        _joinedTab(context, items),
-      ],
+      children: [_agendaTab(context, items), _joinedTab(context, items)],
     );
   }
 

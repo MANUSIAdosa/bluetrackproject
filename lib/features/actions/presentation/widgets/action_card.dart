@@ -195,9 +195,7 @@ class ActionCard extends StatelessWidget {
                       _Meta(
                         icon: Icons.account_balance_outlined,
                         text: item.organizerName,
-                        style: metaStyle.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: metaStyle.copyWith(fontWeight: FontWeight.w600),
                         maxLines: 2,
                         trailing: item.organizerVerified
                             ? const VerifiedBadge(compact: true)
@@ -410,10 +408,7 @@ class _Meta extends StatelessWidget {
             style: style,
           ),
         ),
-        if (trailing != null) ...[
-          const SizedBox(width: 4),
-          trailing!,
-        ],
+        if (trailing != null) ...[const SizedBox(width: 4), trailing!],
       ],
     );
   }

@@ -46,7 +46,9 @@ class OceanFactsRepository {
 
   /// Reads the three slides for [languageCode] (`'id'` or `'en'`; any other
   /// code falls back to Indonesian, the app's primary language).
-  static Future<List<OnboardingSlide>> loadFromAsset(String languageCode) async {
+  static Future<List<OnboardingSlide>> loadFromAsset(
+    String languageCode,
+  ) async {
     final raw = await rootBundle.loadString(_asset);
     final map = jsonDecode(raw) as Map<String, dynamic>;
     final slides = map['slides']! as List<dynamic>;
