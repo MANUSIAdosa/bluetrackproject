@@ -79,6 +79,12 @@ class _ExploreMapState extends State<ExploreMap> {
   final _controller = MapController();
   bool _ready = false;
 
+  /// Keep one tile provider for the life of the map. Recreating the default
+  /// provider on every zoom rebuild makes the tile layer treat the source as
+  /// new and reload tiles unnecessarily.
+  late TileProvider _tileProvider =
+      widget.tileProvider ?? NetworkTileProvider();
+
   /// Camera of the last zoom level, used to measure marker distances in
   /// screen pixels. Panning does not change relative distances, so only a zoom
   /// change rebuilds the clusters.
@@ -87,6 +93,9 @@ class _ExploreMapState extends State<ExploreMap> {
   @override
   void didUpdateWidget(ExploreMap oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.tileProvider != widget.tileProvider) {
+      _tileProvider = widget.tileProvider ?? NetworkTileProvider();
+    }
     // A new result set (category, filter, search) must not leave the camera
     // over an area the remaining projects are not in.
     if (_ready && !_sameProjects(oldWidget.projects, widget.projects)) {
@@ -126,7 +135,7 @@ class _ExploreMapState extends State<ExploreMap> {
               TileLayer(
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                 userAgentPackageName: 'app.bluetrack',
-                tileProvider: widget.tileProvider,
+                tileProvider: _tileProvider,
               ),
             if (widget.showConservationLayer)
               PolygonLayer(

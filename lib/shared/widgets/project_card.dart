@@ -125,7 +125,7 @@ class ProjectCard extends StatelessWidget {
                         Positioned.fill(
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(_gap12),
-                            child: _cover(),
+                            child: _cover(context),
                           ),
                         ),
                         Positioned(
@@ -157,7 +157,7 @@ class ProjectCard extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          _cover(),
+          _cover(context),
           // 60% black at the top keeps white icons above 4.5:1 even on the
           // lightest mock gallery colour and the white wave bands.
           const DecoratedBox(
@@ -216,19 +216,25 @@ class ProjectCard extends StatelessWidget {
   /// Cover photo when the project has evidence imagery; the wave artwork stays
   /// underneath so the card never flashes blank while the image loads, and it
   /// remains the fallback if the asset is missing.
-  Widget _cover() {
+  Widget _cover(BuildContext context) {
     final asset = project.coverAsset;
     final wave = WavePlaceholder(
       colors: project.galleryColors,
       seed: project.id,
     );
     if (asset == null) return wave;
+    // The compact row paints this at 96dp; decode only the pixels that size
+    // needs instead of the full 800x600 asset for every row.
+    final cacheWidth = compact
+        ? (96 * MediaQuery.devicePixelRatioOf(context)).round()
+        : null;
     return Stack(
       fit: StackFit.expand,
       children: [
         wave,
         Image.asset(
           asset,
+          cacheWidth: cacheWidth,
           fit: BoxFit.cover,
           excludeFromSemantics: true,
           errorBuilder: (_, _, _) => const SizedBox.shrink(),
