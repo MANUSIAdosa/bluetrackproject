@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/router/page_transitions.dart';
 import '../../core/router/routes.dart';
 import '../../core/state/app_state.dart';
 import '../../features/actions/presentation/action_detail_page.dart';
+import '../../features/actions/presentation/action_registration_page.dart';
 import '../../features/actions/presentation/actions_page.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/community_action/presentation/community_action_apply_page.dart';
@@ -14,7 +16,10 @@ import '../../features/impact/presentation/impact_page.dart';
 import '../../features/learn/presentation/learn_page.dart';
 import '../../features/legal/presentation/legal_page.dart';
 import '../../features/my_actions/presentation/my_actions_page.dart';
+import '../../features/monitoring/presentation/monitoring_page.dart';
+import '../../features/my_reports/presentation/my_report_detail_page.dart';
 import '../../features/my_reports/presentation/my_reports_page.dart';
+import '../../features/project/domain/report.dart';
 import '../../features/notification/presentation/notifications_page.dart';
 import '../../features/onboarding/presentation/onboarding_page.dart';
 import '../../features/organization/presentation/org_profile_page.dart';
@@ -86,7 +91,15 @@ GoRouter createRouter({required bool onboardingDone}) {
       GoRoute(
         path: Routes.settings,
         parentNavigatorKey: rootKey,
-        builder: (context, state) => const SettingsPage(),
+        pageBuilder: (context, state) =>
+            slideUpPage(key: state.pageKey, child: const SettingsPage()),
+      ),
+      GoRoute(
+        // P01 Pemantauan Laut: one scroll screen, pushed above the shell so the
+        // back button returns to Dampakku.
+        path: Routes.monitoring,
+        parentNavigatorKey: rootKey,
+        builder: (context, state) => const MonitoringPage(),
       ),
       GoRoute(
         path: Routes.legalPrivacy,
@@ -145,6 +158,16 @@ GoRouter createRouter({required bool onboardingDone}) {
             ActionDetailPage(actionId: state.pathParameters['id'] ?? ''),
       ),
       GoRoute(
+        path: Routes.actionRegister,
+        parentNavigatorKey: rootKey,
+        builder: (context, state) => ActionRegistrationPage(
+          actionId: state.pathParameters['id'] ?? '',
+          // Set by the login round trip so the wizard reopens on the step the
+          // user was on, with the equipment acknowledgement restored.
+          resume: state.uri.queryParameters['resume'] == '1',
+        ),
+      ),
+      GoRoute(
         path: Routes.report,
         parentNavigatorKey: rootKey,
         builder: (context, state) => ReportWizardPage(
@@ -162,6 +185,18 @@ GoRouter createRouter({required bool onboardingDone}) {
         path: Routes.myReports,
         parentNavigatorKey: rootKey,
         builder: (context, state) => const MyReportsPage(),
+      ),
+      GoRoute(
+        path: Routes.myReportDetail,
+        parentNavigatorKey: rootKey,
+        builder: (context, state) {
+          final extra = state.extra;
+          return MyReportDetailPage(
+            reportId: state.pathParameters['reportId'] ?? '',
+            report: extra is Report ? extra : null,
+            openCompletionProof: state.uri.queryParameters['proof'] == '1',
+          );
+        },
       ),
       GoRoute(
         path: Routes.myActions,

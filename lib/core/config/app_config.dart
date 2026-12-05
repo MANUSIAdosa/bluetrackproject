@@ -12,6 +12,14 @@ abstract final class AppConfig {
   static const String interestsKey = 'selected_interests';
   static const String savedProjectsBox = 'saved_projects';
 
+  // --- Settings preferences ----------------------------------------------
+  static const String localeKey = 'app_locale';
+  static const String notificationActionRemindersKey =
+      'notification_action_reminders';
+  static const String notificationProjectUpdatesKey =
+      'notification_project_updates';
+  static const String notificationReportStatusKey = 'notification_report_status';
+
   // --- Onboarding ---------------------------------------------------------
   // TODO(P01-part-4): the five interest IDs are the revised set
   // (Sampah Laut, Terumbu Karang, Mangrove, Perikanan Berkelanjutan,

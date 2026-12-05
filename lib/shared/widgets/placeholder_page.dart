@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/localization/app_localizations.dart';
+import 'app_page_bar.dart';
 import 'empty_state.dart';
 
 /// Generic "not in this subproject" page with a back button.
@@ -15,7 +16,7 @@ class PlaceholderPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr(titleKey))),
+      appBar: AppPageBar(title: Text(context.tr(titleKey))),
       body: EmptyState(
         icon: Icons.schedule,
         message: context.tr('common.comingSoon'),

@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../core/config/app_config.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/router/routes.dart';
-import '../../core/theme/app_colors.dart';
 import '../../features/notification/application/notification_providers.dart';
 import '../../shared/widgets/offline_banner.dart';
 
@@ -31,6 +30,62 @@ class AppShell extends ConsumerWidget {
     // Watching here alone drives every destination's badge; the count is
     // shared with the app-bar bell through the same provider.
     final unreadCount = ref.watch(unreadCountProvider);
+    final scheme = Theme.of(context).colorScheme;
+    // Material 3 window size classes: compact keeps the bottom bar, medium and
+    // expanded switch to a rail. Width-based, so split-screen and foldables
+    // follow the space they actually have.
+    final useRail = MediaQuery.sizeOf(context).width >= 600;
+
+    void goBranch(int index) => shell.goBranch(
+      index,
+      // Re-tapping the active tab pops it back to its root.
+      initialLocation: index == shell.currentIndex,
+    );
+
+    if (useRail) {
+      return Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              const OfflineBanner(),
+              Expanded(
+                child: Row(
+                  children: [
+                    NavigationRail(
+                      selectedIndex: shell.currentIndex,
+                      onDestinationSelected: goBranch,
+                      destinations: [
+                        for (final tab in tabs)
+                          NavigationRailDestination(
+                            icon: _destinationIcon(
+                              tab,
+                              unreadCount,
+                              scheme: scheme,
+                            ),
+                            selectedIcon: _destinationIcon(
+                              tab,
+                              unreadCount,
+                              scheme: scheme,
+                              selected: true,
+                            ),
+                            label: Text(tab.label(context)),
+                          ),
+                      ],
+                    ),
+                    VerticalDivider(
+                      width: 1,
+                      thickness: 1,
+                      color: scheme.outlineVariant,
+                    ),
+                    Expanded(child: shell),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       body: Column(
@@ -41,16 +96,17 @@ class AppShell extends ConsumerWidget {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: shell.currentIndex,
-        onDestinationSelected: (index) => shell.goBranch(
-          index,
-          // Re-tapping the active tab pops it back to its root.
-          initialLocation: index == shell.currentIndex,
-        ),
+        onDestinationSelected: goBranch,
         destinations: [
           for (final tab in tabs)
             NavigationDestination(
-              icon: _destinationIcon(tab, unreadCount),
-              selectedIcon: _destinationIcon(tab, unreadCount, selected: true),
+              icon: _destinationIcon(tab, unreadCount, scheme: scheme),
+              selectedIcon: _destinationIcon(
+                tab,
+                unreadCount,
+                scheme: scheme,
+                selected: true,
+              ),
               label: tab.label(context),
             ),
         ],
@@ -60,14 +116,20 @@ class AppShell extends ConsumerWidget {
 
   /// Wraps the tab icon in the unread badge when the tab opts in
   /// ([ShellTab.showsUnreadBadge]) and the count is above zero.
-  Widget _destinationIcon(ShellTab tab, int unreadCount, {bool selected = false}) {
+  Widget _destinationIcon(
+    ShellTab tab,
+    int unreadCount, {
+    required ColorScheme scheme,
+    bool selected = false,
+  }) {
     final icon = Icon(selected ? tab.activeIcon : tab.icon);
     if (!tab.showsUnreadBadge || unreadCount <= 0) return icon;
 
+    // The header bell owns the count; the tab carries only a status dot so
+    // the same number never appears twice in one viewport.
     return Badge(
-      backgroundColor: AppColors.coral,
-      textColor: Colors.white,
-      label: Text('$unreadCount'),
+      smallSize: 8,
+      backgroundColor: scheme.onPrimaryContainer,
       child: icon,
     );
   }

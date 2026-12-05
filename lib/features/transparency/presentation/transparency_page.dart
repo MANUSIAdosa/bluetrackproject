@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../../shared/widgets/app_page_bar.dart';
 import '../../shell/tab_placeholder.dart';
 
 /// P07 Transparency — tab shell.
@@ -15,7 +16,7 @@ class TransparencyPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('nav.transparency'))),
+      appBar: AppPageBar(title: Text(context.tr('nav.transparency'))),
       body: const TabPlaceholder(location: '/transparency'),
     );
   }

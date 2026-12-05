@@ -6,6 +6,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../shared/widgets/app_page_bar.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../explore/domain/project.dart';
 import '../../repositories.dart';
@@ -62,7 +63,9 @@ class _DonateAmountPageState extends State<DonateAmountPage> {
   }
 
   Future<void> _loadProject() async {
-    final project = await Repositories.projects.getProjectById(widget.projectId);
+    final project = await Repositories.projects.getProjectById(
+      widget.projectId,
+    );
     if (mounted) setState(() => _project = project);
   }
 
@@ -80,16 +83,16 @@ class _DonateAmountPageState extends State<DonateAmountPage> {
     setState(() => _showAmountError = false);
 
     final existing = DonationFlowStore.instance.draft;
-    final reuse =
-        existing != null && existing.projectId == widget.projectId
-            ? existing
-            : null;
+    final reuse = existing != null && existing.projectId == widget.projectId
+        ? existing
+        : null;
     DonationFlowStore.instance.save(
       DonationDraft(
         projectId: widget.projectId,
         amount: _amount,
-        frequency:
-            _monthly ? DonationFrequency.monthly : DonationFrequency.once,
+        frequency: _monthly
+            ? DonationFrequency.monthly
+            : DonationFrequency.once,
         projectName: reuse?.projectName ?? '',
         orgName: reuse?.orgName ?? '',
         // A method/checkbox chosen on the confirmation step survives a trip
@@ -121,7 +124,7 @@ class _DonateAmountPageState extends State<DonateAmountPage> {
     final lang = Localizations.localeOf(context).languageCode;
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('donate.title'))),
+      appBar: AppPageBar(title: Text(context.tr('donate.title'))),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -158,6 +161,11 @@ class _DonateAmountPageState extends State<DonateAmountPage> {
                       label: Text(Formatters.currency(preset, lang)),
                       selected: _selectedPreset == preset,
                       showCheckmark: true,
+                      side: BorderSide(
+                        color: _selectedPreset == preset
+                            ? Colors.transparent
+                            : Theme.of(context).colorScheme.outlineVariant,
+                      ),
                       onSelected: (selected) {
                         setState(() {
                           _selectedPreset = selected ? preset : null;
@@ -189,7 +197,9 @@ class _DonateAmountPageState extends State<DonateAmountPage> {
                       : null,
                 ),
                 onChanged: (_) {
-                  if (_showAmountError) setState(() => _showAmountError = false);
+                  if (_showAmountError) {
+                    setState(() => _showAmountError = false);
+                  }
                   if (_amountController.text.isNotEmpty) {
                     setState(() => _selectedPreset = null);
                   }
@@ -218,7 +228,8 @@ class _DonateAmountPageState extends State<DonateAmountPage> {
                   ),
                 ],
                 selected: {_monthly},
-                onSelectionChanged: (set) => setState(() => _monthly = set.first),
+                onSelectionChanged: (set) =>
+                    setState(() => _monthly = set.first),
                 showSelectedIcon: false,
               ),
               const SizedBox(height: 32),

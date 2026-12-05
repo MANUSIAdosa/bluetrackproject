@@ -10,15 +10,17 @@ import '../../../core/router/routes.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../shared/widgets/app_page_bar.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_state.dart';
-import '../../../shared/widgets/filter_chip_row.dart';
+import '../../../shared/widgets/contribution_badge.dart';
 import '../../../shared/widgets/login_prompt_card.dart';
 import '../../../shared/widgets/notification_bell.dart';
 import '../../../shared/widgets/progress_ring.dart';
 import '../../../shared/widgets/skeleton.dart';
 import '../data/impact_repository.dart';
 import '../domain/impact_overview.dart';
+import '../domain/badge_rules.dart';
 
 /// P09 My Impact — the signed-in user's contribution dashboard.
 ///
@@ -42,7 +44,8 @@ class _ImpactPageState extends State<ImpactPage> {
   ImpactOverview? _overview;
   String? _displayName;
   _ImpactStatus _status = _ImpactStatus.loading;
-  ImpactRange _range = ImpactRange.sixMonths;
+  int _months = 6;
+  int _historyCount = 6;
   int _requestId = 0;
 
   ImpactRepository get _repository =>
@@ -68,7 +71,8 @@ class _ImpactPageState extends State<ImpactPage> {
         _overview = null;
         _displayName = null;
         _status = _ImpactStatus.loading;
-        _range = ImpactRange.sixMonths;
+        _months = 6;
+        _historyCount = 6;
         _requestId++;
       });
       return;
@@ -86,22 +90,26 @@ class _ImpactPageState extends State<ImpactPage> {
     try {
       final overview = await _repository.getOverview();
 
-      String? displayName;
-      try {
-        displayName = await AuthRepository.instance.readDisplayName();
-      } catch (_) {
-        // A storage failure must not block the contribution content; the page
-        // falls back to the localized generic greeting.
-      }
-
       if (!mounted || requestId != _requestId) return;
       setState(() {
         _overview = overview;
-        _displayName = displayName;
         _status = overview.hasContributions
             ? _ImpactStatus.ready
             : _ImpactStatus.empty;
       });
+
+      // The greeting never gates the contribution content: secure storage can
+      // be slow or unavailable (widget tests), so the name loads afterwards
+      // and simply falls back to the localized generic greeting on failure.
+      String? displayName;
+      try {
+        displayName = await AuthRepository.instance.readDisplayName();
+      } catch (_) {
+        // Keep the generic greeting instead of blocking the page.
+      }
+
+      if (!mounted || requestId != _requestId || displayName == null) return;
+      setState(() => _displayName = displayName);
     } catch (_) {
       if (!mounted || requestId != _requestId) return;
       setState(() {
@@ -111,16 +119,10 @@ class _ImpactPageState extends State<ImpactPage> {
     }
   }
 
-  void _onRangeSelected(String id) {
-    final range = ImpactRange.fromId(id);
-    if (range == null || range == _range) return;
-    setState(() => _range = range);
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppPageBar(
         title: Text(context.tr('nav.impact')),
         actions: const [NotificationBell(), SizedBox(width: 8)],
       ),
@@ -144,14 +146,36 @@ class _ImpactPageState extends State<ImpactPage> {
             );
           }
           if (_status == _ImpactStatus.empty) {
-            return _buildFeedback(
-              context,
-              EmptyState(
-                icon: Icons.waves_outlined,
-                message: context.tr('impact.empty.message'),
-                actionLabel: context.tr('report_title'),
-                onAction: () => context.push(Routes.report),
-              ),
+            // New supporters see the same Data laut entry as contributors, so
+            // Pemantauan Laut stays reachable before the first donation.
+            return ListView(
+              padding: const EdgeInsets.symmetric(vertical: AppDimens.padding),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppDimens.padding,
+                  ),
+                  child: _ImpactGreeting(
+                    name: _displayName ?? context.tr('impact.greetingFallback'),
+                  ),
+                ),
+                const SizedBox(height: AppDimens.padding),
+                EmptyState(
+                  icon: Icons.waves_outlined,
+                  message: context.tr('impact.empty.message'),
+                  actionLabel: context.tr('report_title'),
+                  onAction: () => context.push(Routes.report),
+                ),
+                const SizedBox(height: AppDimens.padding),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppDimens.padding,
+                  ),
+                  child: _SeaDataSection(
+                    onOpen: () => context.push(Routes.monitoring),
+                  ),
+                ),
+              ],
             );
           }
 
@@ -199,6 +223,11 @@ class _ImpactPageState extends State<ImpactPage> {
         const SizedBox(height: AppDimens.padding),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppDimens.padding),
+          child: _ContributionBadges(summary: overview.summary),
+        ),
+        const SizedBox(height: AppDimens.padding),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppDimens.padding),
           child: GridView(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -207,7 +236,7 @@ class _ImpactPageState extends State<ImpactPage> {
               crossAxisCount: 2,
               mainAxisSpacing: AppDimens.gap,
               crossAxisSpacing: AppDimens.gap,
-              mainAxisExtent: 140,
+               mainAxisExtent: 166,
             ),
             children: [
               _ImpactStatCard(
@@ -216,6 +245,7 @@ class _ImpactPageState extends State<ImpactPage> {
                 color: AppColors.ocean,
                 value: Formatters.number(overview.summary.reports, lang),
                 label: context.tr('impact.stat.reports'),
+                description: context.tr('impact.stat.reports.description'),
               ),
               _ImpactStatCard(
                 key: const ValueKey('impact-stat-actions'),
@@ -223,6 +253,7 @@ class _ImpactPageState extends State<ImpactPage> {
                 color: AppColors.teal,
                 value: Formatters.number(overview.summary.actions, lang),
                 label: context.tr('impact.stat.actions'),
+                description: context.tr('impact.stat.actions.description'),
               ),
               _ImpactStatCard(
                 key: const ValueKey('impact-stat-waste'),
@@ -232,6 +263,7 @@ class _ImpactPageState extends State<ImpactPage> {
                     '${Formatters.number(overview.summary.wasteKg, lang)} '
                     '${context.tr('impact.unit.kg')}',
                 label: context.tr('impact.stat.waste'),
+                description: context.tr('impact.stat.waste.description'),
               ),
               _ImpactStatCard(
                 key: const ValueKey('impact-stat-support'),
@@ -242,37 +274,181 @@ class _ImpactPageState extends State<ImpactPage> {
                   lang,
                 ),
                 label: context.tr('impact.stat.support'),
+                description: context.tr('impact.stat.support.description'),
               ),
             ],
           ),
         ),
         const SizedBox(height: AppDimens.padding),
-        // FilterChipRow owns its horizontal 16dp padding, so it stays outside
-        // the page's inner padding and aligns with the cards above.
-        FilterChipRow(
-          options: [
-            ChipOption(
-              id: ImpactRange.sixMonths.id,
-              label: context.tr('impact.range.sixMonths'),
-            ),
-            ChipOption(
-              id: ImpactRange.oneYear.id,
-              label: context.tr('impact.range.oneYear'),
-            ),
-          ],
-          selectedId: _range.id,
-          onSelected: _onRangeSelected,
-        ),
-        const SizedBox(height: 8),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppDimens.padding),
-          child: _MonthlyImpactChart(
-            points: overview.chartFor(_range),
-            months: _range.months,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(context.tr('impact.range.lastMonths', {'months': '$_months'}),
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              Slider(
+                min: 3,
+                max: 12,
+                divisions: 9,
+                value: _months.toDouble(),
+                label: '$_months',
+                onChanged: (value) => setState(() => _months = value.round()),
+              ),
+              _MonthlyImpactChart(
+                points: overview.chartFor(_months),
+                months: _months,
+                maxY: overview.months.fold<int>(0, (m, p) => math.max(m, p.activityCount)),
+              ),
+              const SizedBox(height: AppDimens.padding),
+              _ImpactHistory(
+                months: overview.months,
+                visibleCount: _historyCount,
+                onLoadMore: () => setState(() => _historyCount = overview.months.length),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppDimens.padding),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppDimens.padding),
+          child: _SeaDataSection(onOpen: () => context.push(Routes.monitoring)),
+        ),
+      ],
+    );
+  }
+}
+
+/// “Data laut” — the P01 entry point on Dampakku.
+///
+/// The card opens `/monitoring` above the shell; it never fetches monitoring
+/// data itself, so Dampakku keeps its existing repository and states.
+class _SeaDataSection extends StatelessWidget {
+  const _SeaDataSection({required this.onOpen});
+
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = context.tr('impact.seaData.cardTitle');
+    final meta = context.tr('impact.seaData.cardMeta');
+    final open = context.tr('impact.seaData.open');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          context.tr('impact.seaData.title'),
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          context.tr('impact.seaData.body'),
+          style: const TextStyle(
+            fontSize: 12,
+            height: 1.4,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: AppDimens.gap),
+        Semantics(
+          container: true,
+          button: true,
+          label: '$title. $meta. $open',
+          excludeSemantics: true,
+          child: Card(
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: const ValueKey('impact-sea-data'),
+              onTap: onOpen,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: AppColors.ocean.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.monitor_heart_outlined,
+                        size: 20,
+                        color: AppColors.ocean,
+                      ),
+                    ),
+                    const SizedBox(width: AppDimens.gap),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              height: 1.3,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            meta,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              height: 1.35,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.textSecondary,
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ],
     );
+  }
+}
+
+class _ContributionBadges extends StatelessWidget {
+  const _ContributionBadges({required this.summary});
+  final ImpactSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final earned = contributionBadgeRules(
+      reports: summary.reports,
+      actions: summary.actions,
+    );
+    const icons = [Icons.flag_outlined, Icons.assignment_turned_in_outlined, Icons.groups_2_outlined];
+    const keys = ['impact_badge_first_report', 'impact_badge_five_reports', 'impact_badge_action'];
+    const requirementKeys = ['impact_badge_first_requirement', 'impact_badge_five_requirement', 'impact_badge_action_requirement'];
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(context.tr('impact_badges_title'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+      const SizedBox(height: AppDimens.spacingSM),
+      Row(children: [
+        for (var i = 0; i < earned.length; i++)
+          Expanded(child: Padding(
+            padding: EdgeInsets.only(right: i < earned.length - 1 ? AppDimens.spacingSM : 0),
+            child: ContributionBadge(
+              name: context.tr(keys[i]), icon: icons[i], unlocked: earned[i].unlocked,
+              current: earned[i].current, target: earned[i].target,
+              requirement: context.tr(requirementKeys[i]),
+              openLabel: context.tr('impact_badge_open'),
+              lockedLabel: context.tr('impact_badge_locked'),
+            ),
+          )),
+      ]),
+    ]);
   }
 }
 
@@ -394,12 +570,14 @@ class _ImpactStatCard extends StatelessWidget {
     required this.color,
     required this.value,
     required this.label,
+    required this.description,
   });
 
   final IconData icon;
   final Color color;
   final String value;
   final String label;
+  final String description;
 
   @override
   Widget build(BuildContext context) {
@@ -443,6 +621,9 @@ class _ImpactStatCard extends StatelessWidget {
                 color: AppColors.textSecondary,
               ),
             ),
+            const SizedBox(height: 2),
+            Text(description, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
           ],
         ),
       ),
@@ -450,28 +631,76 @@ class _ImpactStatCard extends StatelessWidget {
   }
 }
 
-/// Bar chart for the selected range: reports plus joined actions per month.
-class _MonthlyImpactChart extends StatelessWidget {
-  const _MonthlyImpactChart({required this.points, required this.months});
-
-  /// Oldest month first, already filtered by the repository.
-  final List<ImpactContribution> points;
-  final int months;
+class _ImpactHistory extends StatelessWidget {
+  const _ImpactHistory({required this.months, required this.visibleCount, required this.onLoadMore});
+  final List<ImpactContribution> months;
+  final int visibleCount;
+  final VoidCallback onLoadMore;
 
   @override
   Widget build(BuildContext context) {
     final lang = Localizations.localeOf(context).languageCode;
-    final maxActivity = points.fold<int>(
-      0,
-      (max, point) => math.max(max, point.activityCount),
+    final newestFirst = months.reversed.toList();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(context.tr('impact.history.title'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+      const SizedBox(height: AppDimens.spacingSM),
+      for (final month in newestFirst.take(visibleCount))
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(DateFormat.yMMMM(_intlLocale(lang)).format(month.month), style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text(context.tr('impact.history.counts', {'reports': '${month.reports}', 'actions': '${month.actions}'})),
+          trailing: Text('${Formatters.number(month.wasteKg, lang)} ${context.tr('impact.unit.kg')}', style: const TextStyle(fontWeight: FontWeight.w700)),
+          onTap: () => _showMonth(context, month, lang),
+        ),
+      if (visibleCount < months.length)
+        Center(child: TextButton(onPressed: onLoadMore, child: Text(context.tr('impact.history.more')))),
+    ]);
+  }
+
+  void _showMonth(BuildContext context, ImpactContribution month, String lang) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(child: Padding(
+        padding: const EdgeInsets.fromLTRB(AppDimens.padding, 0, AppDimens.padding, AppDimens.padding),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(context.tr('impact.history.detail'), style: Theme.of(context).textTheme.titleLarge),
+          Text(DateFormat.yMMMM(_intlLocale(lang)).format(month.month), style: const TextStyle(color: AppColors.textSecondary)),
+          const SizedBox(height: AppDimens.spacingMD),
+          _detailLine(context, 'impact.stat.reports', Formatters.number(month.reports, lang)),
+          _detailLine(context, 'impact.stat.actions', Formatters.number(month.actions, lang)),
+          _detailLine(context, 'impact.stat.waste', '${Formatters.number(month.wasteKg, lang)} ${context.tr('impact.unit.kg')}'),
+          _detailLine(context, 'impact.stat.support', Formatters.currency(month.supportAmount, lang)),
+          const SizedBox(height: AppDimens.spacingMD),
+          OutlinedButton(onPressed: () { Navigator.pop(sheetContext); context.push(Routes.myReports); }, child: Text(context.tr('impact.history.reports'))),
+          FilledButton(onPressed: () { Navigator.pop(sheetContext); context.push(Routes.myActions); }, child: Text(context.tr('impact.history.actions'))),
+        ]),
+      )),
     );
-    final interval = math.max(1, (maxActivity / 4).ceil());
-    final maxY = math.max(
-      4,
-      ((maxActivity + interval) / interval).ceil() * interval,
-    );
+  }
+
+  Widget _detailLine(BuildContext context, String label, String value) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: AppDimens.spacingXS),
+    child: Row(children: [Expanded(child: Text(context.tr(label))), Text(value, style: const TextStyle(fontWeight: FontWeight.w700))]),
+  );
+}
+
+/// Bar chart for the selected range: reports plus joined actions per month.
+class _MonthlyImpactChart extends StatelessWidget {
+  const _MonthlyImpactChart({required this.points, required this.months, required this.maxY});
+
+  /// Oldest month first, already filtered by the repository.
+  final List<ImpactContribution> points;
+  final int months;
+  final int maxY;
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = Localizations.localeOf(context).languageCode;
+    final interval = math.max(1, (maxY / 4).ceil());
     // Twelve bars need a slimmer rod to stay readable on a 320dp screen.
-    final barWidth = points.length > ImpactRange.sixMonths.months ? 10.0 : 18.0;
+    final barWidth = points.length > 6 ? 10.0 : 18.0;
 
     return Card(
       child: Padding(
@@ -572,7 +801,7 @@ class _MonthlyImpactChart extends StatelessWidget {
                 return const SizedBox.shrink();
               }
               // Twelve labels would collide at 320dp; keep every other month.
-              if (points.length > ImpactRange.sixMonths.months &&
+              if (points.length > 6 &&
                   index.isEven) {
                 return const SizedBox.shrink();
               }
@@ -690,15 +919,13 @@ class _ImpactLoadingView extends StatelessWidget {
         SizedBox(height: AppDimens.padding),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: AppDimens.padding),
-          child: Row(
-            children: [
-              Skeleton(width: 84, height: 40, radius: 20),
-              SizedBox(width: 8),
-              Skeleton(width: 84, height: 40, radius: 20),
-            ],
-          ),
+          child: Skeleton(width: 180, height: 16),
         ),
         SizedBox(height: 8),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: AppDimens.padding),
+          child: Skeleton(height: 40),
+        ),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: AppDimens.padding),
           child: _SkeletonCard(
@@ -710,6 +937,22 @@ class _ImpactLoadingView extends StatelessWidget {
                 Skeleton(width: 220, height: 12),
                 SizedBox(height: AppDimens.padding),
                 Skeleton(height: 220, radius: 12),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(height: AppDimens.padding),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: AppDimens.padding),
+          child: _SkeletonCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Skeleton(width: 100, height: 16),
+                SizedBox(height: 8),
+                Skeleton(width: 200, height: 12),
+                SizedBox(height: AppDimens.padding),
+                Skeleton(height: 56, radius: 12),
               ],
             ),
           ),
@@ -732,7 +975,7 @@ class _SkeletonStatGrid extends StatelessWidget {
         crossAxisCount: 2,
         mainAxisSpacing: AppDimens.gap,
         crossAxisSpacing: AppDimens.gap,
-        mainAxisExtent: 140,
+        mainAxisExtent: 166,
       ),
       children: const [
         _SkeletonStatCard(),

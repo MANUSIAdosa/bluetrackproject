@@ -79,6 +79,12 @@ class _ExploreMapState extends State<ExploreMap> {
   final _controller = MapController();
   bool _ready = false;
 
+  /// Keep one tile provider for the life of the map. Recreating the default
+  /// provider on every zoom rebuild makes the tile layer treat the source as
+  /// new and reload tiles unnecessarily.
+  late TileProvider _tileProvider =
+      widget.tileProvider ?? NetworkTileProvider();
+
   /// Camera of the last zoom level, used to measure marker distances in
   /// screen pixels. Panning does not change relative distances, so only a zoom
   /// change rebuilds the clusters.
@@ -87,6 +93,9 @@ class _ExploreMapState extends State<ExploreMap> {
   @override
   void didUpdateWidget(ExploreMap oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.tileProvider != widget.tileProvider) {
+      _tileProvider = widget.tileProvider ?? NetworkTileProvider();
+    }
     // A new result set (category, filter, search) must not leave the camera
     // over an area the remaining projects are not in.
     if (_ready && !_sameProjects(oldWidget.projects, widget.projects)) {
@@ -108,7 +117,9 @@ class _ExploreMapState extends State<ExploreMap> {
             initialCameraFit: _boundsFit,
             minZoom: _minZoom,
             maxZoom: _maxZoom,
-            backgroundColor: AppColors.ocean.withValues(alpha: 0.08),
+            backgroundColor: context.colorScheme.primary.withValues(
+              alpha: 0.08,
+            ),
             onMapReady: () {
               _ready = true;
               setState(() => _camera = _controller.camera);
@@ -124,7 +135,7 @@ class _ExploreMapState extends State<ExploreMap> {
               TileLayer(
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                 userAgentPackageName: 'app.bluetrack',
-                tileProvider: widget.tileProvider,
+                tileProvider: _tileProvider,
               ),
             if (widget.showConservationLayer)
               PolygonLayer(
@@ -338,7 +349,7 @@ class _ProjectMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = CategoryIcons.colorFor(project.category);
+    final color = CategoryIcons.pinColorFor(project.category);
     return Semantics(
       button: true,
       label: project.title,
@@ -360,7 +371,7 @@ class _ProjectMarker extends StatelessWidget {
                   border: Border.all(color: Colors.white, width: 2),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x33000000),
+                      color: AppColors.mapPinShadow,
                       blurRadius: 4,
                       offset: Offset(0, 2),
                     ),
@@ -413,12 +424,12 @@ class _ClusterMarker extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: AppColors.oceanDeep,
+                  color: context.colorScheme.onPrimaryContainer,
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 2),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x33000000),
+                      color: AppColors.mapPinShadow,
                       blurRadius: 4,
                       offset: Offset(0, 2),
                     ),
@@ -427,9 +438,8 @@ class _ClusterMarker extends StatelessWidget {
                 child: Center(
                   child: Text(
                     '$count',
-                    style: const TextStyle(
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
                       color: Colors.white,
-                      fontSize: 14,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -475,22 +485,18 @@ class _ProjectPreviewSheet extends StatelessWidget {
                 Expanded(
                   child: Text(
                     project.title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
-                    ),
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w800),
                   ),
                 ),
                 _SaveButton(project: project),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 8),
             Text(
               '${project.orgName} • ${project.location}',
-              style: const TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-              ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: context.colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
             Wrap(
@@ -517,6 +523,11 @@ class _ProjectPreviewSheet extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: FilledButton(
+                style: FilledButton.styleFrom(
+                  // White on ocean is 4.10:1; deep ocean clears AA.
+                  backgroundColor: context.colorScheme.onPrimaryContainer,
+                  minimumSize: const Size.fromHeight(48),
+                ),
                 onPressed: () {
                   Navigator.of(context).pop();
                   onOpenProject?.call(project.id);
@@ -546,8 +557,13 @@ class _SaveButton extends StatelessWidget {
         final saved = SavedProjectsController.instance.isSaved(project.id);
         return IconButton(
           tooltip: context.tr(saved ? 'p03_saved' : 'p03_save'),
-          icon: Icon(saved ? Icons.bookmark : Icons.bookmark_outline),
-          color: saved ? AppColors.ocean : AppColors.textSecondary,
+          icon: Icon(saved ? Icons.bookmark : Icons.bookmark_outline, size: 20),
+          style: IconButton.styleFrom(
+            backgroundColor: saved
+                ? context.colorScheme.primaryContainer
+                : context.colorScheme.surface,
+            foregroundColor: context.colorScheme.primary,
+          ),
           onPressed: () async {
             try {
               await toggleSavedProject(project);
@@ -572,11 +588,12 @@ class _SheetFact extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 16, color: AppColors.textSecondary),
+        Icon(icon, size: 16, color: context.colorScheme.onSurfaceVariant),
         const SizedBox(width: 4),
         Text(
           text,
-          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: context.colorScheme.onSurfaceVariant),
         ),
       ],
     );
@@ -597,95 +614,96 @@ class _ConservationLayerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.surface,
-      elevation: 3,
-      shadowColor: Colors.black26,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        width: 220,
-        padding: const EdgeInsets.fromLTRB(12, 8, 8, 10),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(
-                  Icons.shield_outlined,
-                  size: 18,
-                  color: AppColors.teal,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    context.tr('p03_map_layer_conservation'),
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+      color: context.colorScheme.surface,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppDimens.cardRadius),
+        side: BorderSide(color: context.colorScheme.outlineVariant),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 240),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 8, 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.shield_outlined,
+                    size: 18,
+                    // Bright teal is 2.49:1 on white; the deeper tone is AA.
+                    color: context.colorScheme.onSecondaryContainer,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      context.tr('p03_map_layer_conservation'),
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: context.colorScheme.onSurface,
+                      ),
                     ),
                   ),
-                ),
-                Transform.scale(
-                  scale: 0.8,
-                  child: Switch(
+                  Switch(
                     key: const ValueKey('explore.conservationSwitch'),
                     value: enabled,
                     onChanged: onChanged,
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
                     // Both tracks clear 3:1 against the white card: ocean
                     // (4.1:1) when on, slate (4.8:1) when off, so the state
                     // reads without relying on colour alone.
-                    activeTrackColor: AppColors.ocean,
-                    inactiveTrackColor: AppColors.textSecondary,
+                    activeTrackColor: context.colorScheme.primary,
+                    inactiveTrackColor: context.colorScheme.onSurfaceVariant,
                     activeThumbColor: Colors.white,
                     inactiveThumbColor: Colors.white,
                     trackOutlineColor: WidgetStateProperty.resolveWith(
                       (states) => states.contains(WidgetState.selected)
-                          ? AppColors.oceanDeep
-                          : AppColors.textSecondary,
+                          ? context.colorScheme.onPrimaryContainer
+                          : context.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                ),
-              ],
-            ),
-            if (enabled) ...[
-              const Divider(height: 12, color: AppColors.border),
-              Text(
-                context.tr('p03_map_legend'),
-                style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
-                ),
+                ],
               ),
-              const SizedBox(height: 6),
-              for (final condition in ProjectCondition.values)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Row(
-                    children: [
-                      Container(
-                        key: ValueKey('explore.legend.${condition.id}'),
-                        width: 10,
-                        height: 10,
-                        decoration: BoxDecoration(
-                          color: condition.color,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        condition.label(context),
-                        style: const TextStyle(
-                          fontSize: 10,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
+              if (enabled) ...[
+                Divider(height: 12, color: context.colorScheme.outlineVariant),
+                Text(
+                  context.tr('p03_map_legend'),
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: context.colorScheme.onSurfaceVariant,
                   ),
                 ),
+                const SizedBox(height: 8),
+                for (final condition in ProjectCondition.values)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(
+                      children: [
+                        Container(
+                          key: ValueKey('explore.legend.${condition.id}'),
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: condition.color,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          condition.label(context),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: context.colorScheme.onSurfaceVariant,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -700,14 +718,18 @@ class _MapCountBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(12),
-      elevation: 2,
+      color: context.colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppDimens.cardRadius),
+        side: BorderSide(color: context.colorScheme.outlineVariant),
+      ),
+      elevation: 0,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         child: Text(
           context.tr('p03_map_count', {'n': '$count'}),
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.labelMedium
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
       ),
     );
@@ -727,14 +749,16 @@ class _ZoomButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      shape: const CircleBorder(),
-      elevation: 2,
-      child: IconButton(
-        icon: Icon(icon),
-        tooltip: tooltip,
-        onPressed: onPressed,
+    return IconButton.filledTonal(
+      icon: Icon(icon, size: 20),
+      tooltip: tooltip,
+      onPressed: onPressed,
+      style: IconButton.styleFrom(
+        minimumSize: const Size.square(48),
+        maximumSize: const Size.square(48),
+        backgroundColor: context.colorScheme.surface,
+        foregroundColor: context.colorScheme.primary,
+        side: BorderSide(color: context.colorScheme.outlineVariant),
       ),
     );
   }

@@ -1,3 +1,6 @@
+// Vibe: a calm, evidence-led tide ledger. The donor meets their own
+// interests as one dominant project, then scans a quiet list where the amount
+// and verified progress lead every card.
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -8,6 +11,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/state/app_state.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_state.dart';
 import '../../../shared/widgets/project_card.dart';
@@ -364,10 +368,13 @@ class _ExplorePageState extends State<ExplorePage> {
   }) {
     final saved = SavedProjectsController.instance.ids;
     final mapData = _mapData;
+    // Search is a temporary scope of its own: the category row is hidden while
+    // it is active and its selection is restored when the query clears.
+    final effectiveCategory = query.isEmpty ? selection.category : 'semua';
     return _all.where((p) {
       final matchesSaved = !savedScope || saved.contains(p.id);
       final matchesCategory =
-          selection.category == 'semua' || p.category == selection.category;
+          effectiveCategory == 'semua' || p.category == effectiveCategory;
       final matchesQuery =
           query.isEmpty ||
           p.title.toLowerCase().contains(query) ||
@@ -468,6 +475,14 @@ class _ExplorePageState extends State<ExplorePage> {
       _query.isEmpty &&
       _interests.any((id) => InterestCategories.categoriesOf(id).isNotEmpty);
 
+  /// True when at least one selected interest actually matches a loaded
+  /// project. Used to tell the donor when personalisation has no data yet
+  /// instead of silently showing a deck sorted by someone else's interest.
+  bool get _hasInterestMatch => _interests.any(
+    (id) =>
+        _all.any((project) => InterestCategories.matches(id, project.category)),
+  );
+
   @override
   Widget build(BuildContext context) {
     _recompute();
@@ -507,8 +522,8 @@ class _ExplorePageState extends State<ExplorePage> {
               count: visible.length,
               mapMode: true,
               onViewChanged: _setMapMode,
-              categoryId: _category,
-              onCategoryPressed: _pickCategory,
+              categoryId: _query.isEmpty ? _category : null,
+              onCategoryPressed: _query.isEmpty ? _pickCategory : null,
             ),
             if (_selection.activeCount > 0)
               ActiveFilterBar(
@@ -520,31 +535,31 @@ class _ExplorePageState extends State<ExplorePage> {
                     _condition = value.condition;
                   });
                 },
-                horizontalPadding: ExploreSpacing.x16,
+                horizontalPadding: AppDimens.spacingLG,
               ),
           ],
-          Expanded(child: _buildBody(visible)),
+          Expanded(
+            // M3 expanded layouts keep a readable max content width instead of
+            // stretching the phone list across the whole window.
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 840),
+                child: _buildBody(visible),
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  /// Results line + category chips + active filter tokens. Shared by the
-  /// filled and the empty list so the controls never disappear.
+  /// Results line and the tokens for sheet-owned filters. These always stay
+  /// above the content, including the empty state.
   List<Widget> _listControls(BuildContext context, int count) => [
     // The results line scrolls with the content, so the fixed header stays
     // under a sixth of the screen.
     ExploreResultsBar(count: count, mapMode: false, onViewChanged: _setMapMode),
-    // The icon rail sits at the page margin, aligned with the cards.
-    CategorySelector(
-      categoryIds: _categoryIds,
-      selectedId: _category,
-      onSelected: (id) {
-        _resetPaging();
-        setState(() => _category = id);
-      },
-      horizontalPadding: ExploreSpacing.x16,
-    ),
     // The category is already visible as the selected chip, so the token bar
     // only summarises the distance/condition filters from the sheet.
     if (_selection.activeCount > 0)
@@ -557,9 +572,37 @@ class _ExplorePageState extends State<ExplorePage> {
             _condition = value.condition;
           });
         },
-        horizontalPadding: ExploreSpacing.x16,
+        horizontalPadding: AppDimens.spacingLG,
       ),
   ];
+
+  /// Category rail. It sits directly below the results line, so the filter is
+  /// available before the personal deck.
+  Widget _categoryControls() => CategorySelector(
+    categoryIds: _categoryIds,
+    selectedId: _category,
+    onSelected: (id) {
+      _resetPaging();
+      setState(() => _category = id);
+    },
+    horizontalPadding: AppDimens.spacingLG,
+  );
+
+  /// The first viewport is a personal deck: one heading, one dominant
+  /// swipeable project, and the position dots. The cards carry their own
+  /// categories, so the heading does not enumerate them.
+  List<Widget> _interestDeck(BuildContext context, List<Project> forYou) {
+    return [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppDimens.spacingLG),
+        // The deck is a section like "Proyek lainnya"; sharing the heading role
+        // keeps the reading order legible instead of making it a small tag.
+        child: exploreSectionHeader(context, context.tr('explore.forYou')),
+      ),
+      const SizedBox(height: AppDimens.spacingSM),
+      ForYouList(projects: forYou, onSavedChanged: () => setState(() {})),
+    ];
+  }
 
   /// The recovery choices depend on why the list is empty. The saved scope
   /// keeps its collection unless the user explicitly leaves it.
@@ -567,7 +610,10 @@ class _ExplorePageState extends State<ExplorePage> {
     if (!_savedScope) {
       return EmptyState(
         icon: Icons.search_off,
-        message: context.tr('explore.empty.title'),
+        // Title names the state, message names why it happened; the button
+        // below carries the recovery, so no idea is said twice.
+        title: context.tr('explore.empty.title'),
+        message: context.tr('explore.empty.body'),
         actionLabel: context.tr('explore.resetFilter'),
         onAction: _resetFilters,
       );
@@ -576,7 +622,8 @@ class _ExplorePageState extends State<ExplorePage> {
     if (SavedProjectsController.instance.ids.isEmpty) {
       return EmptyState(
         icon: Icons.bookmark_outline,
-        message: context.tr('explore.emptySaved.title'),
+        title: context.tr('explore.emptySaved.title'),
+        message: context.tr('explore.emptySaved.body'),
         actionLabel: context.tr('explore.viewAll'),
         onAction: _showAllProjects,
       );
@@ -592,7 +639,9 @@ class _ExplorePageState extends State<ExplorePage> {
     return EmptyState(
       icon: Icons.search_off,
       message: message,
-      actionLabel: context.tr('explore.viewAllCategories'),
+      // The primary action clears the query and the category while staying in
+      // the saved scope; label it by that outcome, not by one of the filters.
+      actionLabel: context.tr('explore.showAllSaved'),
       onAction: _showAllSavedCategories,
       secondaryLabel: context.tr('explore.viewAll'),
       onSecondary: _showAllProjects,
@@ -613,14 +662,14 @@ class _ExplorePageState extends State<ExplorePage> {
             onViewChanged: _setMapMode,
             loading: true,
           ),
-          const SizedBox(height: ExploreSpacing.x24),
+          const SizedBox(height: AppDimens.spacingXL),
           const Padding(
-            padding: EdgeInsets.symmetric(horizontal: ExploreSpacing.x16),
+            padding: EdgeInsets.symmetric(horizontal: AppDimens.spacingLG),
             child: SkeletonCard(),
           ),
-          const SizedBox(height: ExploreSpacing.x12),
+          const SizedBox(height: AppDimens.spacingMD),
           const Padding(
-            padding: EdgeInsets.symmetric(horizontal: ExploreSpacing.x16),
+            padding: EdgeInsets.symmetric(horizontal: AppDimens.spacingLG),
             child: SkeletonCard(),
           ),
         ],
@@ -639,7 +688,8 @@ class _ExplorePageState extends State<ExplorePage> {
       if (_offline) {
         return EmptyState(
           icon: Icons.cloud_off,
-          message: context.tr('p03_offline_empty_title'),
+          title: context.tr('p03_offline_empty_title'),
+          message: context.tr('p03_offline_empty_body'),
           actionLabel: context.tr('p03_offline_reload'),
           onAction: _load,
         );
@@ -658,7 +708,10 @@ class _ExplorePageState extends State<ExplorePage> {
             SliverToBoxAdapter(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: _listControls(context, visible.length),
+                children: [
+                  ..._listControls(context, visible.length),
+                  if (_query.isEmpty) _categoryControls(),
+                ],
               ),
             ),
             // SliverFillRemaining is the sliver form of "minHeight = the rest
@@ -683,23 +736,28 @@ class _ExplorePageState extends State<ExplorePage> {
         : context.tr('explore.allProjects');
     final twoColumns = MediaQuery.sizeOf(context).width >= 600;
 
-    Widget card(Project project) =>
-        ProjectCard(project: project, onSavedChanged: () => setState(() {}));
+    // Under the interest deck the rest of the projects are compact rows, so
+    // the first row shares the phone's first viewport with the deck.
+    Widget card(Project project) => ProjectCard(
+      project: project,
+      compact: _railVisible,
+      onSavedChanged: () => setState(() {}),
+    );
 
     List<Widget> cardRows(List<Project> projects) {
       if (twoColumns) {
         return [
           for (var i = 0; i < projects.length; i += 2) ...[
-            if (i > 0) const SizedBox(height: ExploreSpacing.x12),
+            if (i > 0) const SizedBox(height: AppDimens.spacingMD),
             Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: ExploreSpacing.x16,
+                horizontal: AppDimens.spacingLG,
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(child: card(projects[i])),
-                  const SizedBox(width: ExploreSpacing.x16),
+                  const SizedBox(width: AppDimens.spacingMD),
                   Expanded(
                     child: i + 1 < projects.length
                         ? card(projects[i + 1])
@@ -713,9 +771,11 @@ class _ExplorePageState extends State<ExplorePage> {
       }
       return [
         for (var i = 0; i < projects.length; i++) ...[
-          if (i > 0) const SizedBox(height: ExploreSpacing.x12),
+          if (i > 0) const SizedBox(height: AppDimens.spacingMD),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: ExploreSpacing.x16),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppDimens.spacingLG,
+            ),
             child: card(projects[i]),
           ),
         ],
@@ -729,47 +789,106 @@ class _ExplorePageState extends State<ExplorePage> {
         controller: _scrollController,
         padding: EdgeInsets.zero,
         children: [
-          // The controls scroll with the content in list mode: the results
-          // line, the category chips and any active sheet filters stay
-          // visible in every state, including zero results.
+          // The results line and the category rail come first, directly
+          // under the Daftar/Peta switch; the personal deck follows.
           ..._listControls(context, visible.length),
-          if (forYou.isNotEmpty) ...[
-            const SizedBox(height: ExploreSpacing.x24),
+          if (_query.isEmpty) _categoryControls(),
+          if (_query.isEmpty && _interests.isNotEmpty && !_hasInterestMatch)
             Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: ExploreSpacing.x16,
+              // A distinct notice group needs the same 16dp separation from
+              // the interest deck that other section groups get from theirs.
+              padding: const EdgeInsets.fromLTRB(
+                AppDimens.spacingLG,
+                AppDimens.spacingMD,
+                AppDimens.spacingLG,
+                AppDimens.spacingLG,
               ),
-              child: exploreSectionHeader(
-                context,
-                context.tr('explore.forYou'),
+              child: Container(
+                padding: const EdgeInsets.all(AppDimens.spacingMD),
+                decoration: BoxDecoration(
+                  color: context.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(AppDimens.cardRadius),
+                  border: Border.all(color: context.colorScheme.outlineVariant),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Icon(
+                            Icons.info_outline,
+                            size: 20,
+                            color: context.colorScheme.primary,
+                          ),
+                        ),
+                        const SizedBox(width: AppDimens.spacingSM),
+                        Expanded(
+                          child: Text(
+                            context.tr('explore.noInterestMatch'),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: context.colorScheme.onSurface,
+                                ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppDimens.spacingSM),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 28),
+                      child: TextButton(
+                        key: const ValueKey('explore.updateInterests'),
+                        style: TextButton.styleFrom(
+                          // Ocean is 4.10:1 on white; deep ocean clears AA.
+                          foregroundColor:
+                              context.colorScheme.onPrimaryContainer,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppDimens.spacingSM,
+                          ),
+                          minimumSize: const Size(0, 48),
+                          tapTargetSize: MaterialTapTargetSize.padded,
+                        ),
+                        onPressed: () => context.push('/profile/interests'),
+                        child: Text(context.tr('explore.updateInterests')),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: ExploreSpacing.x12),
-            ForYouList(projects: forYou, onSavedChanged: () => setState(() {})),
+          if (forYou.isNotEmpty) ...[
+            const SizedBox(height: AppDimens.spacingLG),
+            ..._interestDeck(context, forYou),
           ],
           if (others.isNotEmpty) ...[
-            const SizedBox(height: ExploreSpacing.x24),
+            const SizedBox(height: AppDimens.spacingLG),
             Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: ExploreSpacing.x16,
+                horizontal: AppDimens.spacingLG,
               ),
               child: exploreSectionHeader(context, sectionTitle),
             ),
-            const SizedBox(height: ExploreSpacing.x12),
+            const SizedBox(height: AppDimens.spacingSM),
             ...cardRows(page),
           ],
           // Small placeholder while the next page is appended.
           if (_loadingMore)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(
-                ExploreSpacing.x16,
-                ExploreSpacing.x12,
-                ExploreSpacing.x16,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppDimens.spacingLG,
+                AppDimens.spacingMD,
+                AppDimens.spacingLG,
                 0,
               ),
-              child: Skeleton(height: 72, radius: 12),
+              child: Semantics(
+                label: context.tr('common.loading'),
+                child: const Skeleton(height: 72, radius: 12),
+              ),
             ),
-          const SizedBox(height: ExploreSpacing.x24),
+          const SizedBox(height: AppDimens.spacingXL),
         ],
       ),
     );
@@ -777,7 +896,12 @@ class _ExplorePageState extends State<ExplorePage> {
 
   Widget _buildMap(List<Project> visible) {
     if (_mapLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return Center(
+        child: Semantics(
+          label: context.tr('common.loading'),
+          child: const CircularProgressIndicator(),
+        ),
+      );
     }
     if (_mapError) return ErrorState(onRetry: _ensureMapData);
     final mapData = _mapData;

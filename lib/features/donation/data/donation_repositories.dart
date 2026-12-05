@@ -64,7 +64,8 @@ abstract final class DonationMemoryStore {
   }
 
   static String _nextReceiptNumber(DateTime now) {
-    final day = '${now.year.toString().padLeft(4, '0')}'
+    final day =
+        '${now.year.toString().padLeft(4, '0')}'
         '${now.month.toString().padLeft(2, '0')}'
         '${now.day.toString().padLeft(2, '0')}';
     if (_receiptDay != day) {

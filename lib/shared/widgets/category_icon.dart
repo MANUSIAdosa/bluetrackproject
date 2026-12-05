@@ -49,11 +49,21 @@ abstract final class CategoryIcons {
 
   static Color colorFor(String category) =>
       _colors[category] ?? AppColors.ocean;
+
+  /// Fill used by map pins. Penyu and Karang use deeper variants so the white
+  /// category glyph clears 3:1 on the 40dp pin; chips keep the bright identity
+  /// colours because their label names the category.
+  static Color pinColorFor(String category) => switch (category) {
+    'penyu' => AppColors.tealDeep,
+    'karang' => AppColors.coralDeep,
+    _ => colorFor(category),
+  };
 }
 
 /// Category artwork with the localized category name attached for screen
-/// readers. Until the PNG has a frame — and whenever the file is missing — the
-/// widget stays on a neutral tinted disc, so no Material glyph flashes first.
+/// readers. Until the PNG has a frame the widget shows a neutral tinted disc,
+/// so no Material glyph flashes first; ids without artwork use that disc with
+/// a centered Material glyph.
 class CategoryIcon extends StatelessWidget {
   const CategoryIcon({
     super.key,
@@ -72,28 +82,53 @@ class CategoryIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = context.tr('cat.$category');
-    final fallback = Icon(
-      CategoryIcons.iconFor(category),
-      size: size,
-      color: color ?? CategoryIcons.colorFor(category),
-    );
-    // Neutral disc at the artwork's footprint; only the missing-file state
-    // falls back to the Material glyph.
-    final placeholder = DecoratedBox(
+    final tint = CategoryIcons.colorFor(category);
+    final icon = CategoryIcons.iconFor(category);
+    // "Semua" has no artwork. Draw a solid category badge with a white glyph
+    // so its footprint matches the circular PNG artwork used by the other
+    // categories; the tinted-disc fallback is only for unknown ids.
+    if (category == 'semua') {
+      return Semantics(
+        label: label,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: color ?? tint,
+            shape: BoxShape.circle,
+          ),
+          child: Center(
+            child: Icon(icon, size: size * 0.65, color: Colors.white),
+          ),
+        ),
+      );
+    }
+    final glyph = Icon(icon, size: size * 0.7, color: color ?? tint);
+    final disc = DecoratedBox(
       decoration: BoxDecoration(
-        color: CategoryIcons.colorFor(category).withValues(alpha: 0.12),
+        color: tint.withValues(alpha: 0.12),
         shape: BoxShape.circle,
       ),
-      child: SizedBox.square(dimension: size),
+      child: SizedBox.square(
+        dimension: size,
+        child: Center(child: glyph),
+      ),
     );
     final asset = CategoryIcons.assetFor(category);
     if (asset == null) {
-      return Semantics(label: label, child: fallback);
+      return Semantics(label: label, child: disc);
     }
 
     // Artwork is 434 px wide but a badge/marker shows it at 20–48 dp; decode
     // at the physical size the screen actually paints.
     final pixels = (size * MediaQuery.devicePixelRatioOf(context)).ceil();
+    final placeholder = DecoratedBox(
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: 0.12),
+        shape: BoxShape.circle,
+      ),
+      child: SizedBox.square(dimension: size),
+    );
     return Semantics(
       label: label,
       child: Image.asset(
@@ -106,7 +141,7 @@ class CategoryIcon extends StatelessWidget {
         // The artwork keeps its own colours; [color] only tints the fallback.
         frameBuilder: (_, child, frame, _) =>
             frame == null ? placeholder : child,
-        errorBuilder: (_, _, _) => fallback,
+        errorBuilder: (_, _, _) => disc,
       ),
     );
   }

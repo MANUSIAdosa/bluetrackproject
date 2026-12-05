@@ -3,11 +3,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/theme/app_segmented_button_style.dart';
+import '../../../shared/widgets/app_page_bar.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_state.dart';
 import '../data/action_participation_store.dart';
 import '../data/action_repository.dart';
 import '../domain/action_item.dart';
+import 'widgets/action_calendar.dart';
 import 'widgets/action_card.dart';
 import 'widgets/action_card_skeleton.dart';
 
@@ -17,13 +20,21 @@ import 'widgets/action_card_skeleton.dart';
 /// actions the user has registered for. Search, filters and map view still
 /// belong to later parts.
 class ActionsPage extends StatefulWidget {
-  const ActionsPage({super.key, this.repository, this.participationStore});
+  const ActionsPage({
+    super.key,
+    this.repository,
+    this.participationStore,
+    this.now,
+  });
 
   /// Test/demo override; the router keeps constructing `const ActionsPage()`.
   final ActionRepository? repository;
 
   /// Test/demo override for joined-action state.
   final ActionParticipationStore? participationStore;
+
+  /// Test/clock seam for activity status; defaults to [DateTime.now].
+  final DateTime Function()? now;
 
   @override
   State<ActionsPage> createState() => _ActionsPageState();
@@ -37,11 +48,14 @@ class _ActionsPageState extends State<ActionsPage>
       widget.participationStore ?? const PrefsActionParticipationStore();
   late final TabController _tabController;
 
+  DateTime get _now => (widget.now ?? DateTime.now)();
+
   List<ActionItem>? _items;
   Set<String> _joinedIds = const {};
   bool _loading = true;
   bool _error = false;
   int _tabIndex = 0;
+  bool _calendarMode = false;
 
   @override
   void initState() {
@@ -114,7 +128,7 @@ class _ActionsPageState extends State<ActionsPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppPageBar(
         title: Text(context.tr('nav.aksi')),
         bottom: TabBar(
           controller: _tabController,
@@ -138,7 +152,7 @@ class _ActionsPageState extends State<ActionsPage>
 
   Widget _buildBody(BuildContext context) {
     if (_loading) {
-      return _grid(
+      return _list(
         key: const ValueKey('actions.loading'),
         itemCount: 6,
         itemBuilder: (_, _) => const ActionCardSkeleton(),
@@ -155,10 +169,7 @@ class _ActionsPageState extends State<ActionsPage>
     final items = _items ?? const <ActionItem>[];
     return TabBarView(
       controller: _tabController,
-      children: [
-        _agendaTab(context, items),
-        _joinedTab(context, items),
-      ],
+      children: [_agendaTab(context, items), _joinedTab(context, items)],
     );
   }
 
@@ -169,10 +180,102 @@ class _ActionsPageState extends State<ActionsPage>
         message: context.tr('action.empty'),
       );
     }
-    return _grid(
-      key: const ValueKey('actions.list'),
-      itemCount: items.length,
-      itemBuilder: (context, index) => _card(items[index]),
+    return Column(
+      children: [
+        _viewToggle(context),
+        Expanded(
+          // IndexedStack keeps the list scroll offset and the calendar's
+          // visible month when the user switches views.
+          child: IndexedStack(
+            index: _calendarMode ? 1 : 0,
+            children: [
+              _list(
+                key: const ValueKey('actions.list'),
+                itemCount: items.length,
+                itemBuilder: (context, index) => _card(items[index]),
+              ),
+              ActionCalendar(
+                key: const ValueKey('actions.calendarView'),
+                items: items,
+                now: _now,
+                joinedIds: _joinedIds,
+                onActionSelected: _openAction,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Material 3 view switch at the top of the agenda.
+  ///
+  /// Follows the component defaults for colour, shape, height and the selected
+  /// check icon instead of overriding them. At large text the labels collapse
+  /// to labelled icons so the two segments still fit a 320dp phone; the native
+  /// selected check and tooltips keep the state and name exposed.
+  Widget _viewToggle(BuildContext context) {
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final compact = textScale >= 1.3;
+    // Icons only when the labels still fit on one line beside them; otherwise
+    // the segment stays text-only rather than truncating or wrapping a label.
+    final showIcons =
+        !compact && MediaQuery.sizeOf(context).width >= 380 && textScale <= 1.0;
+
+    ButtonSegment<bool> segment({
+      required bool value,
+      required String text,
+      required IconData icon,
+      required Key key,
+    }) {
+      return ButtonSegment<bool>(
+        value: value,
+        // Icon + label when there is room; text-only on narrow phones; icon
+        // only at large text. Never a truncated label.
+        icon: compact
+            ? Semantics(key: key, label: text, child: Icon(icon, size: 20))
+            : showIcons
+            ? Icon(icon, size: 20)
+            : null,
+        label: compact ? null : Text(text, key: key),
+        tooltip: text,
+      );
+    }
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: SegmentedButton<bool>(
+              segments: [
+                segment(
+                  value: false,
+                  text: context.tr('action.view.list'),
+                  icon: Icons.view_agenda_outlined,
+                  key: const ValueKey('actions.view.list'),
+                ),
+                segment(
+                  value: true,
+                  text: context.tr('action.view.calendar'),
+                  icon: Icons.calendar_month_outlined,
+                  key: const ValueKey('actions.view.calendar'),
+                ),
+              ],
+              selected: <bool>{_calendarMode},
+              multiSelectionEnabled: false,
+              showSelectedIcon: true,
+              onSelectionChanged: (values) {
+                if (values.isEmpty) return;
+                setState(() => _calendarMode = values.first);
+              },
+              style: buildAppSegmentedButtonStyle(context),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -191,7 +294,7 @@ class _ActionsPageState extends State<ActionsPage>
       );
     }
 
-    return _grid(
+    return _list(
       key: const ValueKey('actions.joinedList'),
       itemCount: joined.length,
       itemBuilder: (context, index) => _card(joined[index]),
@@ -202,43 +305,59 @@ class _ActionsPageState extends State<ActionsPage>
     return ActionCard(
       key: ValueKey('actionCard.${item.id}'),
       item: item,
-      onTap: () async {
-        await context.push(Routes.actionDetailUrl(item.id));
-        if (!mounted) return;
-        await _refreshJoined();
-      },
+      registered: _joinedIds.contains(item.id),
+      now: _now,
+      onTap: () => _openAction(item.id),
     );
   }
 
-  /// Two equal columns with one shared gap. The cell extent is derived from
-  /// the card's own line heights so compact cards stay aligned at every text
-  /// scale instead of relying on a brittle fixed aspect ratio.
-  Widget _grid({
+  Future<void> _openAction(String id) async {
+    await context.push(Routes.actionDetailUrl(id));
+    if (!mounted) return;
+    await _refreshJoined();
+  }
+
+  /// Responsive list: one column on phones, two from 600dp — the same
+  /// breakpoint Explore uses. Rows hold two [Expanded] cards inside an
+  /// [IntrinsicHeight] so both cards in a row share the taller content height
+  /// and their action hints line up. No cell extent is computed by hand.
+  Widget _list({
     required Key key,
     required int itemCount,
     required Widget Function(BuildContext, int) itemBuilder,
   }) {
+    final twoColumns = MediaQuery.sizeOf(context).width >= 600;
+    const padding = 12.0;
+    const gap = 12.0;
+    final rowCount = twoColumns ? (itemCount + 1) ~/ 2 : itemCount;
+
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 720),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            const padding = 12.0;
-            const gap = 12.0;
-            final cardWidth =
-                (constraints.maxWidth - padding * 2 - gap) / 2;
+        child: ListView.separated(
+          key: key,
+          padding: const EdgeInsets.all(padding),
+          itemCount: rowCount,
+          separatorBuilder: (_, _) => const SizedBox(height: gap),
+          itemBuilder: (context, row) {
+            if (!twoColumns) {
+              return IntrinsicHeight(child: itemBuilder(context, row));
+            }
 
-            return GridView.builder(
-              key: key,
-              padding: const EdgeInsets.all(padding),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: gap,
-                mainAxisSpacing: gap,
-                mainAxisExtent: ActionCard.gridExtentFor(context, cardWidth),
+            final first = row * 2;
+            return IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: itemBuilder(context, first)),
+                  const SizedBox(width: gap),
+                  Expanded(
+                    child: first + 1 < itemCount
+                        ? itemBuilder(context, first + 1)
+                        : const SizedBox.shrink(),
+                  ),
+                ],
               ),
-              itemCount: itemCount,
-              itemBuilder: itemBuilder,
             );
           },
         ),

@@ -23,19 +23,22 @@ void main() {
     );
   });
 
-  test('the mock data ships conservation areas with drawable polygons', () async {
-    final data = await const MockExploreMapRepository().getMapData();
+  test(
+    'the mock data ships conservation areas with drawable polygons',
+    () async {
+      final data = await const MockExploreMapRepository().getMapData();
 
-    expect(data.conservationAreas, hasLength(greaterThanOrEqualTo(3)));
-    for (final area in data.conservationAreas) {
-      expect(area.name, isNotEmpty);
-      expect(
-        area.points.length,
-        greaterThanOrEqualTo(3),
-        reason: '${area.id} needs a polygon, not a line',
-      );
-    }
-  });
+      expect(data.conservationAreas, hasLength(greaterThanOrEqualTo(3)));
+      for (final area in data.conservationAreas) {
+        expect(area.name, isNotEmpty);
+        expect(
+          area.points.length,
+          greaterThanOrEqualTo(3),
+          reason: '${area.id} needs a polygon, not a line',
+        );
+      }
+    },
+  );
 
   test('every condition and area status uses a known enum value', () async {
     final data = await const MockExploreMapRepository().getMapData();

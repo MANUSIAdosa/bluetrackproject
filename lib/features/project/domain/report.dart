@@ -20,6 +20,8 @@ class Report {
     required this.longitude,
     required this.photoPaths,
     required this.verifierNote,
+    this.verifiedBy,
+    this.verifiedAt,
     required this.wasteKg,
     required this.areaM2,
     this.completionProof,
@@ -59,6 +61,12 @@ class Report {
 
   /// Note from the verifier. Null while the report is still [ReportStatus.submitted].
   final String? verifierNote;
+
+  /// Display name of whoever verified the report, when known.
+  final String? verifiedBy;
+
+  /// Time the verification decision was made, when known.
+  final DateTime? verifiedAt;
 
   /// Estimated marine debris in kilograms, required for
   /// [ReportCategory.marineDebris].
@@ -104,6 +112,10 @@ class Report {
     longitude: (json['longitude'] as num).toDouble(),
     photoPaths: (json['photos'] as List<dynamic>).cast<String>(),
     verifierNote: json['verifierNote'] as String?,
+    verifiedBy: json['verifiedBy'] as String?,
+    verifiedAt: json['verifiedAt'] == null
+        ? null
+        : DateTime.parse(json['verifiedAt'] as String).toUtc(),
     wasteKg: (json['wasteKg'] as num?)?.toDouble(),
     areaM2: (json['areaM2'] as num?)?.toDouble(),
     completionProof: json['completionProof'] == null
@@ -131,6 +143,8 @@ class Report {
     'longitude': longitude,
     'photos': photoPaths,
     'verifierNote': verifierNote,
+    'verifiedBy': verifiedBy,
+    'verifiedAt': verifiedAt?.toUtc().toIso8601String(),
     'wasteKg': wasteKg,
     'areaM2': areaM2,
     'completionProof': completionProof?.toJson(),

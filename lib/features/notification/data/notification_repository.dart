@@ -39,7 +39,7 @@ class MockNotificationRepository implements NotificationRepository {
 
   /// In-memory seed — used by tests so no asset IO is required.
   MockNotificationRepository.initial(List<AppNotification> items)
-      : _items = List.of(items);
+    : _items = List.of(items);
 
   static const _asset = 'assets/mock/notifications.json';
 
@@ -78,8 +78,8 @@ class MockNotificationRepository implements NotificationRepository {
 
   @override
   Future<List<AppNotification>> getAll() => _ensureLoaded().then(
-        (items) => [...items]..sort((a, b) => b.time.compareTo(a.time)),
-      );
+    (items) => [...items]..sort((a, b) => b.time.compareTo(a.time)),
+  );
 
   @override
   Future<void> markAsRead(String id) async {
@@ -118,12 +118,12 @@ class MockNotificationRepository implements NotificationRepository {
   /// `AppNotification` is immutable: a read state change is a new instance, so
   /// equality works for cached Riverpod states.
   AppNotification _withRead(AppNotification item, bool read) => AppNotification(
-        id: item.id,
-        type: item.type,
-        title: item.title,
-        body: item.body,
-        time: item.time,
-        read: read,
-        route: item.route,
-      );
+    id: item.id,
+    type: item.type,
+    title: item.title,
+    body: item.body,
+    time: item.time,
+    read: read,
+    route: item.route,
+  );
 }

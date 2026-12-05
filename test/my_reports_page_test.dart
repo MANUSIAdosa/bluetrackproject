@@ -4,13 +4,16 @@ import 'dart:typed_data';
 import 'package:blue_track/core/router/routes.dart';
 import 'package:blue_track/core/state/app_state.dart';
 import 'package:blue_track/features/my_reports/data/my_reports_store.dart';
+import 'package:blue_track/features/my_reports/presentation/my_report_detail_page.dart';
 import 'package:blue_track/features/my_reports/presentation/my_reports_page.dart';
 import 'package:blue_track/features/project/data/report_repository.dart';
+import 'package:blue_track/features/project/domain/data_failure.dart';
 import 'package:blue_track/features/project/domain/report.dart';
 import 'package:blue_track/features/project/presentation/p04_format.dart';
 import 'package:blue_track/shared/widgets/login_prompt_card.dart';
 import 'package:blue_track/shared/widgets/zoomable_photo_viewer.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -141,6 +144,12 @@ class _RevealAfterReturnRepository extends InMemoryReportRepository {
 Report _report(String id) =>
     mockReports().firstWhere((report) => report.id == id);
 
+class _MissingReportRepository extends InMemoryReportRepository {
+  @override
+  Future<Report> getReportById(String id) async =>
+      throw ReportNotFoundException(id);
+}
+
 Future<void> _signIn() async {
   FlutterSecureStorage.setMockInitialValues({});
   await AuthController.instance.signIn('tester@example.com');
@@ -159,12 +168,28 @@ Future<void> _pumpPage(
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
 
-  await tester.pumpWidget(
-    wrapPage(
-      MyReportsPage(repository: repository, mapTileProvider: tileProvider),
-      locale: locale,
-    ),
+  final router = GoRouter(
+    initialLocation: Routes.myReports,
+    routes: [
+      GoRoute(
+        path: Routes.myReports,
+        builder: (context, state) => MyReportsPage(repository: repository),
+      ),
+      GoRoute(
+        path: Routes.myReportDetail,
+        builder: (context, state) {
+          final extra = state.extra;
+          return MyReportDetailPage(
+            reportId: state.pathParameters['reportId'] ?? '',
+            report: extra is Report ? extra : null,
+            mapTileProvider: tileProvider,
+            openCompletionProof: state.uri.queryParameters['proof'] == '1',
+          );
+        },
+      ),
+    ],
   );
+  await tester.pumpWidget(wrapRouter(router, locale: locale));
   if (settle) await tester.pumpAndSettle();
 }
 
@@ -183,11 +208,10 @@ Future<void> _pumpRouter(
 }
 
 Future<void> _filterBy(WidgetTester tester, String statusId) async {
-  await tester.tap(find.byKey(const ValueKey('my-reports-filter-button')));
+  final chip = find.byKey(ValueKey('my-reports-status-$statusId'));
+  await tester.ensureVisible(chip);
   await tester.pumpAndSettle();
-  await tester.tap(
-    find.byKey(ValueKey('my-reports-filter-option-$statusId')),
-  );
+  await tester.tap(chip);
   await tester.pumpAndSettle();
 }
 
@@ -198,7 +222,7 @@ Future<void> _scrollToActions(WidgetTester tester) async {
     find.byKey(const ValueKey('my-report-open-actions')),
     280,
     scrollable: find.descendant(
-      of: find.byKey(const ValueKey('my-report-sheet-scroll')),
+      of: find.byKey(const ValueKey('my-report-detail-scroll')),
       matching: find.byType(Scrollable),
     ),
   );
@@ -222,10 +246,7 @@ void main() {
 
     expect(find.byType(LoginPromptCard), findsOneWidget);
     expect(find.text('Fitur ini butuh masuk'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('my-reports-filter-button')),
-      findsNothing,
-    );
+    expect(find.byKey(const ValueKey('my-reports-status-rail')), findsNothing);
     expect(find.byKey(const ValueKey('my-reports-list')), findsNothing);
   });
 
@@ -246,16 +267,18 @@ void main() {
     tester,
   ) async {
     await _signIn();
-    await _pumpPage(tester, repository: InMemoryReportRepository());
+    await _pumpPage(
+      tester,
+      repository: InMemoryReportRepository(),
+      size: const Size(390, 1100),
+    );
 
     expect(find.text('Laporan Saya'), findsOneWidget);
     expect(find.text('5 laporan'), findsOneWidget);
-    final filterButton = find.byKey(
-      const ValueKey('my-reports-filter-button'),
+    expect(
+      find.byKey(const ValueKey('my-reports-status-rail')),
+      findsOneWidget,
     );
-    expect(filterButton, findsOneWidget);
-    await tester.tap(filterButton);
-    await tester.pumpAndSettle();
 
     for (final entry in {
       'all': 'Semua',
@@ -264,27 +287,14 @@ void main() {
       'ditindaklanjuti': 'Ditindaklanjuti',
       'selesai': 'Selesai',
     }.entries) {
-      final option = find.byKey(
-        ValueKey('my-reports-filter-option-${entry.key}'),
-      );
+      final option = find.byKey(ValueKey('my-reports-status-${entry.key}'));
       expect(option, findsOneWidget);
       expect(
-        find.descendant(
-          of: option,
-          matching: find.textContaining(entry.value),
-        ),
+        find.descendant(of: option, matching: find.textContaining(entry.value)),
         findsOneWidget,
       );
     }
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('my-reports-filter-option-selesai')),
-        matching: find.text('2'),
-      ),
-      findsOneWidget,
-    );
-    await tester.tap(find.byKey(const ValueKey('my-reports-filter-close')));
-    await tester.pumpAndSettle();
+    expect(find.text('Selesai (2)'), findsOneWidget);
 
     final report = _report('r006');
     final card = find.byKey(const ValueKey('my-report-r006'));
@@ -303,7 +313,9 @@ void main() {
     expect(
       find.descendant(
         of: card,
-        matching: find.text(P04Format.date(report.reportedAt.toLocal(), 'id')),
+        matching: find.text(
+          P04Format.dateCompact(report.reportedAt.toLocal(), 'id'),
+        ),
       ),
       findsOneWidget,
     );
@@ -312,7 +324,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: card, matching: find.text('Tingkat: Ringan')),
+      find.descendant(of: card, matching: find.text('Keparahan: Ringan')),
       findsOneWidget,
     );
 
@@ -366,7 +378,54 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the filter menu narrows the list by status', (tester) async {
+  testWidgets('lays out at 1.6x text on a small phone', (tester) async {
+    await _signIn();
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _pumpPage(
+      tester,
+      repository: InMemoryReportRepository(),
+      size: const Size(320, 900),
+      tileProvider: _FakeTileProvider(),
+    );
+
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const ValueKey('my-report-r006')));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('cards and photos expose a tap action to screen readers', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await _signIn();
+    await _pumpPage(
+      tester,
+      repository: InMemoryReportRepository(),
+      tileProvider: _FakeTileProvider(),
+    );
+
+    final cardData = tester
+        .getSemantics(find.byKey(const ValueKey('my-report-r006')))
+        .getSemanticsData();
+    expect(cardData.hasAction(SemanticsAction.tap), isTrue);
+    expect(cardData.label, contains('Diverifikasi'));
+
+    await tester.tap(find.byKey(const ValueKey('my-report-r006')));
+    await tester.pumpAndSettle();
+
+    final photoData = tester
+        .getSemantics(find.byKey(const ValueKey('my-report-photo')))
+        .getSemanticsData();
+    expect(photoData.hasAction(SemanticsAction.tap), isTrue);
+
+    handle.dispose();
+  });
+
+  testWidgets('the status rail narrows the list by status', (tester) async {
     await _signIn();
     await _pumpPage(tester, repository: InMemoryReportRepository());
 
@@ -395,25 +454,28 @@ void main() {
         repository: InMemoryReportRepository(reports: [_report('r019')]),
       );
 
-      await _filterBy(tester, 'diverifikasi');
+      await _filterBy(tester, 'terkirim');
+
+      // Replace the only report with a verified one so the active status
+      // becomes empty while the list itself is not.
+      MyReportsStore.instance.reset();
+      MyReportsStore.instance.add(_report('r006'));
+      await tester.pumpAndSettle();
 
       expect(
-        find.text('Tidak ada laporan berstatus Diverifikasi.'),
+        find.text('Belum ada laporan dengan status Terkirim.'),
         findsOneWidget,
       );
       expect(find.text('Buat laporan'), findsNothing);
-      expect(
-        find.byKey(const ValueKey('my-reports-create')),
-        findsNothing,
-      );
+      expect(find.byKey(const ValueKey('my-reports-create')), findsNothing);
       expect(find.text('Tampilkan semua'), findsOneWidget);
-      expect(find.byKey(const ValueKey('my-report-r019')), findsNothing);
+      expect(find.byKey(const ValueKey('my-report-r006')), findsNothing);
 
       // The recovery action clears the filter without inviting a report.
       await tester.tap(find.text('Tampilkan semua'));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const ValueKey('my-report-r019')), findsOneWidget);
+      expect(find.byKey(const ValueKey('my-report-r006')), findsOneWidget);
     },
   );
 
@@ -426,10 +488,8 @@ void main() {
       routes: [
         GoRoute(
           path: Routes.myReports,
-          builder: (context, state) => MyReportsPage(
-            repository: InMemoryReportRepository(),
-            mapTileProvider: _FakeTileProvider(),
-          ),
+          builder: (context, state) =>
+              MyReportsPage(repository: InMemoryReportRepository()),
         ),
         GoRoute(
           path: Routes.report,
@@ -443,7 +503,7 @@ void main() {
 
     final create = find.byKey(const ValueKey('my-reports-create'));
     expect(create, findsOneWidget);
-    expect(find.text('Buat laporan'), findsOneWidget);
+    expect(find.byTooltip('Buat laporan'), findsOneWidget);
 
     await tester.tap(create);
     await tester.pumpAndSettle();
@@ -463,13 +523,10 @@ void main() {
     expect(find.text('Belum ada laporan'), findsOneWidget);
     expect(find.textContaining('Laporkan temuan di sekitarmu'), findsOneWidget);
     expect(find.text('Buat laporan'), findsOneWidget);
-    // The empty state button is the only create affordance; no filter button
+    // The empty state button is the only create affordance; no status rail
     // is shown when there is nothing to filter.
     expect(find.byKey(const ValueKey('my-reports-create')), findsNothing);
-    expect(
-      find.byKey(const ValueKey('my-reports-filter-button')),
-      findsNothing,
-    );
+    expect(find.byKey(const ValueKey('my-reports-status-rail')), findsNothing);
   });
 
   testWidgets('the create-report action opens the report form', (tester) async {
@@ -568,7 +625,74 @@ void main() {
     expect(find.byKey(const ValueKey('my-report-r006')), findsOneWidget);
   });
 
-  testWidgets('opens the detail sheet with tracker, photo, map and note', (
+  testWidgets(
+    'signed-out visitors see the login prompt on a detail deep link',
+    (tester) async {
+      await tester.pumpWidget(
+        wrapPage(
+          MyReportDetailPage(
+            reportId: 'r006',
+            report: _report('r006'),
+            mapTileProvider: _FakeTileProvider(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LoginPromptCard), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('my-report-detail-scroll')),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets('completed without proof does not claim proof exists', (
+    tester,
+  ) async {
+    await _signIn();
+    await tester.pumpWidget(
+      wrapPage(
+        MyReportDetailPage(
+          reportId: 'r023',
+          report: _report('r023'),
+          mapTileProvider: _FakeTileProvider(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Selesai — bukti penyelesaian belum diunggah'),
+      findsOneWidget,
+    );
+    expect(find.text('Selesai dengan bukti penyelesaian'), findsNothing);
+    expect(find.text('Bukti penyelesaian belum diunggah.'), findsOneWidget);
+  });
+
+  testWidgets('a missing report shows not-found instead of a network error', (
+    tester,
+  ) async {
+    await _signIn();
+    await tester.pumpWidget(
+      wrapPage(
+        MyReportDetailPage(
+          reportId: 'missing',
+          repository: _MissingReportRepository(),
+          mapTileProvider: _FakeTileProvider(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Laporan tidak ditemukan.'), findsOneWidget);
+    expect(
+      find.text('Gagal memuat laporan. Periksa koneksi lalu coba lagi.'),
+      findsNothing,
+    );
+  });
+
+  testWidgets('opens the detail page with tracker, photo, map and note', (
     tester,
   ) async {
     await _signIn();
@@ -583,26 +707,22 @@ void main() {
     await tester.pumpAndSettle();
 
     final report = _report('r006');
-    final sheet = find.byKey(const ValueKey('my-report-sheet-scroll'));
-    final tracker = find.byKey(const ValueKey('my-report-tracker'));
+    final sheet = find.byKey(const ValueKey('my-report-detail-scroll'));
+    final tracker = find.byKey(const ValueKey('my-report-progress'));
 
     expect(find.text('Detail laporan'), findsOneWidget);
     expect(sheet, findsOneWidget);
     expect(tracker, findsOneWidget);
-    for (final label in const [
-      'Terkirim',
-      'Diverifikasi',
-      'Ditindaklanjuti',
-      'Selesai',
-    ]) {
-      expect(
-        find.descendant(of: tracker, matching: find.text(label)),
-        findsOneWidget,
-      );
-    }
+    expect(
+      find.descendant(
+        of: tracker,
+        matching: find.text('Langkah 2 dari 4'),
+      ),
+      findsOneWidget,
+    );
     expect(
       find.descendant(of: tracker, matching: find.byIcon(Icons.check)),
-      findsNWidgets(2),
+      findsNothing,
     );
 
     expect(find.byKey(const ValueKey('my-report-photo')), findsOneWidget);
@@ -654,14 +774,14 @@ void main() {
       find.byKey(const ValueKey('my-report-waiting-verification')),
       findsOneWidget,
     );
-    expect(find.text('Menunggu verifikasi'), findsOneWidget);
     expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('my-report-tracker')),
-        matching: find.byIcon(Icons.check),
+      find.text(
+        'Laporan masih menunggu verifikasi. '
+        'Catatan verifikator akan muncul di sini.',
       ),
       findsOneWidget,
     );
+    expect(find.text('Langkah 1 dari 4'), findsOneWidget);
     expect(find.byKey(const ValueKey('my-report-open-actions')), findsNothing);
   });
 
@@ -689,10 +809,20 @@ void main() {
       routes: [
         GoRoute(
           path: Routes.myReports,
-          builder: (context, state) => MyReportsPage(
-            repository: InMemoryReportRepository(),
-            mapTileProvider: _FakeTileProvider(),
-          ),
+          builder: (context, state) =>
+              MyReportsPage(repository: InMemoryReportRepository()),
+        ),
+        GoRoute(
+          path: Routes.myReportDetail,
+          builder: (context, state) {
+            final extra = state.extra;
+            return MyReportDetailPage(
+              reportId: state.pathParameters['reportId'] ?? '',
+              report: extra is Report ? extra : null,
+              mapTileProvider: _FakeTileProvider(),
+              openCompletionProof: state.uri.queryParameters['proof'] == '1',
+            );
+          },
         ),
         GoRoute(
           path: Routes.actionAgenda,
@@ -749,7 +879,7 @@ void main() {
     );
     final proofRect = tester.getRect(proof);
     final sheetRect = tester.getRect(
-      find.byKey(const ValueKey('my-report-sheet-scroll')),
+      find.byKey(const ValueKey('my-report-detail-scroll')),
     );
     expect(proofRect.top, greaterThanOrEqualTo(sheetRect.top));
     expect(proofRect.top, lessThan(sheetRect.bottom));

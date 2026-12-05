@@ -5,8 +5,12 @@ import '../../core/state/app_state.dart';
 import '../../core/theme/app_colors.dart';
 
 /// Offline banner rendered above shell content (P00).
+///
+/// [detail] is optional extra copy for pages that can name what is stale.
 class OfflineBanner extends StatelessWidget {
-  const OfflineBanner({super.key});
+  const OfflineBanner({super.key, this.detail});
+
+  final String? detail;
 
   @override
   Widget build(BuildContext context) {
@@ -24,16 +28,34 @@ class OfflineBanner extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Row(
                 children: [
-                  const Icon(Icons.cloud_off, size: 16, color: Colors.white),
+                  Icon(
+                    Icons.cloud_off,
+                    size: 16,
+                    color: context.colorScheme.onSurface,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      context.tr('shell.offline'),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.tr('shell.offline'),
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(color: context.colorScheme.onSurface),
+                        ),
+                        if (detail != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            detail!,
+                            key: const ValueKey('offline.detail'),
+                            style: Theme.of(context).textTheme.labelMedium
+                                ?.copyWith(
+                                  color: context.colorScheme.onSurface,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ],

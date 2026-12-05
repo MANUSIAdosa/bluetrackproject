@@ -23,8 +23,9 @@ import 'package:go_router/go_router.dart';
 Widget wrapPage(Widget child, {Locale locale = const Locale('id')}) {
   return ProviderScope(
     overrides: [
-      notificationRepositoryProvider
-          .overrideWithValue(FakeNotificationRepository(fakeNotificationSeed)),
+      notificationRepositoryProvider.overrideWithValue(
+        FakeNotificationRepository(fakeNotificationSeed),
+      ),
     ],
     child: _wrapPageBody(child, locale: locale),
   );
@@ -87,8 +88,9 @@ Widget phoneSized(Widget child, {double width = 360}) => Align(
 Widget wrapRouter(GoRouter router, {Locale locale = const Locale('id')}) {
   return ProviderScope(
     overrides: [
-      notificationRepositoryProvider
-          .overrideWithValue(FakeNotificationRepository(fakeNotificationSeed)),
+      notificationRepositoryProvider.overrideWithValue(
+        FakeNotificationRepository(fakeNotificationSeed),
+      ),
     ],
     child: MaterialApp.router(
       theme: buildAppTheme(),
@@ -115,7 +117,7 @@ List<AppNotification> fakeNotificationSeed = [];
 /// asset IO. Fundamentally stateful so mark/delete flows are testable.
 class FakeNotificationRepository implements NotificationRepository {
   FakeNotificationRepository([List<AppNotification>? initial])
-      : _items = List.of(initial ?? const []);
+    : _items = List.of(initial ?? const []);
 
   final List<AppNotification> _items;
 
@@ -169,14 +171,14 @@ class FakeNotificationRepository implements NotificationRepository {
 /// helper, so it lives on the type via a private name trick.
 extension on AppNotification {
   AppNotification _withRead(bool read) => AppNotification(
-        id: id,
-        type: type,
-        title: title,
-        body: body,
-        time: time,
-        read: read,
-        route: route,
-      );
+    id: id,
+    type: type,
+    title: title,
+    body: body,
+    time: time,
+    read: read,
+    route: route,
+  );
 }
 
 /// In-memory [ProjectRepository] so pages can be driven deterministically.

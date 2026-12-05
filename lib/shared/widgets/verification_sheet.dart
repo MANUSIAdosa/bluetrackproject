@@ -77,8 +77,8 @@ class _VerificationSheetState extends State<_VerificationSheet> {
           child: _loading
               ? const _SheetSkeleton()
               : _error || _org == null
-                  ? ErrorState(onRetry: _load)
-                  : _content(context, _org!),
+              ? ErrorState(onRetry: _load)
+              : _content(context, _org!),
         ),
       ),
     );
@@ -134,9 +134,7 @@ class _VerificationSheetState extends State<_VerificationSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
-                  item.done
-                      ? Icons.check_circle
-                      : Icons.radio_button_unchecked,
+                  item.done ? Icons.check_circle : Icons.radio_button_unchecked,
                   size: 20,
                   color: item.done
                       ? AppColors.success

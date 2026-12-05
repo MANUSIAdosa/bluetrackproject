@@ -20,6 +20,10 @@ abstract final class Formatters {
     unawaited(initializeDateFormatting());
   }
 
+  /// Initializes the localized date symbols on demand for callers outside
+  /// Formatters that build their own DateFormat (e.g. P01 chart month labels).
+  static void ensureDateSymbols() => _ensureDateSymbols();
+
   /// Short calendar date with day first (e.g. "20 Okt 2026" / "20 Oct 2026").
   static String shortDate(DateTime date, String localeLanguageCode) {
     _ensureDateSymbols();
@@ -31,6 +35,18 @@ abstract final class Formatters {
     _ensureDateSymbols();
     final locale = _locale(localeLanguageCode);
     return DateFormat.yMMMMd(locale).format(date);
+  }
+
+  /// Month and year heading for the action calendar (e.g. "Desember 2026").
+  static String monthYear(DateTime date, String localeLanguageCode) {
+    _ensureDateSymbols();
+    return DateFormat.yMMMM(_locale(localeLanguageCode)).format(date);
+  }
+
+  /// Short weekday label for calendar headers (e.g. "Sen" / "Mon").
+  static String weekdayShort(DateTime date, String localeLanguageCode) {
+    _ensureDateSymbols();
+    return DateFormat.E(_locale(localeLanguageCode)).format(date);
   }
 
   /// Short timestamp for one notification row. [now] is passed in so the

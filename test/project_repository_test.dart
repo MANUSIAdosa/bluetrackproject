@@ -26,13 +26,24 @@ void main() {
     // Category filter behavior used by Explore.
     final categories = projects.map((p) => p.category).toSet();
     expect(categories.length, greaterThan(1));
+
+    // Evidence covers come from the project's own report photos; projects
+    // without evidence keep the wave fallback.
+    final covered = projects.where((p) => p.coverAsset != null).toList();
+    expect(covered, isNotEmpty);
+    expect(
+      projects.firstWhere((p) => p.id == 'p01').coverAsset,
+      endsWith('report_photo_wildlife.png'),
+    );
+    expect(projects.any((p) => p.coverAsset == null), isTrue);
   });
 
   test('organizations.json parses into domain models', () {
     final raw = File('assets/mock/organizations.json').readAsStringSync();
     final list = jsonDecode(raw) as List<dynamic>;
-    final orgs =
-        list.map((e) => Organization.fromJson(e as Map<String, dynamic>)).toList();
+    final orgs = list
+        .map((e) => Organization.fromJson(e as Map<String, dynamic>))
+        .toList();
 
     expect(orgs, isNotEmpty);
     for (final org in orgs) {

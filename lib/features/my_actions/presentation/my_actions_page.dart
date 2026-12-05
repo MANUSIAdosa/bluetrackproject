@@ -8,9 +8,6 @@ class MyActionsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DetailPlaceholder(
-      titleKey: 'detail.myActions',
-      pageCode: 'P12',
-    );
+    return DetailPlaceholder(titleKey: 'detail.myActions', pageCode: 'P12');
   }
 }

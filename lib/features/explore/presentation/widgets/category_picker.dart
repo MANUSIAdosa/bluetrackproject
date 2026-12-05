@@ -16,7 +16,7 @@ Future<String?> showCategoryPickerSheet(
   context: context,
   isScrollControlled: true,
   showDragHandle: true,
-  backgroundColor: AppColors.surface,
+  backgroundColor: context.colorScheme.surface,
   builder: (_) =>
       _CategoryPicker(categoryIds: categoryIds, selectedId: selectedId),
 );
@@ -44,10 +44,9 @@ class _CategoryPicker extends StatelessWidget {
             children: [
               Text(
                 context.tr('p03_category_label'),
-                style: const TextStyle(
-                  fontSize: 18,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+                  color: context.colorScheme.onSurface,
                 ),
               ),
               const SizedBox(height: 12),
@@ -93,66 +92,54 @@ class _CategoryTile extends StatelessWidget {
     final label = context.tr('cat.$categoryId');
     final color = CategoryIcons.colorFor(categoryId);
 
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      child: Material(
-        color: selected
-            ? AppColors.ocean.withValues(alpha: 0.08)
-            : AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: selected ? AppColors.ocean : AppColors.border,
-                width: selected ? 1.5 : 1,
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      // "Semua" is text-only; the other categories keep their artwork.
+      // No blank leading either, so its label aligns with the sheet edge.
+      leading: categoryId == 'semua'
+          ? null
+          : Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: ExcludeSemantics(
+                child: CategoryIcon(
+                  category: categoryId,
+                  size: 32,
+                  color: color,
+                ),
               ),
             ),
-            child: Row(
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: ExcludeSemantics(
-                    child: CategoryIcon(
-                      category: categoryId,
-                      // "Semua" has no artwork; keep its old glyph size.
-                      size: categoryId == 'semua' ? 20 : 32,
-                      color: color,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                      color: selected ? AppColors.ocean : AppColors.textPrimary,
-                    ),
-                  ),
-                ),
-                Icon(
-                  selected ? Icons.check_circle_rounded : Icons.circle_outlined,
-                  size: 20,
-                  color: selected ? AppColors.ocean : AppColors.inactiveTab,
-                ),
-              ],
-            ),
-          ),
+      title: Text(
+        label,
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+          fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
         ),
       ),
+      trailing: Icon(
+        selected ? Icons.check_circle_rounded : Icons.circle_outlined,
+        size: 20,
+      ),
+      selected: selected,
+      selectedColor: context.colorScheme.onPrimaryContainer,
+      iconColor: selected
+          ? context.colorScheme.onPrimaryContainer
+          : context.colorScheme.onSurfaceVariant,
+      textColor: context.colorScheme.onSurface,
+      selectedTileColor: context.colorScheme.primaryContainer,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: selected
+              ? context.colorScheme.primary
+              : context.colorScheme.outlineVariant,
+          width: selected ? 1.5 : 1,
+        ),
+      ),
+      onTap: onTap,
     );
   }
 }

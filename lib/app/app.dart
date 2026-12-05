@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/localization/app_localizations.dart';
 import '../core/router/app_router.dart';
+import '../core/state/preferences_state.dart';
 import '../core/theme/app_theme.dart';
 
 class BlueTrackApp extends StatefulWidget {
@@ -21,12 +22,28 @@ class _BlueTrackAppState extends State<BlueTrackApp> {
   );
 
   @override
+  void initState() {
+    super.initState();
+    LocaleController.instance.addListener(_handleLocaleChanged);
+  }
+
+  @override
+  void dispose() {
+    LocaleController.instance.removeListener(_handleLocaleChanged);
+    super.dispose();
+  }
+
+  void _handleLocaleChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
       title: 'BlueTrack',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
-      locale: const Locale('en'),
+      locale: LocaleController.instance.locale,
       routerConfig: _router,
       localizationsDelegates: const [
         AppLocalizations.delegate,

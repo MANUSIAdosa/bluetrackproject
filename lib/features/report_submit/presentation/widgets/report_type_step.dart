@@ -38,11 +38,6 @@ class ReportTypeStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          context.tr('report_type_title'),
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 12),
         for (final option in _categoryOptions) ...[
           _CategoryCard(
             category: option.category,
@@ -60,7 +55,10 @@ class ReportTypeStep extends StatelessWidget {
         const SizedBox(height: 16),
         Text(
           context.tr('report_type_severity_title'),
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
         ),
         const SizedBox(height: 12),
         Row(
@@ -93,10 +91,9 @@ class ReportTypeStep extends StatelessWidget {
                 Expanded(
                   child: Text(
                     _severityDescription(context, value),
-                    style: const TextStyle(
-                      fontSize: 13,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       height: 1.4,
-                      color: AppColors.textSecondary,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),
@@ -179,8 +176,8 @@ IconData _severityIcon(ReportSeverity severity) => switch (severity) {
 };
 
 Color _severityColor(ReportSeverity severity) => switch (severity) {
-  ReportSeverity.low => AppColors.success,
-  ReportSeverity.medium => AppColors.warning,
+  ReportSeverity.low => AppColors.successDeep,
+  ReportSeverity.medium => AppColors.warningDeep,
   ReportSeverity.high => AppColors.danger,
 };
 
@@ -202,6 +199,9 @@ class _CategoryCard extends StatelessWidget {
     const radius = BorderRadius.all(Radius.circular(AppDimens.cardRadius));
     final label = _categoryLabel(context, category);
     final description = _categoryDescription(context, category);
+    final scheme = context.colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final foreground = selected ? scheme.onPrimaryContainer : scheme.onSurface;
 
     return Semantics(
       key: ValueKey('report_type_category_${category.id}'),
@@ -212,7 +212,7 @@ class _CategoryCard extends StatelessWidget {
       onTap: onTap,
       excludeSemantics: true,
       child: Material(
-        color: selected ? AppColors.ocean : AppColors.surface,
+        color: selected ? scheme.primaryContainer : scheme.surface,
         borderRadius: radius,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -221,17 +221,10 @@ class _CategoryCard extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: radius,
               border: Border.all(
-                color: selected ? AppColors.oceanDeep : AppColors.border,
+                color: selected ? scheme.primary : scheme.outlineVariant,
                 width: selected ? 2 : 1,
               ),
-              // The gradient only appears on the selected card, so it works as
-              // a second, colour-independent cue next to the filled check.
-              gradient: selected
-                  ? const LinearGradient(
-                      colors: [AppColors.ocean, AppColors.teal],
-                    )
-                  : null,
-              color: selected ? null : AppColors.surface,
+              color: selected ? scheme.primaryContainer : scheme.surface,
             ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 64),
@@ -245,7 +238,9 @@ class _CategoryCard extends StatelessWidget {
                     Icon(
                       icon,
                       size: 24,
-                      color: selected ? Colors.white : AppColors.ocean,
+                      color: selected
+                          ? scheme.onPrimaryContainer
+                          : scheme.primary,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -257,12 +252,9 @@ class _CategoryCard extends StatelessWidget {
                             label,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 15,
+                            style: textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.w700,
-                              color: selected
-                                  ? Colors.white
-                                  : AppColors.textPrimary,
+                              color: foreground,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -270,11 +262,10 @@ class _CategoryCard extends StatelessWidget {
                             description,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12.5,
+                            style: textTheme.bodySmall?.copyWith(
                               color: selected
-                                  ? Colors.white.withValues(alpha: 0.86)
-                                  : AppColors.textSecondary,
+                                  ? scheme.onPrimaryContainer
+                                  : scheme.onSurfaceVariant,
                             ),
                           ),
                         ],
@@ -284,7 +275,9 @@ class _CategoryCard extends StatelessWidget {
                     Icon(
                       selected ? Icons.check_circle : Icons.circle_outlined,
                       size: selected ? 22 : 18,
-                      color: selected ? Colors.white : AppColors.inactiveTab,
+                      color: selected
+                          ? scheme.onPrimaryContainer
+                          : scheme.onSurfaceVariant,
                     ),
                   ],
                 ),
@@ -312,6 +305,7 @@ class _SeverityOption extends StatelessWidget {
   Widget build(BuildContext context) {
     const radius = BorderRadius.all(Radius.circular(14));
     final label = _severityLabel(context, severity);
+    final scheme = context.colorScheme;
 
     return Semantics(
       key: ValueKey('report_type_severity_${severity.id}'),
@@ -321,7 +315,7 @@ class _SeverityOption extends StatelessWidget {
       onTap: onTap,
       excludeSemantics: true,
       child: Material(
-        color: selected ? AppColors.ocean : AppColors.surface,
+        color: selected ? scheme.primaryContainer : scheme.surface,
         borderRadius: radius,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -330,15 +324,10 @@ class _SeverityOption extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: radius,
               border: Border.all(
-                color: selected ? AppColors.oceanDeep : AppColors.border,
+                color: selected ? scheme.primary : scheme.outlineVariant,
                 width: selected ? 2 : 1,
               ),
-              gradient: selected
-                  ? const LinearGradient(
-                      colors: [AppColors.ocean, AppColors.teal],
-                    )
-                  : null,
-              color: selected ? null : AppColors.surface,
+              color: selected ? scheme.primaryContainer : scheme.surface,
             ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 52),
@@ -349,8 +338,10 @@ class _SeverityOption extends StatelessWidget {
                   children: [
                     Icon(
                       selected ? Icons.check_circle : _severityIcon(severity),
-                      size: selected ? 18 : 18,
-                      color: selected ? Colors.white : _severityColor(severity),
+                      size: 18,
+                      color: selected
+                          ? scheme.onPrimaryContainer
+                          : _severityColor(severity),
                     ),
                     const SizedBox(width: 6),
                     Flexible(
@@ -358,15 +349,15 @@ class _SeverityOption extends StatelessWidget {
                         label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: selected
-                              ? FontWeight.w700
-                              : FontWeight.w600,
-                          color: selected
-                              ? Colors.white
-                              : AppColors.textPrimary,
-                        ),
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
+                              color: selected
+                                  ? scheme.onPrimaryContainer
+                                  : scheme.onSurface,
+                            ),
                       ),
                     ),
                   ],
