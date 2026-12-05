@@ -5,6 +5,7 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/app_page_bar.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_state.dart';
 import '../../../shared/widgets/login_prompt_card.dart';
@@ -205,7 +206,6 @@ class _MyReportsPageState extends State<MyReportsPage> {
       listenable: AuthController.instance,
       builder: (context, _) {
         final signedIn = AuthController.instance.signedIn;
-        final textTheme = Theme.of(context).textTheme;
         final reports = signedIn ? _reports : null;
         final selected = _selectedStatus;
         final visible = reports == null ? null : _visibleReports(reports);
@@ -236,16 +236,11 @@ class _MyReportsPageState extends State<MyReportsPage> {
         final scheme = context.colorScheme;
         return Scaffold(
           backgroundColor: scheme.surfaceContainerLowest,
-          appBar: AppBar(
-            titleSpacing: AppDimens.padding,
+          appBar: AppPageBar(
             title: Text(
               context.tr('detail.myReports'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: scheme.onSurface,
-              ),
             ),
           ),
           floatingActionButton: showCreateAction
@@ -405,28 +400,17 @@ class _StatusRail extends StatelessWidget {
                       label: Text(
                         '${option.label} '
                         '(${P04Format.integer(option.count, lang)})',
+                        maxLines: 1,
                       ),
                       selected: option.id == selectedId,
-                      showCheckmark: false,
-                      visualDensity: VisualDensity.compact,
-                      labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                      side: BorderSide(
+                        color: option.id == selectedId
+                            ? Colors.transparent
+                            : scheme.outlineVariant,
+                      ),
                       onSelected: option.count == 0
                           ? null
                           : (_) => onSelected(option.id),
-                      selectedColor: scheme.primaryContainer,
-                      backgroundColor: scheme.surface,
-                      side: BorderSide(
-                        color: option.id == selectedId
-                            ? scheme.primary
-                            : scheme.outlineVariant,
-                      ),
-                      labelStyle: Theme.of(context).textTheme.labelMedium
-                          ?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: option.id == selectedId
-                                ? scheme.onPrimaryContainer
-                                : scheme.onSurface,
-                          ),
                     ),
                   ),
             ],

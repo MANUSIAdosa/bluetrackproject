@@ -8,6 +8,7 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/state/app_state.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../shared/widgets/app_page_bar.dart';
 import '../../../../shared/widgets/login_prompt_card.dart';
 import '../../../../shared/widgets/offline_banner.dart';
 import '../../../../shared/widgets/primary_button.dart';
@@ -532,7 +533,7 @@ class _ReportWizardPageState extends State<ReportWizardPage>
         unawaited(_handleBack());
       },
       child: Scaffold(
-        appBar: AppBar(
+        appBar: AppPageBar(
           title: Text(context.tr('report_title')),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),

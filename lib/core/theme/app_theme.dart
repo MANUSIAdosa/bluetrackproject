@@ -51,10 +51,21 @@ ThemeData buildAppTheme() {
     appBarTheme: AppBarTheme(
       backgroundColor: scheme.surface,
       foregroundColor: scheme.onSurface,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
-      scrolledUnderElevation: 0.5,
+      scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: textTheme.titleLarge,
+      // Match Explore's 64dp flat header: 20/800 title, 16dp gutters and the
+      // same hairline under the bar.
+      toolbarHeight: 64,
+      titleSpacing: AppDimens.padding,
+      actionsPadding: const EdgeInsets.only(right: AppDimens.padding),
+      titleTextStyle: textTheme.titleLarge?.copyWith(
+        fontSize: 20,
+        fontWeight: FontWeight.w800,
+        color: scheme.onSurface,
+      ),
+      shape: Border(bottom: BorderSide(color: scheme.outlineVariant)),
     ),
     cardTheme: CardThemeData(
       color: scheme.surface,
@@ -150,17 +161,37 @@ ThemeData buildAppTheme() {
       labelColor: scheme.primary,
       unselectedLabelColor: scheme.onSurfaceVariant,
       indicatorColor: scheme.primary,
+      dividerColor: Colors.transparent,
       labelStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
       unselectedLabelStyle: textTheme.labelLarge?.copyWith(
         fontWeight: FontWeight.w500,
       ),
     ),
+    // Material 3 chip mechanics: 32dp container, 8dp corners, 18dp leading
+    // icon, 8dp padding, and a leading checkmark on selected chips. The
+    // selected fill uses the app's ocean container so chips, segmented buttons
+    // and navigation share one selection language.
     chipTheme: base.chipTheme.copyWith(
       backgroundColor: scheme.surface,
-      side: BorderSide(color: scheme.outlineVariant),
-      labelStyle: textTheme.labelLarge?.copyWith(color: scheme.onSurface),
       selectedColor: scheme.primaryContainer,
+      secondarySelectedColor: scheme.primaryContainer,
+      disabledColor: scheme.surfaceContainerHighest,
       checkmarkColor: scheme.onPrimaryContainer,
+      deleteIconColor: scheme.onSurfaceVariant,
+      secondaryLabelStyle: textTheme.labelLarge?.copyWith(
+        color: scheme.onPrimaryContainer,
+        fontWeight: FontWeight.w600,
+      ),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(8)),
+      ),
+      side: BorderSide(color: scheme.outlineVariant),
+      padding: const EdgeInsets.all(8),
+      elevation: 0,
+      pressElevation: 0,
+      shadowColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      showCheckmark: true,
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(

@@ -6,6 +6,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../shared/widgets/app_page_bar.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../explore/domain/project.dart';
 import '../../repositories.dart';
@@ -123,7 +124,7 @@ class _DonateAmountPageState extends State<DonateAmountPage> {
     final lang = Localizations.localeOf(context).languageCode;
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('donate.title'))),
+      appBar: AppPageBar(title: Text(context.tr('donate.title'))),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -160,6 +161,11 @@ class _DonateAmountPageState extends State<DonateAmountPage> {
                       label: Text(Formatters.currency(preset, lang)),
                       selected: _selectedPreset == preset,
                       showCheckmark: true,
+                      side: BorderSide(
+                        color: _selectedPreset == preset
+                            ? Colors.transparent
+                            : Theme.of(context).colorScheme.outlineVariant,
+                      ),
                       onSelected: (selected) {
                         setState(() {
                           _selectedPreset = selected ? preset : null;

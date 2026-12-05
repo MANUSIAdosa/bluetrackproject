@@ -5,6 +5,7 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../shared/widgets/app_page_bar.dart';
 import '../../../shared/widgets/error_state.dart';
 import '../../../shared/widgets/offline_banner.dart';
 import '../data/donation_flow_store.dart';
@@ -128,7 +129,7 @@ class _DonateStatusPageState extends State<DonateStatusPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppPageBar(
         title: Text(context.tr('p06_result_title')),
         leading: IconButton(
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../shared/widgets/app_page_bar.dart';
 import '../../../shared/widgets/error_state.dart';
 import '../data/education_repository.dart';
 import '../domain/education_article.dart';
@@ -235,7 +236,7 @@ class _LearnArticleDetailPageState extends State<LearnArticleDetailPage> {
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppPageBar(
         leading: IconButton(
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           icon: const Icon(Icons.arrow_back),
@@ -346,12 +347,13 @@ class _DetailBody extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: Chip(
             label: Text(context.tr('p16_category.${article.category}')),
-            labelStyle: const TextStyle(
-              color: AppColors.ocean,
-              fontWeight: FontWeight.w700,
+            labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: AppColors.oceanDeep,
+              fontWeight: FontWeight.w600,
             ),
             backgroundColor: AppColors.ocean.withValues(alpha: 0.08),
-            side: BorderSide.none,
+            side: BorderSide(color: context.colorScheme.outlineVariant),
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
         ),
         const SizedBox(height: 8),

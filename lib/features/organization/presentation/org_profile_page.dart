@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../shared/widgets/app_page_bar.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_state.dart';
 import '../../../shared/widgets/primary_button.dart';
@@ -184,7 +185,7 @@ class _OrgProfilePageState extends State<OrgProfilePage> {
     }
     if (_error || _org == null || _stats == null) {
       return Scaffold(
-        appBar: AppBar(),
+        appBar: AppPageBar(),
         body: ErrorState(onRetry: _load),
       );
     }
@@ -194,7 +195,7 @@ class _OrgProfilePageState extends State<OrgProfilePage> {
     final lang = Localizations.localeOf(context).languageCode;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppPageBar(
         title: Text(org.name, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
       body: ListView(
@@ -372,29 +373,25 @@ class _TypeChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final isCommunity = type == OrganizationType.community;
     final color = isCommunity ? AppColors.teal : AppColors.ocean;
+    final ink = isCommunity ? AppColors.tealDeep : AppColors.oceanDeep;
 
     return Chip(
       key: const ValueKey('org-type-chip'),
-      visualDensity: VisualDensity.compact,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       backgroundColor: color.withValues(alpha: 0.10),
-      side: BorderSide.none,
+      side: BorderSide(color: color.withValues(alpha: 0.24)),
       avatar: Icon(
         isCommunity ? Icons.groups_outlined : Icons.business_outlined,
-        size: 14,
-        color: color,
+        size: 18,
+        color: ink,
       ),
       label: Text(
         context.tr(
           isCommunity ? 'org.type.community' : 'org.type.organization',
         ),
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          color: color,
-        ),
+        style: Theme.of(context).textTheme.labelLarge
+            ?.copyWith(fontWeight: FontWeight.w600, color: ink),
       ),
-      labelPadding: const EdgeInsets.only(left: 2, right: 6),
     );
   }
 }
@@ -407,20 +404,21 @@ class _PendingVerificationBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return Chip(
       key: const ValueKey('org-pending-verification'),
-      visualDensity: VisualDensity.compact,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       backgroundColor: AppColors.warning.withValues(alpha: 0.12),
-      side: BorderSide.none,
-      avatar: const Icon(Icons.schedule, size: 14, color: AppColors.warning),
+      side: BorderSide(color: AppColors.warningDeep.withValues(alpha: 0.24)),
+      avatar: const Icon(
+        Icons.schedule,
+        size: 18,
+        color: AppColors.warningDeep,
+      ),
       label: Text(
         context.tr('org.pendingVerification'),
-        style: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          color: AppColors.warning,
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+          fontWeight: FontWeight.w600,
+          color: AppColors.warningDeep,
         ),
       ),
-      labelPadding: const EdgeInsets.only(left: 2, right: 6),
     );
   }
 }

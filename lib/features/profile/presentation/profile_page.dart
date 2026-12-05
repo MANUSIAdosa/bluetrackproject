@@ -5,6 +5,7 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/app_page_bar.dart';
 import '../../shell/tab_placeholder.dart';
 
 /// P17 Profile — tab shell.
@@ -19,7 +20,7 @@ class ProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('nav.profile'))),
+      appBar: AppPageBar(title: Text(context.tr('nav.profile'))),
       body: ListenableBuilder(
         listenable: AuthController.instance,
         builder: (context, _) {

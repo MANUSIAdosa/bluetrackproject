@@ -6,6 +6,7 @@ import '../../../core/router/routes.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../shared/widgets/app_page_bar.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_state.dart';
 import '../../../shared/widgets/offline_banner.dart';
@@ -303,7 +304,7 @@ class _ActionRegistrationPageState extends State<ActionRegistrationPage> {
         _handleBack();
       },
       child: Scaffold(
-        appBar: AppBar(
+        appBar: AppPageBar(
           title: Text(context.tr('action.register.title')),
           leading: BackButton(onPressed: _handleBack),
         ),

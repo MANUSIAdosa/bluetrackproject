@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/app_page_bar.dart';
 
 /// Static legal documents: Privacy Policy and Terms & Conditions.
 ///
@@ -20,7 +21,7 @@ class LegalPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final title = context.tr('legal.$documentKey.title');
     return Scaffold(
-      appBar: AppBar(leading: const BackButton(), title: Text(title)),
+      appBar: AppPageBar(leading: const BackButton(), title: Text(title)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

@@ -5,6 +5,7 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../shared/widgets/app_page_bar.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_state.dart';
 import '../../../shared/widgets/login_prompt_card.dart';
@@ -209,7 +210,7 @@ class _DonateConfirmationPageState extends State<DonateConfirmationPage> {
   Widget _buildScaffold(BuildContext context, bool signedIn) {
     final showBottomBar = !_loading && !_projectError && _draft != null;
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppPageBar(
         title: Text(context.tr('p06_confirm_title')),
         leading: IconButton(
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
