@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app/app.dart';
 import 'core/config/app_config.dart';
 import 'core/state/app_state.dart';
+import 'core/state/preferences_state.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,6 +28,13 @@ Future<void> main() async {
 
   final prefs = await prefsFuture;
   final onboardingDone = prefs.getBool(AppConfig.onboardingDoneKey) ?? false;
+  final storedLocale = prefs.getString(AppConfig.localeKey);
+  LocaleController.instance.init(storedLocale);
+  NotificationPreferencesController.instance.init(
+    actionReminders: prefs.getBool(AppConfig.notificationActionRemindersKey),
+    projectUpdates: prefs.getBool(AppConfig.notificationProjectUpdatesKey),
+    reportStatus: prefs.getBool(AppConfig.notificationReportStatusKey),
+  );
 
   await authFuture;
 

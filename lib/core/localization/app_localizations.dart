@@ -66,7 +66,6 @@ class AppLocalizations {
       // Verification pages for routes registered in Part 3; the parameter
       // label is identical in both locales so tests can lock onto it.
       'detail.action': 'Detail Aksi',
-      'detail.settings': 'Pengaturan',
       'detail.learn': 'Belajar',
       'detail.report': 'Lapor Temuan',
       'detail.myReports': 'Laporan Saya',
@@ -129,7 +128,8 @@ class AppLocalizations {
       'impact.stat.actions': 'Aksi Diikuti',
       'impact.stat.actions.description': 'Aksi komunitas yang kamu ikuti',
       'impact.stat.waste': 'Sampah Terkumpul',
-      'impact.stat.waste.description': 'Total estimasi dari laporan dan aksi kamu',
+      'impact.stat.waste.description':
+          'Total estimasi dari laporan dan aksi kamu',
       'impact.stat.support': 'Total Dukungan',
       'impact.stat.support.description': 'Total donasi kamu ke semua proyek',
       'impact.unit.kg': 'kg',
@@ -755,8 +755,61 @@ class AppLocalizations {
           'perubahan berlaku berarti Anda menerima ketentuan yang baru.',
 
       // --- Placeholder tab pages ---
-      'profile.title': 'Profil',
-      'profile.signOut': 'Keluar',
+      'profile.guest.title': 'Masuk untuk melihat kontribusimu',
+      'profile.guest.body': 'Masuk ke akun BlueTrack untuk melihat informasi profil dan aktivitas kontribusimu.',
+      'profile.account.fallbackName': 'Pengguna BlueTrack',
+      'profile.account.loading': 'Memuat informasi akun',
+      'profile.account.loadError':
+          'Informasi akun belum dapat dimuat. Silakan coba lagi.',
+      'profile.account.avatarLabel': 'Avatar {name}',
+      'profile.summary.title': 'Ringkasan Kontribusi',
+      'profile.summary.subtitle': 'Kontribusimu bersama BlueTrack',
+      'profile.summary.support': 'Dukungan',
+      'profile.summary.actions': 'Aksi diikuti',
+      'profile.summary.reports': 'Laporan terkirim',
+      'profile.summary.loading': 'Memuat ringkasan kontribusi',
+      'profile.summary.loadError':
+          'Ringkasan kontribusi belum dapat dimuat. Silakan coba lagi.',
+      'profile.shortcuts.title': 'Pintasan',
+      'profile.group.contribution': 'Kontribusiku',
+      'profile.group.other': 'Lainnya',
+      'profile.shortcut.reports': 'Laporan Saya',
+      'profile.shortcut.actions': 'Agenda Aksi',
+      'profile.shortcut.interests': 'Minat',
+      'profile.shortcut.notifications': 'Notifikasi',
+      'profile.shortcut.learn': 'Belajar',
+      'settings.title': 'Pengaturan',
+      'settings.menu.description': 'Atur preferensi dan akun Anda',
+      'settings.group.preferences': 'Preferensi',
+      'settings.group.about': 'Tentang Aplikasi',
+      'settings.group.account': 'Akun',
+      'settings.language': 'Bahasa',
+      'settings.language.choose': 'Pilih bahasa',
+      'settings.language.indonesian': 'Bahasa Indonesia',
+      'settings.language.english': 'English',
+      'settings.notifications.section': 'Preferensi Notifikasi',
+      'settings.notification.actionReminders': 'Pengingat Aksi',
+      'settings.notification.actionReminders.description':
+          'Pengingat untuk aksi yang kamu ikuti.',
+      'settings.notification.projectUpdates': 'Pembaruan Proyek',
+      'settings.notification.projectUpdates.description':
+          'Kabar perubahan dan kemajuan proyek yang kamu dukung.',
+      'settings.notification.reportStatus': 'Status Laporan',
+      'settings.notification.reportStatus.description':
+          'Perubahan status laporan yang kamu kirim.',
+      'settings.preferences.saveFailed':
+          'Preferensi gagal disimpan. Coba lagi.',
+      'settings.about.version': 'Versi Aplikasi',
+      'settings.about.version.unavailable': 'Tidak tersedia',
+      'settings.about.privacy': 'Kebijakan Privasi',
+      'settings.about.terms': 'Ketentuan Penggunaan',
+      'settings.logout': 'Keluar dari Akun',
+      'settings.logout.description': 'Akhiri sesi di perangkat ini.',
+      'settings.logout.confirmTitle': 'Keluar dari akun?',
+      'settings.logout.confirmBody':
+          'Kamu akan keluar dari akun ini. Kamu bisa masuk kembali kapan saja.',
+      'settings.logout.confirm': 'Keluar',
+      'settings.logout.failed': 'Gagal keluar. Coba lagi.',
       'notifications.title': 'Notifikasi',
       'notifications.donationNews':
           'Kabar tentang donasimu akan muncul di sini.',
@@ -1193,7 +1246,6 @@ class AppLocalizations {
 
       // --- Detail placeholders (part 3) ---
       'detail.action': 'Action Detail',
-      'detail.settings': 'Settings',
       'detail.learn': 'Learn',
       'detail.report': 'Report a Finding',
       'detail.myReports': 'My Reports',
@@ -1254,7 +1306,8 @@ class AppLocalizations {
       'impact.stat.actions': 'Actions Joined',
       'impact.stat.actions.description': 'Community actions you joined',
       'impact.stat.waste': 'Waste Collected',
-      'impact.stat.waste.description': 'Estimated total from your reports and actions',
+      'impact.stat.waste.description':
+          'Estimated total from your reports and actions',
       'impact.stat.support': 'Total Support',
       'impact.stat.support.description': 'Your donations to all projects',
       'impact.unit.kg': 'kg',
@@ -1876,8 +1929,61 @@ class AppLocalizations {
           'effect means you accept the new terms.',
 
       // --- Placeholder tab pages ---
-      'profile.title': 'Profile',
-      'profile.signOut': 'Sign out',
+      'profile.guest.title': 'Sign in to see your contributions',
+      'profile.guest.body': 'Sign in to your BlueTrack account to see your profile information and contribution activity.',
+      'profile.account.fallbackName': 'BlueTrack User',
+      'profile.account.loading': 'Loading account information',
+      'profile.account.loadError':
+          'Your account information could not be loaded. Please try again.',
+      'profile.account.avatarLabel': '{name} profile picture',
+      'profile.summary.title': 'Contribution Summary',
+      'profile.summary.subtitle': 'Your contributions with BlueTrack',
+      'profile.summary.support': 'Support',
+      'profile.summary.actions': 'Actions joined',
+      'profile.summary.reports': 'Reports sent',
+      'profile.summary.loading': 'Loading contribution summary',
+      'profile.summary.loadError':
+          'Your contribution summary could not be loaded. Please try again.',
+      'profile.shortcuts.title': 'Shortcuts',
+      'profile.group.contribution': 'My contributions',
+      'profile.group.other': 'Other',
+      'profile.shortcut.reports': 'My Reports',
+      'profile.shortcut.actions': 'Action Agenda',
+      'profile.shortcut.interests': 'Interests',
+      'profile.shortcut.notifications': 'Notifications',
+      'profile.shortcut.learn': 'Learn',
+      'settings.title': 'Settings',
+      'settings.menu.description': 'Manage your preferences and account',
+      'settings.group.preferences': 'Preferences',
+      'settings.group.about': 'About the app',
+      'settings.group.account': 'Account',
+      'settings.language': 'Language',
+      'settings.language.choose': 'Choose language',
+      'settings.language.indonesian': 'Bahasa Indonesia',
+      'settings.language.english': 'English',
+      'settings.notifications.section': 'Notification preferences',
+      'settings.notification.actionReminders': 'Action reminders',
+      'settings.notification.actionReminders.description':
+          'Reminders for the actions you join.',
+      'settings.notification.projectUpdates': 'Project updates',
+      'settings.notification.projectUpdates.description':
+          'News about changes and progress on projects you support.',
+      'settings.notification.reportStatus': 'Report status',
+      'settings.notification.reportStatus.description':
+          'Status changes for the reports you send.',
+      'settings.preferences.saveFailed':
+          'Could not save your preference. Please try again.',
+      'settings.about.version': 'App version',
+      'settings.about.version.unavailable': 'Unavailable',
+      'settings.about.privacy': 'Privacy Policy',
+      'settings.about.terms': 'Terms of Use',
+      'settings.logout': 'Sign out',
+      'settings.logout.description': 'End the session on this device.',
+      'settings.logout.confirmTitle': 'Sign out of your account?',
+      'settings.logout.confirmBody':
+          'You will be signed out of this account. You can sign in again anytime.',
+      'settings.logout.confirm': 'Sign out',
+      'settings.logout.failed': 'Could not sign out. Try again.',
       'notifications.title': 'Notifications',
       'notifications.donationNews':
           'News about your donations will appear here.',

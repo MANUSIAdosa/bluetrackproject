@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/router/page_transitions.dart';
 import '../../core/router/routes.dart';
 import '../../core/state/app_state.dart';
 import '../../features/actions/presentation/action_detail_page.dart';
@@ -90,7 +91,8 @@ GoRouter createRouter({required bool onboardingDone}) {
       GoRoute(
         path: Routes.settings,
         parentNavigatorKey: rootKey,
-        builder: (context, state) => const SettingsPage(),
+        pageBuilder: (context, state) =>
+            slideUpPage(key: state.pageKey, child: const SettingsPage()),
       ),
       GoRoute(
         // P01 Pemantauan Laut: one scroll screen, pushed above the shell so the
