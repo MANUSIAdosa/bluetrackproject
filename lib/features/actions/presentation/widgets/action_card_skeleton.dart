@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/skeleton.dart';
 
 /// Loading placeholder shaped like the content-sized [ActionCard]: 16:9 cover,
@@ -15,15 +14,15 @@ class ActionCardSkeleton extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(AppDimens.cardRadius),
-        border: Border.all(color: colors.outline),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colors.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const AspectRatio(aspectRatio: 16 / 9, child: Skeleton(radius: 0)),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: const [
@@ -37,8 +36,6 @@ class ActionCardSkeleton extends StatelessWidget {
                 SizedBox(height: 12),
                 Skeleton(height: 11),
                 SizedBox(height: 5),
-                Skeleton(height: 11),
-                SizedBox(height: 5),
                 FractionallySizedBox(
                   widthFactor: 0.8,
                   alignment: Alignment.centerLeft,
@@ -47,12 +44,6 @@ class ActionCardSkeleton extends StatelessWidget {
                 SizedBox(height: 5),
                 FractionallySizedBox(
                   widthFactor: 0.6,
-                  alignment: Alignment.centerLeft,
-                  child: Skeleton(height: 11),
-                ),
-                SizedBox(height: 5),
-                FractionallySizedBox(
-                  widthFactor: 0.5,
                   alignment: Alignment.centerLeft,
                   child: Skeleton(height: 11),
                 ),

@@ -29,7 +29,7 @@ void main() {
     expect(find.text('Bersih Pantai Kuta'), findsOneWidget);
     expect(find.text('Bersih Pantai'), findsOneWidget);
     expect(
-      find.text(Formatters.shortDate(item.startsAt, 'id')),
+      find.textContaining(Formatters.shortDate(item.startsAt, 'id')),
       findsOneWidget,
     );
     expect(find.textContaining('07.00'), findsOneWidget);
@@ -98,6 +98,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Selesai'), findsOneWidget);
+    expect(find.byIcon(Icons.task_alt_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.event_busy_outlined), findsNothing);
     expect(find.text('Lihat detail'), findsOneWidget);
   });
 

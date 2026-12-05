@@ -205,8 +205,7 @@ class ExploreViewSwitch extends StatelessWidget {
     // collapses to icon-only; the tooltip and semantics keep the full name.
     final scale = MediaQuery.textScalerOf(context).scale(1);
     final compact = scale >= 1.3;
-    final showIcons =
-        !compact && MediaQuery.sizeOf(context).width >= 480 && scale <= 1.0;
+    final showIcons = !compact && scale <= 1.0;
 
     ButtonSegment<bool> segment({
       required bool value,
@@ -216,12 +215,12 @@ class ExploreViewSwitch extends StatelessWidget {
     }) {
       return ButtonSegment<bool>(
         value: value,
-        // Material 3 icon + label when there is room; text-only on narrow
-        // phones; icon-only at large text. Labels are never truncated.
+        // Material 3 icon + label on normal text. On narrow phones the label
+        // remains text-only; at large text the segment becomes icon-only.
         icon: compact
-            ? Semantics(key: key, label: text, child: Icon(icon, size: 20))
+            ? Semantics(key: key, label: text, child: Icon(icon, size: 18))
             : showIcons
-            ? Icon(icon, size: 20)
+            ? Icon(icon, size: 18)
             : null,
         label: compact
             ? null
@@ -594,24 +593,20 @@ class _FilterToken extends StatelessWidget {
 ///
 /// The line owns the view switch: `Daftar | Peta` sits next to the count it
 /// controls, so the user never has to look back up at the header. The count is
-/// plain text — it is information, not a control. In map mode the rail is
-/// hidden, so [categoryId] adds a compact chip that opens the category picker.
+/// plain text — it is information, not a control. The map's category picker
+/// floats over the map itself, keeping this line to one row.
 class ExploreResultsBar extends StatelessWidget {
   const ExploreResultsBar({
     super.key,
     required this.count,
     required this.mapMode,
     required this.onViewChanged,
-    this.categoryId,
-    this.onCategoryPressed,
     this.loading = false,
   });
 
   final int count;
   final bool mapMode;
   final ValueChanged<bool> onViewChanged;
-  final String? categoryId;
-  final VoidCallback? onCategoryPressed;
 
   /// While the first page loads the count is unknown; a skeleton keeps the
   /// line's height so nothing jumps when the number arrives.
@@ -619,9 +614,6 @@ class ExploreResultsBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final showCategory =
-        mapMode && categoryId != null && onCategoryPressed != null;
-
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppDimens.spacingLG,
@@ -631,49 +623,88 @@ class ExploreResultsBar extends StatelessWidget {
       ),
       child: SizedBox(
         width: double.infinity,
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: AppDimens.spacingSM,
-          runSpacing: AppDimens.spacingSM,
-          children: [
-            if (showCategory)
-              _MapCategoryChip(
-                categoryId: categoryId!,
-                onPressed: onCategoryPressed!,
-              )
-            else
-              loading
-                  ? const Skeleton(
-                      key: ValueKey('explore.resultsCount'),
-                      width: 88,
-                      height: 18,
-                      radius: 4,
-                    )
-                  : Text(
-                      count == 1
-                          ? context.tr('explore.projectCountOne')
-                          : context.tr('explore.projectCount', {'n': '$count'}),
-                      key: const ValueKey('explore.resultsCount'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        // Metadata, not an action: neutral ink keeps the view
-                        // switch and the funding figures as the blue anchors.
-                        color: context.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-            ExploreViewSwitch(mapMode: mapMode, onChanged: onViewChanged),
-          ],
+        child: _ResultsLine(
+          // The map's category picker now floats over the map itself, so the
+          // results line only carries the count and the view switch.
+          stacked: MediaQuery.sizeOf(context).width < 390,
+          leading: loading
+              ? const Skeleton(
+                  key: ValueKey('explore.resultsCount'),
+                  width: 88,
+                  height: 18,
+                  radius: 4,
+                )
+              : Text(
+                  count == 1
+                      ? context.tr('explore.projectCountOne')
+                      : context.tr('explore.projectCount', {'n': '$count'}),
+                  key: const ValueKey('explore.resultsCount'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    // Metadata, not an action: neutral ink keeps the view
+                    // switch and the funding figures as the blue anchors.
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+          trailing: ExploreViewSwitch(
+            mapMode: mapMode,
+            onChanged: onViewChanged,
+          ),
         ),
       ),
     );
   }
 }
 
-class _MapCategoryChip extends StatelessWidget {
-  const _MapCategoryChip({required this.categoryId, required this.onPressed});
+/// Count/category plus view switch.
+///
+/// On narrow phones the switch drops to a second line instead of dropping the
+/// icons or wrapping its labels. On wider phones both stay on one line, with
+/// the leading item taking the free space.
+class _ResultsLine extends StatelessWidget {
+  const _ResultsLine({
+    required this.stacked,
+    required this.leading,
+    required this.trailing,
+  });
+
+  final bool stacked;
+  final Widget leading;
+  final Widget trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    if (stacked) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(alignment: Alignment.centerLeft, child: leading),
+          const SizedBox(height: AppDimens.spacingSM),
+          Align(alignment: Alignment.centerRight, child: trailing),
+        ],
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(
+          child: Align(alignment: Alignment.centerLeft, child: leading),
+        ),
+        const SizedBox(width: AppDimens.spacingSM),
+        trailing,
+      ],
+    );
+  }
+}
+
+class MapCategoryChip extends StatelessWidget {
+  const MapCategoryChip({
+    super.key,
+    required this.categoryId,
+    required this.onPressed,
+  });
 
   final String categoryId;
   final VoidCallback onPressed;

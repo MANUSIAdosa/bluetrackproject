@@ -10,7 +10,7 @@ IconData actionStatusIcon(ActionStatus status) {
     ActionStatus.open => Icons.event_available_outlined,
     ActionStatus.full => Icons.groups_outlined,
     ActionStatus.ongoing => Icons.play_circle_outline,
-    ActionStatus.ended => Icons.event_busy_outlined,
+    ActionStatus.ended => Icons.task_alt_outlined,
   };
 }
 
@@ -37,9 +37,15 @@ class ActionStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final (background, foreground) = switch (status) {
-      ActionStatus.open => (colors.primary, colors.onPrimary),
-      ActionStatus.full => (colors.tertiary, colors.onTertiary),
-      ActionStatus.ongoing => (colors.secondary, colors.onSecondary),
+      ActionStatus.open => (colors.primaryContainer, colors.onPrimaryContainer),
+      ActionStatus.full => (
+        colors.tertiaryContainer,
+        colors.onTertiaryContainer,
+      ),
+      ActionStatus.ongoing => (
+        colors.secondaryContainer,
+        colors.onSecondaryContainer,
+      ),
       ActionStatus.ended => (
         colors.surfaceContainerHighest,
         colors.onSurfaceVariant,

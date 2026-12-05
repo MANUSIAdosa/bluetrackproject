@@ -454,77 +454,28 @@ void main() {
       expect(count.center.dy, moreOrLessEquals(view.center.dy, epsilon: 0.5));
     });
 
-    testWidgets('shows the category chip only in map mode', (tester) async {
-      await tester.pumpWidget(
-        wrapPage(
-          ExploreResultsBar(
-            count: 4,
-            mapMode: false,
-            onViewChanged: (_) {},
-            categoryId: 'penyu',
-            onCategoryPressed: () {},
-          ),
-        ),
-      );
-      await tester.pump();
-
-      expect(
-        find.byKey(const ValueKey('explore.mapCategoryChip')),
-        findsNothing,
-      );
-
-      await tester.pumpWidget(
-        wrapPage(
-          ExploreResultsBar(
-            count: 4,
-            mapMode: true,
-            onViewChanged: (_) {},
-            categoryId: 'penyu',
-            onCategoryPressed: () {},
-          ),
-        ),
-      );
-      await tester.pump();
-
-      expect(
-        find.byKey(const ValueKey('explore.mapCategoryChip')),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('keeps the map category readable on a phone', (tester) async {
-      // A large phone width still leaves the chip and the view switch sharing
-      // one line. The test font is wider than Plus Jakarta Sans, so this is a
-      // stricter surface than the real 390dp device.
+    testWidgets('map results line keeps the count and switch on one line', (
+      tester,
+    ) async {
       tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(430, 932);
+      tester.view.physicalSize = const Size(390, 932);
       addTearDown(tester.view.reset);
 
       await tester.pumpWidget(
         wrapPage(
-          ExploreResultsBar(
-            count: 3,
-            mapMode: true,
-            onViewChanged: (_) {},
-            categoryId: 'penyu',
-            onCategoryPressed: () {},
-          ),
+          ExploreResultsBar(count: 3, mapMode: true, onViewChanged: (_) {}),
         ),
       );
       await tester.pump();
 
-      // The chip used to split the free space with the spacer, which cut the
-      // label down to "Kateg…" at phone width.
       expect(tester.takeException(), isNull);
-      expect(
-        tester.getSize(find.text('Penyu')).width,
-        greaterThanOrEqualTo(55),
-      );
-      final chip = tester.getRect(
-        find.byKey(const ValueKey('explore.mapCategoryChip')),
+      final count = tester.getRect(
+        find.byKey(const ValueKey('explore.resultsCount')),
       );
       final view = tester.getRect(find.byType(ExploreViewSwitch));
-      expect(chip.right, lessThanOrEqualTo(view.left));
+      expect(count.left, 16);
+      expect(view.right, moreOrLessEquals(390 - 16, epsilon: 0.5));
+      expect(count.center.dy, moreOrLessEquals(view.center.dy, epsilon: 0.5));
     });
 
     testWidgets('map category chip reads as a picker with a 48dp target', (
@@ -532,12 +483,8 @@ void main() {
     ) async {
       await tester.pumpWidget(
         wrapPage(
-          ExploreResultsBar(
-            count: 3,
-            mapMode: true,
-            onViewChanged: (_) {},
-            categoryId: 'penyu',
-            onCategoryPressed: () {},
+          Center(
+            child: MapCategoryChip(categoryId: 'penyu', onPressed: () {}),
           ),
         ),
       );

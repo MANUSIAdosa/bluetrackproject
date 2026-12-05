@@ -56,7 +56,7 @@ void main() {
     final actions = await const MockActionRepository(delay: Duration.zero)
         .getActions();
 
-    expect(actions, hasLength(6));
+    expect(actions, hasLength(12));
     expect(actions.first.id, 'a01');
     for (var i = 1; i < actions.length; i++) {
       expect(

@@ -522,8 +522,6 @@ class _ExplorePageState extends State<ExplorePage> {
               count: visible.length,
               mapMode: true,
               onViewChanged: _setMapMode,
-              categoryId: _query.isEmpty ? _category : null,
-              onCategoryPressed: _query.isEmpty ? _pickCategory : null,
             ),
             if (_selection.activeCount > 0)
               ActiveFilterBar(
@@ -923,6 +921,8 @@ class _ExplorePageState extends State<ExplorePage> {
       showConservationLayer: _conservationLayer,
       onConservationLayerChanged: (value) =>
           setState(() => _conservationLayer = value),
+      categoryId: _query.isEmpty ? _category : null,
+      onCategoryPressed: _query.isEmpty ? _pickCategory : null,
       offline: _offline,
       tileProvider: widget.mapTileProvider,
       onOpenProject: (id) => context.push('/project/$id'),

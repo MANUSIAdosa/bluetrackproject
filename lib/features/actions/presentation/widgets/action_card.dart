@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/localization/app_localizations.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/verified_badge.dart';
 import '../../domain/action_item.dart';
@@ -10,13 +9,16 @@ import 'action_status_chip.dart';
 
 const _titleFontSize = 16.0;
 const _metaFontSize = 12.0;
+// Material 3 outlined cards use 12dp corners.
+const _cardRadius = 12.0;
 
 /// One action on the Action Agenda.
 ///
-/// Three stacked parts: the 16:9 cover with the type, activity status and (for
-/// the user's own registrations) the Terdaftar badge, the readable body (title,
-/// schedule, location, organizer, quota), and the action hint pinned to the
-/// bottom.
+/// Material 3 outlined card in three parts: the 16:9 cover with the type badge
+/// and the user's registration state, the body with title, activity status,
+/// schedule, location, organizer and quota, and one bottom action row. The
+/// activity status lives beside the title so it stays with the content after
+/// the cover scrolls away.
 ///
 /// The card takes the height it is given and lets the body absorb the surplus,
 /// so every card in a row ends up the same height with its hint aligned at the
@@ -82,8 +84,8 @@ class ActionCard extends StatelessWidget {
       color: colors.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppDimens.cardRadius),
-        side: BorderSide(color: colors.outline),
+        borderRadius: BorderRadius.circular(_cardRadius),
+        side: BorderSide(color: colors.outlineVariant),
       ),
       child: InkWell(
         onTap: onTap,
@@ -115,23 +117,7 @@ class ActionCard extends StatelessWidget {
                   Positioned(
                     left: 8,
                     top: 8,
-                    right: 8,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Flexible(child: _TypeChip(type: item.type)),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Align(
-                            alignment: Alignment.topRight,
-                            child: ActionStatusChip(
-                              status: status,
-                              compact: true,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                    child: _TypeChip(type: item.type),
                   ),
                   // The user's own registration lives on the photo, mirroring
                   // the type/status pills, so both states stay visible without
@@ -154,35 +140,40 @@ class ActionCard extends StatelessWidget {
               child: Opacity(
                 opacity: dimmed ? 0.78 : 1,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        item.title,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontSize: _titleFontSize,
-                          fontWeight: FontWeight.w700,
-                          height: 1.25,
-                          color: colors.onSurface,
-                        ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              item.title,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontSize: _titleFontSize,
+                                fontWeight: FontWeight.w700,
+                                height: 1.25,
+                                color: colors.onSurface,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ActionStatusChip(status: status, compact: true),
+                        ],
                       ),
                       const SizedBox(height: 8),
                       _Meta(
-                        icon: Icons.calendar_today_outlined,
-                        text: Formatters.shortDate(item.startsAt, lang),
-                        style: metaStyle,
-                      ),
-                      const SizedBox(height: 4),
-                      _Meta(
                         icon: Icons.schedule_outlined,
                         text:
-                            '${Formatters.time(item.startsAt, lang)}'
-                            ' – ${Formatters.time(item.endsAt, lang)}',
+                            '${Formatters.shortDate(item.startsAt, lang)}'
+                            ' · ${Formatters.time(item.startsAt, lang)}'
+                            '–${Formatters.time(item.endsAt, lang)}',
                         style: metaStyle,
+                        maxLines: 2,
                       ),
                       const SizedBox(height: 4),
                       _Meta(
@@ -193,7 +184,7 @@ class ActionCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       _Meta(
-                        icon: Icons.account_balance_outlined,
+                        icon: Icons.business_outlined,
                         text: item.organizerName,
                         style: metaStyle.copyWith(fontWeight: FontWeight.w600),
                         maxLines: 2,
@@ -203,13 +194,13 @@ class ActionCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       _Meta(
-                        icon: Icons.groups_outlined,
+                        icon: Icons.people_outline,
                         text: quota,
                         style: metaStyle.copyWith(
                           fontWeight: FontWeight.w600,
                           color: remaining == 0
                               ? colors.tertiary
-                              : colors.primary,
+                              : colors.onSurfaceVariant,
                         ),
                         maxLines: 2,
                       ),
@@ -219,48 +210,28 @@ class ActionCard extends StatelessWidget {
                 ),
               ),
             ),
-            // --- Bottom: what tapping the card does --------------------------
+            // --- Bottom: compact action aligned with the card content -------
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 8, 4),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: Row(
                 children: [
-                  Divider(height: 1, color: colors.outline),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Icon(
+                  Flexible(
+                    child: Text(
+                      context.tr(
                         canRegister
-                            ? Icons.how_to_reg_outlined
-                            : Icons.article_outlined,
-                        size: 16,
+                            ? 'action.card.viewAndRegister'
+                            : 'action.card.viewDetail',
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
                         color: colors.primary,
                       ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          context.tr(
-                            canRegister
-                                ? 'action.card.viewAndRegister'
-                                : 'action.card.viewDetail',
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            height: 1.2,
-                            color: colors.primary,
-                          ),
-                        ),
-                      ),
-                      Icon(
-                        Icons.chevron_right,
-                        size: 18,
-                        color: colors.primary,
-                      ),
-                    ],
+                    ),
                   ),
+                  const SizedBox(width: 4),
+                  Icon(Icons.arrow_forward, size: 18, color: colors.primary),
                 ],
               ),
             ),
@@ -281,32 +252,25 @@ class _TypeChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: colors.surface.withValues(alpha: 0.94),
-        borderRadius: BorderRadius.circular(999),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.16),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(_iconFor(type), size: 11, color: colors.primary),
-          const SizedBox(width: 4),
+          Icon(_iconFor(type), size: 14, color: colors.primary),
+          const SizedBox(width: 5),
           Flexible(
             child: Text(
               context.tr('action.type.${type.id}'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-                height: 1.15,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                height: 1.2,
                 color: colors.onSurface,
               ),
             ),
@@ -337,36 +301,29 @@ class _RegisteredBadge extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Container(
       key: const ValueKey('actionCard.registered'),
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: colors.primaryContainer,
-        borderRadius: BorderRadius.circular(999),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.16),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
             Icons.check_circle_outline,
-            size: 11,
+            size: 14,
             color: colors.onPrimaryContainer,
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 5),
           Flexible(
             child: Text(
               context.tr('action.status.registered'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-                height: 1.15,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                height: 1.2,
                 color: colors.onPrimaryContainer,
               ),
             ),

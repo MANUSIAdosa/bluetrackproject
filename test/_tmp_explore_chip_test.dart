@@ -8,12 +8,8 @@ void main() {
   testWidgets('map category chip tap target', (tester) async {
     await tester.pumpWidget(
       wrapPage(
-        ExploreResultsBar(
-          count: 6,
-          mapMode: true,
-          categoryId: 'penyu',
-          onCategoryPressed: () {},
-          onViewChanged: (_) {},
+        Center(
+          child: MapCategoryChip(categoryId: 'penyu', onPressed: () {}),
         ),
       ),
     );

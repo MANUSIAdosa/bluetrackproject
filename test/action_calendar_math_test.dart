@@ -6,12 +6,12 @@ import 'support/action_fixtures.dart';
 
 void main() {
   group('calendarGrid', () {
-    test('pads a month to whole weeks', () {
+    test('pads a month to six fixed week rows', () {
       final mondayFirst = calendarGrid(DateTime(2026, 12), leadingBlanks: 1);
       final sundayFirst = calendarGrid(DateTime(2026, 12), leadingBlanks: 2);
 
-      expect(mondayFirst, hasLength(35));
-      expect(sundayFirst, hasLength(35));
+      expect(mondayFirst, hasLength(42));
+      expect(sundayFirst, hasLength(42));
       expect(mondayFirst.take(1), everyElement(isNull));
       expect(mondayFirst[1], DateTime(2026, 12, 1));
       expect(mondayFirst[31], DateTime(2026, 12, 31));
@@ -20,12 +20,12 @@ void main() {
     });
 
     test('handles 28, 30 and 31 day months plus leap February', () {
-      expect(calendarGrid(DateTime(2026, 2), leadingBlanks: 0), hasLength(28));
-      expect(calendarGrid(DateTime(2026, 4), leadingBlanks: 3), hasLength(35));
-      expect(calendarGrid(DateTime(2026, 1), leadingBlanks: 0), hasLength(35));
+      expect(calendarGrid(DateTime(2026, 2), leadingBlanks: 0), hasLength(42));
+      expect(calendarGrid(DateTime(2026, 4), leadingBlanks: 3), hasLength(42));
+      expect(calendarGrid(DateTime(2026, 1), leadingBlanks: 0), hasLength(42));
 
       final leapFebruary = calendarGrid(DateTime(2028, 2), leadingBlanks: 2);
-      expect(leapFebruary, hasLength(35));
+      expect(leapFebruary, hasLength(42));
       expect(leapFebruary, contains(DateTime(2028, 2, 29)));
     });
   });
@@ -83,20 +83,20 @@ void main() {
       );
     });
 
-    test('bounds include every action month and the current month', () {
+    test('bounds keep one previous month through the latest action month', () {
       final items = [
-        buildAction(startsAt: DateTime(2026, 11, 8)),
+        buildAction(startsAt: DateTime(2026, 10, 8)),
         buildAction(startsAt: DateTime(2027, 2, 2)),
       ];
 
-      expect(earliestCalendarMonth(now: now, items: items), DateTime(2026, 11));
+      expect(earliestCalendarMonth(now: now), DateTime(2026, 11));
       expect(latestCalendarMonth(now: now, items: items), DateTime(2027, 2));
     });
 
     test('bounds keep the current month reachable for past-only actions', () {
       final items = [buildAction(startsAt: DateTime(2026, 10))];
 
-      expect(earliestCalendarMonth(now: now, items: items), DateTime(2026, 10));
+      expect(earliestCalendarMonth(now: now), DateTime(2026, 11));
       expect(latestCalendarMonth(now: now, items: items), DateTime(2026, 12));
     });
   });
@@ -107,6 +107,8 @@ void main() {
 
       expect(Formatters.monthYear(date, 'id'), 'Desember 2026');
       expect(Formatters.monthYear(date, 'en'), 'December 2026');
+      expect(Formatters.monthShort(date, 'id'), 'Des');
+      expect(Formatters.monthShort(date, 'en'), 'Dec');
     });
 
     test('formats short weekdays in Indonesian and English', () {

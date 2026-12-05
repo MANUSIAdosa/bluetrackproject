@@ -43,6 +43,12 @@ abstract final class Formatters {
     return DateFormat.yMMMM(_locale(localeLanguageCode)).format(date);
   }
 
+  /// Short month label for the date-picker header (e.g. "Des" / "Dec").
+  static String monthShort(DateTime date, String localeLanguageCode) {
+    _ensureDateSymbols();
+    return DateFormat.MMM(_locale(localeLanguageCode)).format(date);
+  }
+
   /// Short weekday label for calendar headers (e.g. "Sen" / "Mon").
   static String weekdayShort(DateTime date, String localeLanguageCode) {
     _ensureDateSymbols();

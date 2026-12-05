@@ -17,7 +17,8 @@ List<DateTime?> calendarGrid(DateTime month, {required int leadingBlanks}) {
     for (var day = 1; day <= days; day++)
       DateTime(first.year, first.month, day),
   ];
-  while (slots.length % 7 != 0) {
+  // Always six week rows so the card height never changes between months.
+  while (slots.length < 42) {
     slots.add(null);
   }
   return List<DateTime?>.unmodifiable(slots);
@@ -67,19 +68,11 @@ DateTime initialCalendarMonth({
 
 /// Earliest month the calendar may navigate to.
 ///
-/// The current month is always included so "Hari ini" remains reachable even
-/// when every action is in the past.
-DateTime earliestCalendarMonth({
-  required DateTime now,
-  required List<ActionItem> items,
-}) {
-  final current = monthOf(now);
-  if (items.isEmpty) return current;
-
-  final earliest = items
-      .map((item) => monthOf(item.startsAt))
-      .reduce((a, b) => a.isBefore(b) ? a : b);
-  return earliest.isBefore(current) ? earliest : current;
+/// Keep one month of recent context only; older actions belong to an archive,
+/// not to month-by-month calendar navigation. The current month is always
+/// inside this range.
+DateTime earliestCalendarMonth({required DateTime now}) {
+  return DateUtils.addMonthsToMonthDate(monthOf(now), -1);
 }
 
 /// Latest month the calendar may navigate to, current month included.
