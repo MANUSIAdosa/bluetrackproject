@@ -19,5 +19,6 @@ abstract final class ProjectDataRepositories {
   static final ReviewRepository reviews = MockReviewRepository();
 
   /// Fund disbursements for P04 (Penyaluran Dana).
-  static final DisbursementRepository disbursements = MockDisbursementRepository();
+  static final DisbursementRepository disbursements =
+      MockDisbursementRepository();
 }

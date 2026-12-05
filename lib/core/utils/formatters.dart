@@ -20,6 +20,10 @@ abstract final class Formatters {
     unawaited(initializeDateFormatting());
   }
 
+  /// Initializes the localized date symbols on demand for callers outside
+  /// Formatters that build their own DateFormat (e.g. P01 chart month labels).
+  static void ensureDateSymbols() => _ensureDateSymbols();
+
   /// Short calendar date with day first (e.g. "20 Okt 2026" / "20 Oct 2026").
   static String shortDate(DateTime date, String localeLanguageCode) {
     _ensureDateSymbols();

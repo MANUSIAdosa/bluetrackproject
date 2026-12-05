@@ -18,7 +18,8 @@ import 'support/test_harness.dart';
 List<ActionItem> _responsiveItems() => [
   buildAction(
     id: 'a01',
-    title: 'Restorasi Terumbu Karang di Kepulauan Seribu untuk Pemulihan '
+    title:
+        'Restorasi Terumbu Karang di Kepulauan Seribu untuk Pemulihan '
         'Ekosistem Pesisir Berkelanjutan',
     type: ActionType.coralRestoration,
     locationName: 'Pulau Pramuka, Kepulauan Seribu, DKI Jakarta',
@@ -52,9 +53,8 @@ void main() {
   });
 
   test('mock repository loads every action sorted by start time', () async {
-    final actions = await const MockActionRepository(
-      delay: Duration.zero,
-    ).getActions();
+    final actions = await const MockActionRepository(delay: Duration.zero)
+        .getActions();
 
     expect(actions, hasLength(6));
     expect(actions.first.id, 'a01');
@@ -83,7 +83,9 @@ void main() {
     expect(find.byType(ActionCard), findsOneWidget);
   });
 
-  testWidgets('shows the empty state when there are no actions', (tester) async {
+  testWidgets('shows the empty state when there are no actions', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       wrapPage(ActionsPage(repository: FakeActionRepository(const []))),
     );
@@ -122,9 +124,8 @@ void main() {
         ),
         GoRoute(
           path: '/actions/:id',
-          builder: (context, state) => Scaffold(
-            body: Text('Detail ${state.pathParameters['id']}'),
-          ),
+          builder: (context, state) =>
+              Scaffold(body: Text('Detail ${state.pathParameters['id']}')),
         ),
       ],
     );
@@ -310,32 +311,33 @@ void main() {
     expect(find.byKey(const ValueKey('actionCard.a01')), findsNothing);
   });
 
-  testWidgets('Participate Action shows an empty state without joined actions', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      wrapPage(
-        ActionsPage(
-          repository: FakeActionRepository([buildAction(id: 'a01')]),
-          participationStore: InMemoryActionParticipationStore(),
+  testWidgets(
+    'Participate Action shows an empty state without joined actions',
+    (tester) async {
+      await tester.pumpWidget(
+        wrapPage(
+          ActionsPage(
+            repository: FakeActionRepository([buildAction(id: 'a01')]),
+            participationStore: InMemoryActionParticipationStore(),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Aksi yang Diikuti'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Aksi yang Diikuti'));
+      await tester.pumpAndSettle();
 
-    expect(
-      find.text(
-        'Belum ada aksi yang kamu ikuti. Aksi dari tab Agenda akan muncul '
-        'di sini.',
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('Lihat Agenda'), findsOneWidget);
-    expect(find.byKey(const ValueKey('actionCard.a01')), findsNothing);
-  });
+      expect(
+        find.text(
+          'Belum ada aksi yang kamu ikuti. Aksi dari tab Agenda akan muncul '
+          'di sini.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Lihat Agenda'), findsOneWidget);
+      expect(find.byKey(const ValueKey('actionCard.a01')), findsNothing);
+    },
+  );
 
   testWidgets('empty Participate Action links back to the Agenda tab', (
     tester,

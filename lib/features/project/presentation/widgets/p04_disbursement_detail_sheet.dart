@@ -70,7 +70,9 @@ class _DisbursementDetailSheetState extends State<_DisbursementDetailSheet> {
   @override
   void initState() {
     super.initState();
-    _disbursement = widget.repository.getDisbursementById(widget.disbursementId);
+    _disbursement = widget.repository.getDisbursementById(
+      widget.disbursementId,
+    );
   }
 
   @override
@@ -78,13 +80,17 @@ class _DisbursementDetailSheetState extends State<_DisbursementDetailSheet> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.disbursementId != widget.disbursementId ||
         oldWidget.repository != widget.repository) {
-      _disbursement = widget.repository.getDisbursementById(widget.disbursementId);
+      _disbursement = widget.repository.getDisbursementById(
+        widget.disbursementId,
+      );
     }
   }
 
   void _retry() {
     setState(() {
-      _disbursement = widget.repository.getDisbursementById(widget.disbursementId);
+      _disbursement = widget.repository.getDisbursementById(
+        widget.disbursementId,
+      );
     });
   }
 
@@ -261,10 +267,7 @@ class _DisbursementDetailContent extends StatelessWidget {
           children: [
             Text(
               context.tr('p04_disbursement_detail_amount'),
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-              ),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
             const Spacer(),
             Text(

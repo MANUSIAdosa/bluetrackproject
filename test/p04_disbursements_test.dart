@@ -70,11 +70,10 @@ class _TestDisbursementRepository implements DisbursementRepository {
   Future<DisbursementSummary> getDisbursementSummary(String locationId) async {
     await _maybeFail();
     final collected = _collected[locationId] ?? 0;
-    final disbursed =
-        _mockDisbursements()
-            .where((entry) => entry.locationId == locationId)
-            .where((entry) => entry.status == DisbursementStatus.disalurkan)
-            .fold<int>(0, (sum, entry) => sum + entry.amount);
+    final disbursed = _mockDisbursements()
+        .where((entry) => entry.locationId == locationId)
+        .where((entry) => entry.status == DisbursementStatus.disalurkan)
+        .fold<int>(0, (sum, entry) => sum + entry.amount);
     return DisbursementSummary(
       collected: collected,
       disbursed: disbursed,
@@ -152,18 +151,19 @@ void main() {
       expect(find.text('Dana terkumpul'), findsOneWidget);
       expect(find.text('Dana disalurkan'), findsOneWidget);
       expect(find.text('Belum disalurkan'), findsOneWidget);
-      expect(
-        find.text(Formatters.currency(18750000, 'id')),
-        findsWidgets,
-      );
+      expect(find.text(Formatters.currency(18750000, 'id')), findsWidgets);
       expect(find.text(Formatters.currency(10500000, 'id')), findsOneWidget);
       expect(find.text(Formatters.currency(8250000, 'id')), findsOneWidget);
 
       // The pending November entry is newest and therefore listed first.
       expect(
-        tester.getTopLeft(find.byKey(const ValueKey('p04-disbursement-dis003'))).dy,
+        tester
+            .getTopLeft(find.byKey(const ValueKey('p04-disbursement-dis003')))
+            .dy,
         lessThan(
-          tester.getTopLeft(find.byKey(const ValueKey('p04-disbursement-dis001'))).dy,
+          tester
+              .getTopLeft(find.byKey(const ValueKey('p04-disbursement-dis001')))
+              .dy,
         ),
       );
       final scrollable = find
@@ -179,9 +179,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        tester.getTopLeft(find.byKey(const ValueKey('p04-disbursement-dis001'))).dy,
+        tester
+            .getTopLeft(find.byKey(const ValueKey('p04-disbursement-dis001')))
+            .dy,
         lessThan(
-          tester.getTopLeft(find.byKey(const ValueKey('p04-disbursement-dis002'))).dy,
+          tester
+              .getTopLeft(find.byKey(const ValueKey('p04-disbursement-dis002')))
+              .dy,
         ),
       );
       expect(find.text('Menunggu'), findsOneWidget);
@@ -228,10 +232,15 @@ void main() {
       await _pumpLedger(tester, projectId: 'p02');
 
       expect(find.text('Belum ada penyaluran dana.'), findsOneWidget);
-      expect(find.byKey(const ValueKey('p04-disbursement-dis001')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('p04-disbursement-dis001')),
+        findsNothing,
+      );
     });
 
-    testWidgets('shows an error state and retries successfully', (tester) async {
+    testWidgets('shows an error state and retries successfully', (
+      tester,
+    ) async {
       await _pumpLedger(
         tester,
         repository: _TestDisbursementRepository(failures: 2),
@@ -244,7 +253,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Dana terkumpul'), findsOneWidget);
-      expect(find.byKey(const ValueKey('p04-disbursement-dis001')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('p04-disbursement-dis001')),
+        findsOneWidget,
+      );
     });
   });
 }

@@ -10,9 +10,8 @@ void main() {
   group('MockActionRepository detail', () {
     test('returns an action with description, meeting point, equipment and '
         'organizer id', () async {
-      final item = await const MockActionRepository(
-        delay: Duration.zero,
-      ).getActionById('a02');
+      final item = await const MockActionRepository(delay: Duration.zero)
+          .getActionById('a02');
 
       expect(item, isNotNull);
       expect(item!.id, 'a02');
@@ -24,18 +23,15 @@ void main() {
     });
 
     test('returns null for an unknown action', () async {
-      final item = await const MockActionRepository(
-        delay: Duration.zero,
-      ).getActionById('missing');
+      final item = await const MockActionRepository(delay: Duration.zero)
+          .getActionById('missing');
 
       expect(item, isNull);
     });
 
     test('simulates a successful registration', () async {
       await expectLater(
-        const MockActionRepository(
-          delay: Duration.zero,
-        ).registerAction('a01'),
+        const MockActionRepository(delay: Duration.zero).registerAction('a01'),
         completes,
       );
     });
@@ -54,25 +50,28 @@ void main() {
   });
 
   group('ActionItem status', () {
-    test('is open before the start, full at quota, and ended after the end', () {
-      final now = DateTime(2026, 11, 3, 9);
-      final open = buildAction(
-        startsAt: DateTime(2026, 11, 8, 7),
-        endsAt: DateTime(2026, 11, 8, 10),
-      );
-      final full = buildAction(quota: 40, registered: 40);
-      final ended = buildAction(
-        startsAt: DateTime(2026, 11, 1, 7),
-        endsAt: DateTime(2026, 11, 1, 10),
-      );
+    test(
+      'is open before the start, full at quota, and ended after the end',
+      () {
+        final now = DateTime(2026, 11, 3, 9);
+        final open = buildAction(
+          startsAt: DateTime(2026, 11, 8, 7),
+          endsAt: DateTime(2026, 11, 8, 10),
+        );
+        final full = buildAction(quota: 40, registered: 40);
+        final ended = buildAction(
+          startsAt: DateTime(2026, 11, 1, 7),
+          endsAt: DateTime(2026, 11, 1, 10),
+        );
 
-      expect(open.statusAt(now), ActionStatus.open);
-      expect(open.canRegisterAt(now), isTrue);
-      expect(full.statusAt(now), ActionStatus.full);
-      expect(full.canRegisterAt(now), isFalse);
-      expect(ended.statusAt(now), ActionStatus.ended);
-      expect(ended.canRegisterAt(now), isFalse);
-    });
+        expect(open.statusAt(now), ActionStatus.open);
+        expect(open.canRegisterAt(now), isTrue);
+        expect(full.statusAt(now), ActionStatus.full);
+        expect(full.canRegisterAt(now), isFalse);
+        expect(ended.statusAt(now), ActionStatus.ended);
+        expect(ended.canRegisterAt(now), isFalse);
+      },
+    );
 
     test('is ongoing between the start and the end', () {
       final item = buildAction(
@@ -81,10 +80,7 @@ void main() {
       );
 
       expect(item.statusAt(DateTime(2026, 11, 3, 7, 59)), ActionStatus.open);
-      expect(
-        item.statusAt(DateTime(2026, 11, 3, 8)),
-        ActionStatus.ongoing,
-      );
+      expect(item.statusAt(DateTime(2026, 11, 3, 8)), ActionStatus.ongoing);
       expect(
         item.statusAt(DateTime(2026, 11, 3, 11, 59)),
         ActionStatus.ongoing,

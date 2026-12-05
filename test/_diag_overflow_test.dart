@@ -37,8 +37,13 @@ void main() {
     probe('fullLabelText', find.text('Informasi Detail'));
     probe('title', find.byKey(const ValueKey('p01.interests.titleHeader')));
     probe('infoButton', find.byKey(const ValueKey('p01.interests.infoButton')));
-    probe('introText', find.text('Pilih topik lautmu agar proyek terkait '
-        'muncul lebih dulu di Jelajahi. Ubah di Profil.'));
+    probe(
+      'introText',
+      find.text(
+        'Pilih topik lautmu agar proyek terkait '
+        'muncul lebih dulu di Jelajahi. Ubah di Profil.',
+      ),
+    );
     probe('subtitle', find.byKey(const ValueKey('p01.interests.subtitle')));
     probe('startBtn', find.widgetWithText(FilledButton, 'Mulai'));
     // Any long-wrapped text candidates:

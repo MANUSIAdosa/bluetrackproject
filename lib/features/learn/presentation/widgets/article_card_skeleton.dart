@@ -19,10 +19,7 @@ class ArticleCardSkeleton extends StatelessWidget {
       child: const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AspectRatio(
-            aspectRatio: 16 / 9,
-            child: Skeleton(radius: 12),
-          ),
+          AspectRatio(aspectRatio: 16 / 9, child: Skeleton(radius: 12)),
           SizedBox(height: 8),
           Skeleton(width: 220, height: 16),
           SizedBox(height: 8),

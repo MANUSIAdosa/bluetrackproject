@@ -1,24 +1,3 @@
-/// Chart windows offered above the P09 contribution chart.
-enum ImpactRange {
-  sixMonths('6m', 6),
-  oneYear('1y', 12);
-
-  const ImpactRange(this.id, this.months);
-
-  /// Stable id used by [FilterChipRow].
-  final String id;
-
-  /// Number of months this window shows.
-  final int months;
-
-  static ImpactRange? fromId(String id) {
-    for (final range in values) {
-      if (range.id == id) return range;
-    }
-    return null;
-  }
-}
-
 /// One month of the signed-in user's contribution history.
 class ImpactContribution {
   const ImpactContribution({
@@ -85,6 +64,7 @@ class ImpactOverview {
     required this.goal,
     required this.sixMonths,
     required this.twelveMonths,
+    required this.months,
   });
 
   final ImpactSummary summary;
@@ -93,10 +73,11 @@ class ImpactOverview {
   /// Oldest month first; filtered by the repository, never by the widget.
   final List<ImpactContribution> sixMonths;
   final List<ImpactContribution> twelveMonths;
+  final List<ImpactContribution> months;
 
   /// A user with no contributions at all sees the empty state.
   bool get hasContributions => summary.hasContributions;
 
-  List<ImpactContribution> chartFor(ImpactRange range) =>
-      range == ImpactRange.oneYear ? twelveMonths : sixMonths;
+  List<ImpactContribution> chartFor(int count) =>
+      months.length > count ? months.sublist(months.length - count) : months;
 }

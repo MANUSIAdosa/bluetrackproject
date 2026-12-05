@@ -38,10 +38,7 @@ void main() {
     expect(find.text('Perlengkapan'), findsWidgets);
     expect(find.text('Sarung tangan'), findsOneWidget);
     expect(find.text('Kantong sampah'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('action.equipment.list')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const ValueKey('action.equipment.list')), findsOneWidget);
 
     FilledButton next() => tester.widget<FilledButton>(
       find.descendant(
@@ -131,10 +128,7 @@ void main() {
     // The review repeats what has to be brought.
     expect(find.text('Sarung tangan'), findsOneWidget);
     expect(find.text('Kantong sampah'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('action.equipment.list')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const ValueKey('action.equipment.list')), findsOneWidget);
   });
 
   testWidgets('confirming stores the registration and shows the result step', (
@@ -143,12 +137,7 @@ void main() {
     final item = buildAction();
     final repository = FakeActionRepository([item]);
     final store = InMemoryActionParticipationStore();
-    await _pumpWizard(
-      tester,
-      item: item,
-      repository: repository,
-      store: store,
-    );
+    await _pumpWizard(tester, item: item, repository: repository, store: store);
 
     await _advanceToReview(tester);
     await tester.tap(find.byKey(_confirmKey));
@@ -169,12 +158,7 @@ void main() {
     final repository = FakeActionRepository([item])
       ..shouldFailRegistration = true;
     final store = InMemoryActionParticipationStore();
-    await _pumpWizard(
-      tester,
-      item: item,
-      repository: repository,
-      store: store,
-    );
+    await _pumpWizard(tester, item: item, repository: repository, store: store);
 
     await _advanceToReview(tester);
     await tester.tap(find.byKey(_confirmKey));
@@ -182,7 +166,10 @@ void main() {
 
     expect(store.isRegistered('a01'), isFalse);
     expect(find.text('Pendaftaran berhasil'), findsNothing);
-    expect(find.byKey(const ValueKey('action.register.failed')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('action.register.failed')),
+      findsOneWidget,
+    );
     expect(find.text('Pendaftaran gagal'), findsOneWidget);
   });
 
@@ -192,22 +179,21 @@ void main() {
     final item = buildAction(quota: 40, registered: 28);
     final repository = FakeActionRepository([item]);
     final store = InMemoryActionParticipationStore();
-    await _pumpWizard(
-      tester,
-      item: item,
-      repository: repository,
-      store: store,
-    );
+    await _pumpWizard(tester, item: item, repository: repository, store: store);
 
     await _advanceToReview(tester);
 
     // Someone else takes the last seats while the user is in the wizard.
-    repository.items[0] = buildAction(quota: 40, registered: 40);    await tester.tap(find.byKey(_confirmKey));
+    repository.items[0] = buildAction(quota: 40, registered: 40);
+    await tester.tap(find.byKey(_confirmKey));
     await tester.pumpAndSettle();
 
     expect(repository.registerCalls, isEmpty);
     expect(store.isRegistered('a01'), isFalse);
-    expect(find.byKey(const ValueKey('action.register.blocked')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('action.register.blocked')),
+      findsOneWidget,
+    );
     expect(find.text('Kuota sudah penuh'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('action.register.blockedBack')),
@@ -329,7 +315,10 @@ void main() {
 }
 
 /// Walks steps 1 → 2 → 3 of the wizard.
-Future<void> _advanceToReview(WidgetTester tester, {bool stopAtParticipant = false}) async {
+Future<void> _advanceToReview(
+  WidgetTester tester, {
+  bool stopAtParticipant = false,
+}) async {
   final ack = find.byKey(_ackKey);
   await _tryReveal(tester, ack);
   if (ack.evaluate().isNotEmpty) {
@@ -396,9 +385,7 @@ Future<void> _pumpWizard(
       ),
       GoRoute(
         path: Routes.myActions,
-        builder: (context, state) => const Scaffold(
-          body: Text('MY_ACTIONS'),
-        ),
+        builder: (context, state) => const Scaffold(body: Text('MY_ACTIONS')),
       ),
     ],
   );

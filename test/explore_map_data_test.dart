@@ -5,7 +5,11 @@ import 'package:latlong2/latlong.dart';
 void main() {
   test('fromJson reads the user location, the conditions and the areas', () {
     final data = ExploreMapData.fromJson({
-      'userLocation': {'latitude': -6.2, 'longitude': 106.8, 'label': 'Jakarta'},
+      'userLocation': {
+        'latitude': -6.2,
+        'longitude': 106.8,
+        'label': 'Jakarta',
+      },
       'conditions': {'p01': 'kritis', 'p02': 'pemantauan'},
       'conservationAreas': [
         {
@@ -26,10 +30,7 @@ void main() {
     expect(data.conditionOf('p01'), ProjectCondition.kritis);
     expect(data.conditionOf('p02'), ProjectCondition.pemantauan);
     expect(data.conservationAreas, hasLength(1));
-    expect(
-      data.conservationAreas.single.name,
-      'Kawasan Konservasi Raja Ampat',
-    );
+    expect(data.conservationAreas.single.name, 'Kawasan Konservasi Raja Ampat');
     expect(data.conservationAreas.single.points, hasLength(3));
   });
 

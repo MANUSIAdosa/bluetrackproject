@@ -16,7 +16,9 @@ void main() {
   // Fixed clock so activity status and the action hint stay deterministic.
   final now = DateTime(2026, 11, 3, 9);
 
-  testWidgets('shows every action field and the verified badge', (tester) async {
+  testWidgets('shows every action field and the verified badge', (
+    tester,
+  ) async {
     final item = buildAction();
 
     await tester.pumpWidget(
@@ -26,7 +28,10 @@ void main() {
 
     expect(find.text('Bersih Pantai Kuta'), findsOneWidget);
     expect(find.text('Bersih Pantai'), findsOneWidget);
-    expect(find.text(Formatters.shortDate(item.startsAt, 'id')), findsOneWidget);
+    expect(
+      find.text(Formatters.shortDate(item.startsAt, 'id')),
+      findsOneWidget,
+    );
     expect(find.textContaining('07.00'), findsOneWidget);
     expect(find.text('Pantai Kuta, Badung'), findsOneWidget);
     expect(find.text('28 dari 40 · sisa 12'), findsOneWidget);
@@ -53,7 +58,9 @@ void main() {
   testWidgets('shows the full-quota status and label', (tester) async {
     await tester.pumpWidget(
       wrapPage(
-        cardBox(ActionCard(item: buildAction(quota: 20, registered: 20), now: now)),
+        cardBox(
+          ActionCard(item: buildAction(quota: 20, registered: 20), now: now),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -174,7 +181,9 @@ void main() {
       organizerName: 'Yayasan Konservasi Laut Nusantara',
     );
 
-    await tester.pumpWidget(wrapPage(cardBox(ActionCard(item: item, now: now))));
+    await tester.pumpWidget(
+      wrapPage(cardBox(ActionCard(item: item, now: now))),
+    );
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);

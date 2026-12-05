@@ -61,8 +61,7 @@ class ActionMiniMap extends StatelessWidget {
                         children: [
                           if (!offline)
                             TileLayer(
-                              urlTemplate:
-                                  'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                               userAgentPackageName: 'app.bluetrack',
                               tileProvider: tileProvider,
                             ),

@@ -11,9 +11,6 @@ class ReportSubmitPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DetailPlaceholder(
-      titleKey: 'detail.report',
-      pageCode: 'P07',
-    );
+    return DetailPlaceholder(titleKey: 'detail.report', pageCode: 'P07');
   }
 }

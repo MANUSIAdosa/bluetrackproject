@@ -13,8 +13,10 @@ void main() {
     await tester.pumpAndSettle();
 
     final button = tester.widget<FilledButton>(find.byType(FilledButton));
-    expect(button.style?.backgroundColor?.resolve(<WidgetState>{}),
-        AppColors.coral);
+    expect(
+      button.style?.backgroundColor?.resolve(<WidgetState>{}),
+      AppColors.coral,
+    );
   });
 
   testWidgets('the default fill can be overridden per screen', (tester) async {
@@ -32,15 +34,20 @@ void main() {
     await tester.pumpAndSettle();
 
     final button = tester.widget<FilledButton>(find.byType(FilledButton));
-    expect(button.style?.backgroundColor?.resolve(<WidgetState>{}),
-        AppColors.ocean);
+    expect(
+      button.style?.backgroundColor?.resolve(<WidgetState>{}),
+      AppColors.ocean,
+    );
   });
 
-  testWidgets('loading state still shows the spinner and blocks taps',
-      (tester) async {
+  testWidgets('loading state still shows the spinner and blocks taps', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       wrapPage(
-        phoneSized(PrimaryButton(label: 'Lanjut', onPressed: () {}, loading: true)),
+        phoneSized(
+          PrimaryButton(label: 'Lanjut', onPressed: () {}, loading: true),
+        ),
       ),
     );
     await tester.pump();

@@ -23,20 +23,17 @@ final notificationRepositoryProvider = Provider<NotificationRepository>(
 /// alive for the whole session (not autoDispose), so the badge never flickers.
 final notificationListProvider =
     AsyncNotifierProvider<NotificationListController, List<AppNotification>>(
-  NotificationListController.new,
-);
+      NotificationListController.new,
+    );
 
-class NotificationListController
-    extends AsyncNotifier<List<AppNotification>> {
+class NotificationListController extends AsyncNotifier<List<AppNotification>> {
   @override
   Future<List<AppNotification>> build() =>
       ref.watch(notificationRepositoryProvider).getAll();
 
-  NotificationRepository get _repo =>
-      ref.watch(notificationRepositoryProvider);
+  NotificationRepository get _repo => ref.watch(notificationRepositoryProvider);
 
-  Future<void> markAsRead(String id) =>
-      _mutate(() => _repo.markAsRead(id));
+  Future<void> markAsRead(String id) => _mutate(() => _repo.markAsRead(id));
 
   Future<void> markAllAsRead() => _mutate(_repo.markAllAsRead);
 

@@ -446,8 +446,9 @@ class _ReviewCard extends StatelessWidget {
             const SizedBox(height: 8),
             _ExpandableComment(
               reviewId: review.id,
-              text:
-                  lang == 'en' ? review.commentEn ?? review.comment : review.comment,
+              text: lang == 'en'
+                  ? review.commentEn ?? review.comment
+                  : review.comment,
             ),
           ],
         ),

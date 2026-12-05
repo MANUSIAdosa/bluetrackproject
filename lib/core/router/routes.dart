@@ -10,6 +10,7 @@ abstract final class Routes {
   static const auth = '/auth';
   static const explore = '/explore';
   static const impact = '/impact';
+  static const monitoring = '/monitoring';
   static const notifications = '/notifications';
   static const learn = '/learn';
   static const profile = '/profile';
@@ -95,6 +96,7 @@ abstract final class Routes {
     auth,
     explore,
     impact,
+    monitoring,
     notifications,
     learn,
     profile,
