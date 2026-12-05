@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_segmented_button_style.dart';
 import '../../../../shared/widgets/category_icon.dart';
 import '../../../../shared/widgets/notification_bell.dart';
 import '../../../../shared/widgets/skeleton.dart';
@@ -203,86 +204,62 @@ class ExploreViewSwitch extends StatelessWidget {
     // At large text the labels no longer fit a 320dp segment, so the switch
     // collapses to icon-only; the tooltip and semantics keep the full name.
     final scale = MediaQuery.textScalerOf(context).scale(1);
-    final compact = scale > 1.3;
+    final compact = scale >= 1.3;
     final showIcons =
-        !compact && MediaQuery.sizeOf(context).width >= 340 && scale <= 1.0;
-    final labelStyle = Theme.of(context).textTheme.labelLarge
-        ?.copyWith(fontWeight: FontWeight.w700);
+        !compact && MediaQuery.sizeOf(context).width >= 480 && scale <= 1.0;
 
-    Widget label(String text, IconData icon, Key key) => ConstrainedBox(
-      key: key,
-      // A minimum, not a fixed width: normal text can grow without overflowing
-      // the segment, while the 48dp touch target stays guaranteed.
-      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-      child: Center(
-        child: compact
-            ? Semantics(label: text, child: Icon(icon, size: 20))
-            : Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (showIcons) ...[
-                    Icon(icon, size: 20),
-                    const SizedBox(width: 4),
-                  ],
-                  Text(text, maxLines: 1, style: labelStyle),
-                ],
+    ButtonSegment<bool> segment({
+      required bool value,
+      required String text,
+      required IconData icon,
+      required Key key,
+    }) {
+      return ButtonSegment<bool>(
+        value: value,
+        // Material 3 icon + label when there is room; text-only on narrow
+        // phones; icon-only at large text. Labels are never truncated.
+        icon: compact
+            ? Semantics(key: key, label: text, child: Icon(icon, size: 20))
+            : showIcons
+            ? Icon(icon, size: 20)
+            : null,
+        label: compact
+            ? null
+            : ConstrainedBox(
+                key: key,
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 40),
+                child: Center(child: Text(text, maxLines: 1)),
               ),
-      ),
-    );
+        tooltip: text,
+      );
+    }
 
     // Material 3 SegmentedButton: one control, two mutually exclusive views.
-    // The keyed 48dp label boxes keep the stable test hooks and touch targets.
+    // Component defaults provide shape, height, outline, padding and the
+    // selected check icon; only the selected colour is pinned to the app.
     return SegmentedButton<bool>(
       segments: [
-        ButtonSegment<bool>(
+        segment(
           value: false,
-          label: label(
-            context.tr('explore.viewList'),
-            Icons.view_agenda_outlined,
-            const ValueKey('explore.view.list'),
-          ),
-          tooltip: context.tr('explore.viewList'),
+          text: context.tr('explore.viewList'),
+          icon: Icons.view_agenda_outlined,
+          key: const ValueKey('explore.view.list'),
         ),
-        ButtonSegment<bool>(
+        segment(
           value: true,
-          label: label(
-            context.tr('explore.viewMap'),
-            Icons.map_outlined,
-            const ValueKey('explore.view.map'),
-          ),
-          tooltip: context.tr('explore.viewMap'),
+          text: context.tr('explore.viewMap'),
+          icon: Icons.map_outlined,
+          key: const ValueKey('explore.view.map'),
         ),
       ],
       selected: <bool>{mapMode},
       multiSelectionEnabled: false,
-      showSelectedIcon: false,
+      showSelectedIcon: true,
       onSelectionChanged: (values) {
         if (values.isEmpty) return;
         onChanged(values.first);
       },
-      style: ButtonStyle(
-        minimumSize: WidgetStateProperty.all(const Size(64, 48)),
-        shape: WidgetStateProperty.all(const StadiumBorder()),
-        side: WidgetStateProperty.all(
-          BorderSide(color: context.colorScheme.outlineVariant),
-        ),
-        padding: WidgetStateProperty.all(
-          const EdgeInsets.symmetric(horizontal: 8),
-        ),
-        backgroundColor: WidgetStateProperty.resolveWith(
-          // Selection is tonal across the app: the bottom bar, saved chip and
-          // category chips all use the same 12% ocean cue.
-          (states) => states.contains(WidgetState.selected)
-              ? context.colorScheme.primaryContainer
-              : context.colorScheme.surface,
-        ),
-        foregroundColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? context.colorScheme.onPrimaryContainer
-              : context.colorScheme.onSurface,
-        ),
-        textStyle: WidgetStateProperty.all(labelStyle),
-      ),
+      style: buildAppSegmentedButtonStyle(context),
     );
   }
 }
@@ -350,23 +327,21 @@ class _CategoryOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = context.tr('cat.$categoryId');
 
-    // Selection is tonal: 12% ocean with a deep-ocean label and ocean border,
-    // the same cue as the bottom bar and saved chip. The artwork still carries
-    // category identity; no shadow is used anywhere.
+    // Material 3 filter chip: 8dp corners, 32dp container, leading checkmark
+    // when selected. The artwork is the chip's leading identity until the
+    // checkmark takes that slot; selection still uses the app's ocean tonal
+    // fill rather than a category-coloured surface.
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 48),
       child: FilterChip(
         label: Text(
           label,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
+          maxLines: 1,
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
-            height: 1.2,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+            fontWeight: FontWeight.w600,
             color: selected
                 ? context.colorScheme.onPrimaryContainer
-                : context.colorScheme.onSurface,
+                : context.colorScheme.onSurfaceVariant,
           ),
         ),
         // "Semua" is text-only; the category chips keep their artwork.
@@ -375,22 +350,19 @@ class _CategoryOption extends StatelessWidget {
             : ExcludeSemantics(
                 child: CategoryIcon(
                   category: categoryId,
-                  size: 20,
+                  size: 18,
                   color: selected
                       ? context.colorScheme.onPrimaryContainer
                       : null,
                 ),
               ),
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        labelPadding: const EdgeInsets.only(left: 2, right: 4),
         selected: selected,
-        showCheckmark: false,
         onSelected: (_) => onTap(),
-        backgroundColor: context.colorScheme.surface,
         selectedColor: context.colorScheme.primaryContainer,
+        backgroundColor: context.colorScheme.surface,
         side: BorderSide(
           color: selected
-              ? context.colorScheme.primary
+              ? Colors.transparent
               : context.colorScheme.outlineVariant,
         ),
         materialTapTargetSize: MaterialTapTargetSize.padded,
@@ -596,30 +568,22 @@ class _FilterToken extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Material 3 InputChip owns both the activate and delete affordances, so
+    // Material 3 input chip owns both the activate and delete affordances, so
     // no outer InkWell is needed and screen readers get the standard actions.
     return InputChip(
       label: Text(
         label,
         maxLines: 1,
-        overflow: TextOverflow.ellipsis,
         style: Theme.of(context).textTheme.labelLarge?.copyWith(
           fontWeight: FontWeight.w600,
-          color: context.colorScheme.onSurface,
+          color: context.colorScheme.onSurfaceVariant,
         ),
       ),
-      avatar: Icon(
-        icon,
-        size: 20,
-        color: context.colorScheme.onPrimaryContainer,
-      ),
+      avatar: Icon(icon, size: 18, color: context.colorScheme.primary),
       onPressed: onRemove,
       onDeleted: onRemove,
-      deleteIcon: const Icon(Icons.close, size: 20),
-      deleteIconColor: context.colorScheme.onPrimaryContainer,
-      backgroundColor: context.colorScheme.surface,
-      side: BorderSide(color: context.colorScheme.primary),
-      shape: const StadiumBorder(),
+      deleteIcon: const Icon(Icons.close, size: 18),
+      deleteIconColor: context.colorScheme.onSurfaceVariant,
       materialTapTargetSize: MaterialTapTargetSize.padded,
     );
   }
@@ -716,13 +680,12 @@ class _MapCategoryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final all = categoryId == 'semua';
     final label = all
         ? context.tr('p03_category_label')
         : context.tr('cat.$categoryId');
 
-    // Material 3 ActionChip: the chip triggers the picker. The trailing caret
+    // Material 3 action chip: the chip triggers the picker. The trailing caret
     // marks it as a picker rather than a passive label.
     return ActionChip(
       key: const ValueKey('explore.mapCategoryChip'),
@@ -731,27 +694,21 @@ class _MapCategoryChip extends StatelessWidget {
       avatar: all
           ? null
           : ExcludeSemantics(
-              child: CategoryIcon(category: categoryId, size: 20),
+              child: CategoryIcon(category: categoryId, size: 18),
             ),
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(label),
+          Text(label, maxLines: 1),
           Icon(
             Icons.arrow_drop_down,
-            size: 20,
-            color: context.colorScheme.onPrimaryContainer,
+            size: 18,
+            color: context.colorScheme.onSurfaceVariant,
           ),
         ],
       ),
-      labelStyle: theme.textTheme.labelMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-        color: context.colorScheme.onPrimaryContainer,
-      ),
       onPressed: onPressed,
       tooltip: context.tr('p03_category_pick'),
-      backgroundColor: context.colorScheme.surface,
-      side: BorderSide(color: context.colorScheme.outlineVariant),
       materialTapTargetSize: MaterialTapTargetSize.padded,
     );
   }

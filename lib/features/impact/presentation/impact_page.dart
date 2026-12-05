@@ -10,6 +10,7 @@ import '../../../core/router/routes.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../shared/widgets/app_page_bar.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_state.dart';
 import '../../../shared/widgets/filter_chip_row.dart';
@@ -120,7 +121,7 @@ class _ImpactPageState extends State<ImpactPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppPageBar(
         title: Text(context.tr('nav.impact')),
         actions: const [NotificationBell(), SizedBox(width: 8)],
       ),

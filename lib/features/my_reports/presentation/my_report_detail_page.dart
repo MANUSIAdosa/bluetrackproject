@@ -9,6 +9,7 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/app_page_bar.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_state.dart';
 import '../../../shared/widgets/login_prompt_card.dart';
@@ -200,13 +201,11 @@ class _MyReportDetailPageState extends State<MyReportDetailPage> {
 
     return Scaffold(
       backgroundColor: context.colorScheme.surfaceContainerLowest,
-      appBar: AppBar(
+      appBar: AppPageBar(
         title: Text(
           context.tr('p04_detail_title'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.titleLarge
-              ?.copyWith(fontSize: 20, fontWeight: FontWeight.w800),
         ),
       ),
       body: ListenableBuilder(

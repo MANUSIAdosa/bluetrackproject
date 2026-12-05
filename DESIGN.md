@@ -53,6 +53,7 @@ rounded:
   sm: "12px"
   md: "16px"
   pill: "999px"
+  chip: "8px"
   sheet: "24px"
 spacing:
   xs: "4px"
@@ -91,17 +92,19 @@ components:
     padding: "14px 16px"
     height: "52px"
   chip-selected:
-    backgroundColor: "{colors.ocean}"
-    textColor: "{colors.surface}"
+    backgroundColor: "#E1F0F8"
+    textColor: "{colors.ocean-deep}"
     typography: "{typography.label}"
-    rounded: "{rounded.pill}"
-    padding: "8px 14px"
+    rounded: "{rounded.chip}"
+    padding: "8px"
+    height: "32px"
   chip-unselected:
     backgroundColor: "{colors.surface}"
-    textColor: "{colors.ink}"
+    textColor: "{colors.slate}"
     typography: "{typography.label}"
-    rounded: "{rounded.pill}"
-    padding: "8px 14px"
+    rounded: "{rounded.chip}"
+    padding: "8px"
+    height: "32px"
   card:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
@@ -235,14 +238,16 @@ Radii are not decorative variation: 16 means "this is a primary surface", 12 mea
 - **Hover / Focus:** Material ripple and focus overlay; no custom hover color.
 
 ### Chips
-- **Style:** Material 3 `ChoiceChip` / `FilterChip`, white fill, 1px hairline border, 14px 600 label (`labelLarge`).
-- **State:** selected = 12% ocean tonal fill with a deep-ocean label, ocean border and no checkmark; unselected = white with ink label. Category identity comes from the artwork in the chip avatar, never from a coloured fill.
-- **Touch:** padded Material tap target keeps the hit area at 48dp; 8dp gap between chips. No shadow on chips, selected or not.
-- **Active filters:** Material 3 input `Chip` tokens with the standard delete affordance; "clear all" is a `TextButton`.
+- **Style:** Material 3 `ChoiceChip` / `FilterChip` / `ActionChip` / `InputChip`; 32dp container, 8dp corner radius, 14/600 label (`labelLarge`), 18dp leading icon, 8dp padding. No shadow.
+- **State:** selected = `primaryContainer` fill with an `onPrimaryContainer` label, a leading checkmark and no outline; unselected = white with an `outlineVariant` hairline and `onSurfaceVariant` label. Category identity comes from the artwork in the chip avatar until the checkmark takes that slot.
+- **Touch:** padded Material tap target keeps the hit area at 48dp even though the chip is 32dp; 8dp gap between chips.
+- **Active filters:** Material 3 input chips with the standard delete affordance; "clear all" is a `TextButton`.
+- **Not chips:** status and metadata pills (`ActionStatusChip`, `ReportMetadataChip`, verification badges) are badges, not interactive chips; they keep their compact badge treatment.
 
 ### View switch
-- **Style:** a single Material 3 `SegmentedButton` with two mutually exclusive segments (Daftar / Peta), stadium outline, 48dp minimum height and 14/700 labels.
-- **State:** selected = 12% ocean tonal fill with a deep-ocean label; unselected = surface with ink label. Icons appear at 340dp and wider.
+- **Style:** a single Material 3 `SegmentedButton` with two mutually exclusive segments (Daftar / Peta or Daftar / Kalender); default 40dp visual height with a 48dp tap target, stadium shape, outline, 14dp label and a leading checkmark on the selected segment.
+- **State:** selected = `primaryContainer` fill with an `onPrimaryContainer` label and checkmark; unselected = surface with an ink label. Shape, height, padding and outline stay at Material 3 defaults.
+- **Responsive:** icon + label when the row has room; text-only on narrow phones; icon-only at text scale ≥ 1.3 with tooltip and semantics. Labels are never truncated.
 
 ### Filter sheet
 - **Style:** Material 3 bottom sheet with drag handle; one `RadioGroup` per dimension rendered as `RadioListTile` rows with 14px labels.
@@ -263,6 +268,12 @@ Radii are not decorative variation: 16 means "this is a primary surface", 12 mea
 - **Focus:** 2px ocean border; no glow or shadow.
 - **Error:** 1px danger border plus the field's error text; never color alone.
 - **Disabled:** Material default reduced-emphasis treatment; do not invent a new gray.
+
+### Top app bar
+- **Style:** one shared `AppPageBar` (with Explore's custom header matching it): 64dp toolbar, surface fill, hairline bottom border, 20/800 `titleLarge` title, 16dp gutters and 16dp action padding.
+- **Width:** on windows wider than 840dp the leading slot, title, actions and tab bar align to the same centered 840dp content column as Explore. The bar background still spans the window.
+- **Leading:** a 56dp back slot; detail pages keep the standard back affordance and tab pages start the title at the 16dp gutter.
+- **Tabs:** `TabBar` sits inside the 840dp column and drops its own divider so the app bar hairline is the only separator.
 
 ### Navigation
 - **Style:** Material 3 `NavigationBar`, 68dp tall, white surface, four destinations in Release 1.

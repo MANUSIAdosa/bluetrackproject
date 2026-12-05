@@ -8,6 +8,7 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/app_page_bar.dart';
 import '../../../shared/widgets/error_state.dart';
 import '../../../shared/widgets/skeleton.dart';
 import '../data/ocean_facts_repository.dart';
@@ -196,7 +197,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   Widget build(BuildContext context) {
     if (_loadingPreferences || _preferencesError) {
       return Scaffold(
-        appBar: AppBar(
+        appBar: AppPageBar(
           title: Text(context.tr('p01.interests.manage')),
           leading: BackButton(onPressed: _leavePreferences),
         ),
@@ -506,6 +507,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
     const labelStyle = TextStyle(fontSize: 12, fontWeight: FontWeight.w600);
     // Icon (20) + icon-label gap + horizontal button padding (8 + 8).
     const actionChrome = 44.0;
+
     /// Width the title always keeps for itself, whatever the action shows.
     const minTitleWidth = 120.0;
 

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/localization/app_localizations.dart';
 import '../../core/router/routes.dart';
+import '../../shared/widgets/app_page_bar.dart';
 
 /// Shared shell for the non-tab placeholder pages (Periode 2 part 3).
 ///
@@ -41,7 +42,7 @@ class DetailPlaceholder extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppPageBar(
         leading: IconButton(
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           icon: const Icon(Icons.arrow_back),

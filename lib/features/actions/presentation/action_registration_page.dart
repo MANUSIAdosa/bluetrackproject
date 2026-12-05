@@ -6,6 +6,7 @@ import '../../../core/router/routes.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../shared/widgets/app_page_bar.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_state.dart';
 import '../../../shared/widgets/offline_banner.dart';
@@ -78,6 +79,7 @@ class _ActionRegistrationPageState extends State<ActionRegistrationPage> {
   bool _alreadyRegistered = false;
   _BlockReason? _blocked;
   bool _submitFailed = false;
+
   /// Display name from the signed-in session — the same source the My Impact
   /// page greets the user with. Read after the content is on screen so a slow
   /// or unavailable secure-storage channel never blocks the wizard.
@@ -302,7 +304,7 @@ class _ActionRegistrationPageState extends State<ActionRegistrationPage> {
         _handleBack();
       },
       child: Scaffold(
-        appBar: AppBar(
+        appBar: AppPageBar(
           title: Text(context.tr('action.register.title')),
           leading: BackButton(onPressed: _handleBack),
         ),
@@ -342,9 +344,7 @@ class _ActionRegistrationPageState extends State<ActionRegistrationPage> {
     // Registration is not offered for full, running, or finished activities.
     // A block detected at confirm time keeps the user on the review step so the
     // message and the way back stay in context.
-    if (!_alreadyRegistered &&
-        _blocked == null &&
-        !item.canRegisterAt(_now)) {
+    if (!_alreadyRegistered && _blocked == null && !item.canRegisterAt(_now)) {
       return _UnavailableBody(full: item.isFull, onBack: _leave);
     }
 
@@ -396,10 +396,8 @@ class _ActionRegistrationPageState extends State<ActionRegistrationPage> {
         const SizedBox(height: 6),
         Text(
           context.tr('action.register.equipmentIntro'),
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: colors.onSurfaceVariant,
-            height: 1.45,
-          ),
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: colors.onSurfaceVariant, height: 1.45),
         ),
         const SizedBox(height: 12),
         ActionEquipmentList(items: item.equipment),
@@ -432,9 +430,8 @@ class _ActionRegistrationPageState extends State<ActionRegistrationPage> {
             const SizedBox(height: 8),
             Text(
               context.tr('action.register.equipmentRequired'),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: colors.onSurfaceVariant),
             ),
           ],
         ],
@@ -474,10 +471,8 @@ class _ActionRegistrationPageState extends State<ActionRegistrationPage> {
         const SizedBox(height: 10),
         Text(
           context.tr('action.register.participantNote'),
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: colors.onSurfaceVariant,
-            height: 1.4,
-          ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: colors.onSurfaceVariant, height: 1.4),
         ),
       ],
     );
@@ -661,9 +656,8 @@ class _ActivitySummaryCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             item.title,
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 10),
           Wrap(
@@ -682,10 +676,7 @@ class _ActivitySummaryCard extends StatelessWidget {
                     '${Formatters.time(item.startsAt, lang)} – '
                     '${Formatters.time(item.endsAt, lang)}',
               ),
-              _SummaryLine(
-                icon: Icons.place_outlined,
-                text: item.locationName,
-              ),
+              _SummaryLine(icon: Icons.place_outlined, text: item.locationName),
               _SummaryLine(icon: Icons.groups_outlined, text: quota),
             ],
           ),
@@ -884,10 +875,8 @@ class _NoticeCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             body,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: colors.onErrorContainer,
-              height: 1.4,
-            ),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: colors.onErrorContainer, height: 1.4),
           ),
         ],
       ),
@@ -941,10 +930,8 @@ class _SuccessStep extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 context.tr('action.register.successBody'),
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: colors.onPrimaryContainer,
-                  height: 1.45,
-                ),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: colors.onPrimaryContainer, height: 1.45),
               ),
               const SizedBox(height: 12),
               ActionStatusChip(
@@ -957,9 +944,8 @@ class _SuccessStep extends StatelessWidget {
         const SizedBox(height: 16),
         Text(
           item.title,
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 10),
         _SummaryLine(
@@ -1020,9 +1006,8 @@ class _UnavailableBody extends StatelessWidget {
                       ? 'action.register.blockedFullTitle'
                       : 'action.register.blockedClosedTitle',
                 ),
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 6),
               Text(
@@ -1031,10 +1016,8 @@ class _UnavailableBody extends StatelessWidget {
                       ? 'action.register.blockedFullBody'
                       : 'action.register.blockedClosedBody',
                 ),
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                  height: 1.45,
-                ),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: colors.onSurfaceVariant, height: 1.45),
               ),
               const SizedBox(height: 16),
               PrimaryButton(

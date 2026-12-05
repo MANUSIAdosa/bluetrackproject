@@ -7,6 +7,7 @@ import '../../../core/router/routes.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../shared/widgets/app_page_bar.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/login_prompt_card.dart';
 import '../../../shared/widgets/skeleton.dart';
@@ -38,7 +39,7 @@ class NotificationsPage extends ConsumerWidget {
     final unreadCount = ref.watch(unreadCountProvider);
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppPageBar(
         leading: IconButton(
           tooltip: context.tr('common.back'),
           onPressed: () {

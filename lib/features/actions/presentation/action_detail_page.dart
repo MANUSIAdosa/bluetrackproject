@@ -6,6 +6,7 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../shared/widgets/app_page_bar.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_state.dart';
 import '../../../shared/widgets/offline_banner.dart';
@@ -125,7 +126,7 @@ class _ActionDetailPageState extends State<ActionDetailPage> {
   Widget build(BuildContext context) {
     final item = _item;
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppPageBar(
         title: Text(context.tr('detail.action')),
         // The page is normally pushed from the agenda, but it is also a
         // deep-link target. Fall back to the agenda when there is no stack.
@@ -439,10 +440,7 @@ class _ActionDetailContent extends StatelessWidget {
                     Text(
                       item.title,
                       style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            height: 1.2,
-                          ),
+                          ?.copyWith(fontWeight: FontWeight.w800, height: 1.2),
                     ),
                     const SizedBox(height: 10),
                     Wrap(
@@ -474,9 +472,9 @@ class _ActionDetailContent extends StatelessWidget {
                                 style: Theme.of(context).textTheme.titleSmall
                                     ?.copyWith(
                                       fontWeight: FontWeight.w700,
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurfaceVariant,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
                                     ),
                               ),
                             ),
@@ -514,13 +512,10 @@ class _ActionDetailContent extends StatelessWidget {
                       const SizedBox(height: 8),
                       Text(
                         item.description,
-                        style: Theme.of(context).textTheme.bodyMedium
-                            ?.copyWith(
-                              height: 1.55,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                            ),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          height: 1.55,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                     // 6. Map.
@@ -544,8 +539,8 @@ class _ActionDetailContent extends StatelessWidget {
                     const SizedBox(height: 8),
                     _OrganizerCard(
                       item: item,
-                      onTap: item.organizerId == null ||
-                              item.organizerId!.isEmpty
+                      onTap:
+                          item.organizerId == null || item.organizerId!.isEmpty
                           ? null
                           : onOpenOrganizer,
                     ),
@@ -935,26 +930,19 @@ class _ReminderCard extends StatelessWidget {
               children: [
                 Text(
                   context.tr('action.detail.reminder'),
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   context.tr('action.detail.reminderBody'),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                    height: 1.35,
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: colors.onSurfaceVariant, height: 1.35),
                 ),
               ],
             ),
           ),
-          Switch(
-            key: _reminderSwitchKey,
-            value: value,
-            onChanged: onChanged,
-          ),
+          Switch(key: _reminderSwitchKey, value: value, onChanged: onChanged),
         ],
       ),
     );

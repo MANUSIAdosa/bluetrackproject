@@ -310,11 +310,17 @@ void main() {
       );
       await tester.pump();
 
+      // Labels keep a 48dp-wide, 40dp-high Material 3 visual box; the segment
+      // itself carries the 48dp accessibility tap target.
       for (final key in ['explore.view.list', 'explore.view.map']) {
         final size = tester.getSize(find.byKey(ValueKey(key)));
         expect(size.width, greaterThanOrEqualTo(48));
-        expect(size.height, greaterThanOrEqualTo(48));
+        expect(size.height, greaterThanOrEqualTo(40));
       }
+      expect(
+        tester.getSize(find.byType(SegmentedButton<bool>)).height,
+        greaterThanOrEqualTo(48),
+      );
     });
   });
 

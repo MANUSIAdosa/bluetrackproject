@@ -5,6 +5,8 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../shared/widgets/app_page_bar.dart';
+import '../../../shared/widgets/category_icon.dart';
 import '../../../shared/widgets/error_state.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../shared/widgets/progress_bar.dart';
@@ -121,7 +123,7 @@ class _ProjectDetailPageState extends State<ProjectDetailPage>
     }
     if (_error || _project == null) {
       return Scaffold(
-        appBar: AppBar(),
+        appBar: AppPageBar(),
         body: ErrorState(onRetry: _load),
       );
     }
@@ -248,8 +250,11 @@ class _ProjectDetailPageState extends State<ProjectDetailPage>
           Align(
             alignment: Alignment.centerLeft,
             child: Chip(
+              avatar: ExcludeSemantics(
+                child: CategoryIcon(category: project.category, size: 18),
+              ),
               label: Text(context.tr('cat.${project.category}')),
-              visualDensity: VisualDensity.compact,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
           ),
           const SizedBox(height: 8),

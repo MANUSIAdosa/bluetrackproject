@@ -33,6 +33,18 @@ abstract final class Formatters {
     return DateFormat.yMMMMd(locale).format(date);
   }
 
+  /// Month and year heading for the action calendar (e.g. "Desember 2026").
+  static String monthYear(DateTime date, String localeLanguageCode) {
+    _ensureDateSymbols();
+    return DateFormat.yMMMM(_locale(localeLanguageCode)).format(date);
+  }
+
+  /// Short weekday label for calendar headers (e.g. "Sen" / "Mon").
+  static String weekdayShort(DateTime date, String localeLanguageCode) {
+    _ensureDateSymbols();
+    return DateFormat.E(_locale(localeLanguageCode)).format(date);
+  }
+
   /// Short timestamp for one notification row. [now] is passed in so the
   /// grouping is testable; the page passes `DateTime.now()`.
   ///

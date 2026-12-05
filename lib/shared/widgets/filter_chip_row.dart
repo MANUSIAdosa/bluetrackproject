@@ -34,21 +34,26 @@ class FilterChipRow extends StatelessWidget {
         children: [
           for (var index = 0; index < options.length; index++) ...[
             if (index > 0) const SizedBox(width: 8),
-            _option(options[index]),
+            _option(context, options[index]),
           ],
         ],
       ),
     );
   }
 
-  Widget _option(ChipOption option) {
+  Widget _option(BuildContext context, ChipOption option) {
+    final selected = option.id == selectedId;
     return ChoiceChip(
-      label: Text(option.label),
-      selected: option.id == selectedId,
-      showCheckmark: false,
-      // The padded tap target keeps the touch area at 48dp even though the
-      // chip itself is shorter; nothing clips it because the row has no fixed
-      // height.
+      label: Text(option.label, maxLines: 1),
+      selected: selected,
+      // Material 3 selected filter chips carry a leading checkmark and drop
+      // their outline. The padded tap target keeps the 32dp chip inside a
+      // 48dp hit area.
+      side: BorderSide(
+        color: selected
+            ? Colors.transparent
+            : Theme.of(context).colorScheme.outlineVariant,
+      ),
       materialTapTargetSize: MaterialTapTargetSize.padded,
       onSelected: (_) => onSelected(option.id),
     );

@@ -9,6 +9,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/app_page_bar.dart';
 import '../../../shared/widgets/primary_button.dart';
 
 /// Wider side margins than the app's 16dp base: this page has a single narrow
@@ -353,7 +354,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppPageBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: _goBack,
