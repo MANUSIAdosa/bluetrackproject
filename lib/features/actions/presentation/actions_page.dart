@@ -56,6 +56,7 @@ class _ActionsPageState extends State<ActionsPage>
   bool _error = false;
   int _tabIndex = 0;
   bool _calendarMode = false;
+  bool _calendarBuilt = false;
 
   @override
   void initState() {
@@ -180,30 +181,25 @@ class _ActionsPageState extends State<ActionsPage>
         message: context.tr('action.empty'),
       );
     }
-    return Column(
+    return IndexedStack(
+      index: _calendarMode ? 1 : 0,
       children: [
-        _viewToggle(context),
-        Expanded(
-          // IndexedStack keeps the list scroll offset and the calendar's
-          // visible month when the user switches views.
-          child: IndexedStack(
-            index: _calendarMode ? 1 : 0,
-            children: [
-              _list(
-                key: const ValueKey('actions.list'),
-                itemCount: items.length,
-                itemBuilder: (context, index) => _card(items[index]),
-              ),
-              ActionCalendar(
+        _list(
+          key: const ValueKey('actions.list'),
+          itemCount: items.length,
+          itemBuilder: (context, index) => _card(items[index]),
+          header: _viewToggle(context),
+        ),
+        _calendarBuilt
+            ? ActionCalendar(
                 key: const ValueKey('actions.calendarView'),
                 items: items,
                 now: _now,
                 joinedIds: _joinedIds,
+                header: _viewToggle(context),
                 onActionSelected: _openAction,
-              ),
-            ],
-          ),
-        ),
+              )
+            : const SizedBox.shrink(),
       ],
     );
   }
@@ -242,39 +238,34 @@ class _ActionsPageState extends State<ActionsPage>
       );
     }
 
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 720),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: SegmentedButton<bool>(
-              segments: [
-                segment(
-                  value: false,
-                  text: context.tr('action.view.list'),
-                  icon: Icons.view_agenda_outlined,
-                  key: const ValueKey('actions.view.list'),
-                ),
-                segment(
-                  value: true,
-                  text: context.tr('action.view.calendar'),
-                  icon: Icons.calendar_month_outlined,
-                  key: const ValueKey('actions.view.calendar'),
-                ),
-              ],
-              selected: <bool>{_calendarMode},
-              multiSelectionEnabled: false,
-              showSelectedIcon: true,
-              onSelectionChanged: (values) {
-                if (values.isEmpty) return;
-                setState(() => _calendarMode = values.first);
-              },
-              style: buildAppSegmentedButtonStyle(context),
-            ),
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: SegmentedButton<bool>(
+        segments: [
+          segment(
+            value: false,
+            text: context.tr('action.view.list'),
+            icon: Icons.view_agenda_outlined,
+            key: const ValueKey('actions.view.list'),
           ),
-        ),
+          segment(
+            value: true,
+            text: context.tr('action.view.calendar'),
+            icon: Icons.calendar_month_outlined,
+            key: const ValueKey('actions.view.calendar'),
+          ),
+        ],
+        selected: <bool>{_calendarMode},
+        multiSelectionEnabled: false,
+        showSelectedIcon: true,
+        onSelectionChanged: (values) {
+          if (values.isEmpty) return;
+          setState(() {
+            _calendarMode = values.first;
+            if (_calendarMode) _calendarBuilt = true;
+          });
+        },
+        style: buildAppSegmentedButtonStyle(context),
       ),
     );
   }
@@ -325,11 +316,13 @@ class _ActionsPageState extends State<ActionsPage>
     required Key key,
     required int itemCount,
     required Widget Function(BuildContext, int) itemBuilder,
+    Widget? header,
   }) {
     final twoColumns = MediaQuery.sizeOf(context).width >= 600;
     const padding = 12.0;
     const gap = 12.0;
     final rowCount = twoColumns ? (itemCount + 1) ~/ 2 : itemCount;
+    final headerCount = header == null ? 0 : 1;
 
     return Center(
       child: ConstrainedBox(
@@ -337,9 +330,12 @@ class _ActionsPageState extends State<ActionsPage>
         child: ListView.separated(
           key: key,
           padding: const EdgeInsets.all(padding),
-          itemCount: rowCount,
+          itemCount: rowCount + headerCount,
           separatorBuilder: (_, _) => const SizedBox(height: gap),
-          itemBuilder: (context, row) {
+          itemBuilder: (context, index) {
+            if (header != null && index == 0) return header;
+
+            final row = index - headerCount;
             if (!twoColumns) {
               return IntrinsicHeight(child: itemBuilder(context, row));
             }

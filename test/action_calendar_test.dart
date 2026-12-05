@@ -70,6 +70,14 @@ Future<void> _openCalendar(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _tapCalendarArrow(WidgetTester tester, String key) async {
+  final finder = find.byKey(ValueKey(key));
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('list stays the default view and the toggle opens the calendar', (
     tester,
@@ -86,7 +94,7 @@ void main() {
     expect(find.byKey(const ValueKey('actions.calendar')), findsOneWidget);
     expect(find.byType(ActionCard), findsNothing);
     expect(find.text('Desember 2026'), findsOneWidget);
-    expect(find.text('3 aksi'), findsOneWidget);
+    expect(find.text('3 aksi bulan ini'), findsOneWidget);
   });
 
   testWidgets('calendar shows Indonesian weekday order and event dots', (
@@ -96,11 +104,39 @@ void main() {
     await tester.pumpAndSettle();
     await _openCalendar(tester);
 
-    expect(find.text('Sen'), findsOneWidget);
-    expect(find.text('Sel'), findsOneWidget);
     expect(
-      tester.getCenter(find.text('Sen')).dx,
-      lessThan(tester.getCenter(find.text('Sel')).dx),
+      tester
+          .widget<Text>(
+            find.byKey(const ValueKey('actions.calendar.weekday.0')),
+          )
+          .data,
+      'Min',
+    );
+    expect(
+      tester
+          .widget<Text>(
+            find.byKey(const ValueKey('actions.calendar.weekday.1')),
+          )
+          .data,
+      'Sen',
+    );
+    expect(
+      tester
+          .widget<Text>(
+            find.byKey(const ValueKey('actions.calendar.weekday.4')),
+          )
+          .data,
+      'Kam',
+    );
+    expect(
+      tester
+          .getCenter(find.byKey(const ValueKey('actions.calendar.weekday.1')))
+          .dx,
+      lessThan(
+        tester
+            .getCenter(find.byKey(const ValueKey('actions.calendar.weekday.2')))
+            .dx,
+      ),
     );
 
     expect(
@@ -122,18 +158,13 @@ void main() {
     await tester.pumpAndSettle();
     await _openCalendar(tester);
 
-    final today = find.byKey(const ValueKey('actions.calendar.day.2026-12-05'));
+    final today = find.byKey(
+      const ValueKey('actions.calendar.dayCircle.2026-12-05'),
+    );
     expect(today, findsOneWidget);
 
     final decoration =
-        tester
-                .widget<Container>(
-                  find
-                      .descendant(of: today, matching: find.byType(Container))
-                      .first,
-                )
-                .decoration
-            as BoxDecoration;
+        tester.widget<Container>(today).decoration as BoxDecoration;
     expect(decoration.shape, BoxShape.circle);
     expect(decoration.border, isNotNull);
   });
@@ -145,8 +176,7 @@ void main() {
     await tester.pumpAndSettle();
     await _openCalendar(tester);
 
-    await tester.tap(find.byKey(const ValueKey('actions.calendar.next')));
-    await tester.pumpAndSettle();
+    await _tapCalendarArrow(tester, 'actions.calendar.next');
     expect(find.text('Januari 2027'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('actions.calendar.events.2027-01-10')),
@@ -161,10 +191,8 @@ void main() {
       isNull,
     );
 
-    await tester.tap(find.byKey(const ValueKey('actions.calendar.previous')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('actions.calendar.previous')));
-    await tester.pumpAndSettle();
+    await _tapCalendarArrow(tester, 'actions.calendar.previous');
+    await _tapCalendarArrow(tester, 'actions.calendar.previous');
 
     expect(find.text('November 2026'), findsOneWidget);
     expect(
@@ -177,23 +205,121 @@ void main() {
     );
   });
 
+  testWidgets('month picker jumps directly to another month', (tester) async {
+    await tester.pumpWidget(_page());
+    await tester.pumpAndSettle();
+    await _openCalendar(tester);
+
+    await tester.tap(
+      find.byKey(const ValueKey('actions.calendar.monthPicker')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Januari 2027'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Januari 2027'), findsOneWidget);
+  });
+
+  testWidgets('month controls sit directly under the last date row', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_page());
+    await tester.pumpAndSettle();
+    await _openCalendar(tester);
+
+    final lastDay = find.byKey(
+      const ValueKey('actions.calendar.day.2026-12-31'),
+    );
+    final previous = find.byKey(const ValueKey('actions.calendar.previous'));
+    await tester.ensureVisible(previous);
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getRect(previous).top - tester.getRect(lastDay).bottom,
+      lessThan(24),
+    );
+  });
+
+  testWidgets(
+    'month controls keep their position across five- and six-week months',
+    (tester) async {
+      await tester.pumpWidget(_page());
+      await tester.pumpAndSettle();
+      await _openCalendar(tester);
+
+      final card = find.byKey(const ValueKey('actions.calendar.card'));
+      final previous = find.byKey(const ValueKey('actions.calendar.previous'));
+      await tester.ensureVisible(previous);
+      await tester.pumpAndSettle();
+      final decemberHeight = tester.getSize(card).height;
+      final decemberTop =
+          tester.getRect(previous).top - tester.getRect(card).top;
+
+      // November 2026 needs six week rows; December needs five.
+      await _tapCalendarArrow(tester, 'actions.calendar.previous');
+      await tester.ensureVisible(previous);
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getSize(card).height,
+        moreOrLessEquals(decemberHeight, epsilon: 0.5),
+      );
+      expect(
+        tester.getRect(previous).top - tester.getRect(card).top,
+        moreOrLessEquals(decemberTop, epsilon: 0.5),
+      );
+    },
+  );
+
+  testWidgets('day sheet rows keep the same height when one is registered', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_page(joined: {'a01'}));
+    await tester.pumpAndSettle();
+    await _openCalendar(tester);
+
+    await tester.tap(
+      find.byKey(const ValueKey('actions.calendar.day.2026-12-08')),
+    );
+    await tester.pumpAndSettle();
+
+    final registered = find.byKey(
+      const ValueKey('actions.dateSheet.action.a01'),
+    );
+    final unregistered = find.byKey(
+      const ValueKey('actions.dateSheet.action.a02'),
+    );
+    expect(
+      tester.getSize(registered).height,
+      moreOrLessEquals(tester.getSize(unregistered).height, epsilon: 0.5),
+    );
+  });
+
   testWidgets('Hari ini returns to the current month', (tester) async {
     await tester.pumpWidget(_page());
     await tester.pumpAndSettle();
     await _openCalendar(tester);
 
-    await tester.tap(find.byKey(const ValueKey('actions.calendar.next')));
+    await _tapCalendarArrow(tester, 'actions.calendar.next');
+    final today = find.byKey(const ValueKey('actions.calendar.today'));
+    expect(today, findsOneWidget);
+    await tester.ensureVisible(today);
     await tester.pumpAndSettle();
-    expect(
-      find.byKey(const ValueKey('actions.calendar.today')),
-      findsOneWidget,
-    );
-
-    await tester.tap(find.byKey(const ValueKey('actions.calendar.today')));
+    await tester.tap(today);
     await tester.pumpAndSettle();
 
     expect(find.text('Desember 2026'), findsOneWidget);
-    expect(find.byKey(const ValueKey('actions.calendar.today')), findsNothing);
+    expect(tester.widget<IconButton>(today).onPressed, isNotNull);
+    final selectedToday =
+        tester
+                .widget<Container>(
+                  find.byKey(
+                    const ValueKey('actions.calendar.dayCircle.2026-12-05'),
+                  ),
+                )
+                .decoration
+            as BoxDecoration;
+    expect(selectedToday.color, isNotNull);
   });
 
   testWidgets('a day sheet lists that day and an empty day says so', (
@@ -239,6 +365,27 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.byKey(const ValueKey('actions.dateSheet')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('actions.calendar.emptyDayNotice')),
+      findsNothing,
+    );
+    final legend = find.byKey(const ValueKey('actions.calendar.legend'));
+    expect(legend, findsOneWidget);
+    expect(
+      find.descendant(of: legend, matching: find.text('Aksi')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: legend, matching: find.text('Diikuti')),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey('actions.calendar.day.2026-12-05')),
+    );
+    await tester.pumpAndSettle();
+
     expect(
       find.byKey(const ValueKey('actions.dateSheet.empty')),
       findsOneWidget,
@@ -268,8 +415,7 @@ void main() {
     await tester.pumpAndSettle();
     await _openCalendar(tester);
 
-    await tester.tap(find.byKey(const ValueKey('actions.calendar.next')));
-    await tester.pumpAndSettle();
+    await _tapCalendarArrow(tester, 'actions.calendar.next');
 
     expect(find.text('Januari 2027'), findsOneWidget);
     expect(
@@ -277,6 +423,35 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Belum ada aksi pada bulan ini.'), findsOneWidget);
+  });
+
+  testWidgets('view switch scrolls with the content, not pinned above it', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_page());
+    await tester.pumpAndSettle();
+
+    final toggle = find.byKey(const ValueKey('actions.view.list'));
+    expect(
+      find.ancestor(of: toggle, matching: find.byType(ListView)),
+      findsOneWidget,
+    );
+    final listTop = tester.getTopLeft(toggle).dy;
+
+    await _openCalendar(tester);
+
+    final calendarToggle = find.byKey(const ValueKey('actions.view.calendar'));
+    expect(
+      find.ancestor(
+        of: calendarToggle,
+        matching: find.byType(SingleChildScrollView),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester.getTopLeft(calendarToggle).dy,
+      moreOrLessEquals(listTop, epsilon: 0.5),
+    );
   });
 
   testWidgets('type filter narrows the grid and upcoming list', (tester) async {
@@ -287,7 +462,7 @@ void main() {
     final monthCount = find.byKey(
       const ValueKey('actions.calendar.monthCount'),
     );
-    expect(tester.widget<Text>(monthCount).data, '3 aksi');
+    expect(tester.widget<Text>(monthCount).data, '3 aksi bulan ini');
     expect(
       find.byKey(const ValueKey('actions.calendar.events.2026-12-15')),
       findsOneWidget,
@@ -297,10 +472,12 @@ void main() {
       findsOneWidget,
     );
 
+    await tester.ensureVisible(find.text('Bersih Pantai'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Bersih Pantai'));
     await tester.pumpAndSettle();
 
-    expect(tester.widget<Text>(monthCount).data, '1 aksi');
+    expect(tester.widget<Text>(monthCount).data, '1 aksi bulan ini');
     expect(
       find.byKey(const ValueKey('actions.calendar.events.2026-12-15')),
       findsNothing,
@@ -314,13 +491,15 @@ void main() {
       findsOneWidget,
     );
 
+    await tester.ensureVisible(find.text('Semua'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Semua'));
     await tester.pumpAndSettle();
 
-    expect(tester.widget<Text>(monthCount).data, '3 aksi');
+    expect(tester.widget<Text>(monthCount).data, '3 aksi bulan ini');
   });
 
-  testWidgets('joined actions use the secondary dot and sheet label', (
+  testWidgets('joined actions get a check marker and a sheet label', (
     tester,
   ) async {
     await tester.pumpWidget(_page(joined: {'a01'}));
@@ -333,25 +512,14 @@ void main() {
     );
     expect(find.text('Diikuti'), findsOneWidget);
 
-    final joinedDot =
-        tester
-                .widget<Container>(
-                  find.byKey(
-                    const ValueKey('actions.calendar.dot.2026-12-08.0'),
-                  ),
-                )
-                .decoration
-            as BoxDecoration;
-    final otherDot =
-        tester
-                .widget<Container>(
-                  find.byKey(
-                    const ValueKey('actions.calendar.dot.2026-12-08.1'),
-                  ),
-                )
-                .decoration
-            as BoxDecoration;
-    expect(joinedDot.color, isNot(otherDot.color));
+    final marker = tester.widget<Icon>(
+      find.byKey(const ValueKey('actions.calendar.joinedMarker.2026-12-08')),
+    );
+    expect(marker.icon, Icons.check_circle);
+    expect(
+      find.byKey(const ValueKey('actions.calendar.events.2026-12-08')),
+      findsOneWidget,
+    );
 
     await tester.tap(
       find.byKey(const ValueKey('actions.calendar.day.2026-12-08')),
@@ -365,9 +533,22 @@ void main() {
     );
   });
 
-  testWidgets('upcoming section previews the next three actions', (
-    tester,
-  ) async {
+  testWidgets('joined legend stays visible in another month', (tester) async {
+    await tester.pumpWidget(_page(joined: {'a01'}));
+    await tester.pumpAndSettle();
+    await _openCalendar(tester);
+
+    await _tapCalendarArrow(tester, 'actions.calendar.next');
+
+    expect(find.text('Januari 2027'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('actions.calendar.legend')),
+      findsOneWidget,
+    );
+    expect(find.text('Diikuti'), findsOneWidget);
+  });
+
+  testWidgets('upcoming section previews the next actions', (tester) async {
     await tester.pumpWidget(_page());
     await tester.pumpAndSettle();
     await _openCalendar(tester);
@@ -391,6 +572,25 @@ void main() {
     );
     expect(
       find.byKey(const ValueKey('actions.calendar.upcoming.a-jan')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('upcoming cards lead with the date and stay compact', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_page(joined: {'a01'}));
+    await tester.pumpAndSettle();
+    await _openCalendar(tester);
+
+    final card = find.byKey(const ValueKey('actions.calendar.upcoming.a01'));
+    expect(find.descendant(of: card, matching: find.text('8')), findsOneWidget);
+    expect(
+      find.descendant(of: card, matching: find.text('DES')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.text('Terdaftar')),
       findsNothing,
     );
   });
@@ -425,17 +625,37 @@ void main() {
     await tester.pumpAndSettle();
     await _openCalendar(tester);
 
-    await tester.tap(find.byKey(const ValueKey('actions.calendar.next')));
-    await tester.pumpAndSettle();
+    await _tapCalendarArrow(tester, 'actions.calendar.next');
     expect(find.text('Januari 2027'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('actions.view.list')));
+    final listToggle = find.byKey(const ValueKey('actions.view.list'));
+    await tester.ensureVisible(listToggle);
+    await tester.pumpAndSettle();
+    await tester.tap(listToggle);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('actions.list')), findsOneWidget);
     expect(find.text('Januari 2027'), findsNothing);
 
     await _openCalendar(tester);
     expect(find.text('Januari 2027'), findsOneWidget);
+  });
+
+  testWidgets('day cells use the full width at 320dp', (tester) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_page());
+    await tester.pumpAndSettle();
+    await _openCalendar(tester);
+
+    final day = find.byKey(const ValueKey('actions.calendar.day.2026-12-08'));
+    final size = tester.getSize(day);
+    // Seven 48dp columns need 336dp. A 320dp phone cannot provide that
+    // without hiding Saturday, so use the full card width and keep every
+    // weekday visible.
+    expect(size.width, greaterThanOrEqualTo(44));
+    expect(size.height, greaterThanOrEqualTo(48));
   });
 
   testWidgets('calendar survives a 320dp phone at 2x text', (tester) async {
@@ -463,16 +683,20 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(
-      find.byKey(const ValueKey('actions.calendar.day.2026-12-08')),
-    );
+    final day8 = find.byKey(const ValueKey('actions.calendar.day.2026-12-08'));
+    await tester.ensureVisible(day8);
+    await tester.pumpAndSettle();
+    await tester.tap(day8);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('actions.dateSheet')), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.tap(find.byKey(const ValueKey('actions.dateSheet.close')));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('actions.calendar.next')));
+    final next = find.byKey(const ValueKey('actions.calendar.next'));
+    await tester.ensureVisible(next);
+    await tester.pumpAndSettle();
+    await tester.tap(next);
     await tester.pumpAndSettle();
     expect(
       find.byKey(const ValueKey('actions.calendar.today')),
@@ -489,11 +713,23 @@ void main() {
     await _openCalendar(tester);
 
     expect(find.text('December 2026'), findsOneWidget);
-    expect(find.text('3 actions'), findsOneWidget);
-    expect(find.text('Sun'), findsOneWidget);
+    expect(find.text('3 actions this month'), findsOneWidget);
+    expect(find.text('Action agenda'), findsOneWidget);
+    expect(
+      tester
+          .widget<Text>(
+            find.byKey(const ValueKey('actions.calendar.headerDate')),
+          )
+          .data,
+      'Sat, 5 Dec',
+    );
     expect(find.text('All'), findsOneWidget);
     expect(find.text('Upcoming actions'), findsOneWidget);
 
+    await tester.tap(
+      find.byKey(const ValueKey('actions.calendar.day.2026-12-05')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(
       find.byKey(const ValueKey('actions.calendar.day.2026-12-05')),
     );

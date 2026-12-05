@@ -6,10 +6,11 @@ import '../../../../core/utils/formatters.dart';
 import '../../domain/action_item.dart';
 import 'action_status_chip.dart';
 
-/// One action inside a day sheet or the "Aksi terdekat" list.
+/// One action inside the calendar day sheet.
 ///
-/// Kept as one widget so the sheet and the calendar preview cannot drift in
-/// their title, time, status, location or registration treatment.
+/// The day sheet is the detailed surface: it can show the status, registration
+/// state and full metadata without competing with a date. The compact
+/// "Aksi terdekat" preview uses its own date-led card instead.
 class ActionAgendaRow extends StatelessWidget {
   const ActionAgendaRow({
     super.key,
@@ -44,30 +45,23 @@ class ActionAgendaRow extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(
-                    item.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: scheme.onSurface,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                ActionStatusChip(status: item.statusAt(now), compact: true),
-              ],
+            Text(
+              item.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurface,
+              ),
             ),
-            if (registered) ...[
-              const SizedBox(height: 5),
-              Row(
-                children: [
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                ActionStatusChip(status: item.statusAt(now), compact: true),
+                if (registered) ...[
+                  const SizedBox(width: 8),
                   const Icon(
-                    Icons.event_available,
+                    Icons.check_circle,
                     size: 14,
                     color: AppColors.coralDeep,
                   ),
@@ -77,16 +71,16 @@ class ActionAgendaRow extends StatelessWidget {
                       context.tr('action.calendar.registered'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodySmall?.copyWith(
+                      style: textTheme.labelMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                         color: AppColors.coralDeep,
                       ),
                     ),
                   ),
                 ],
-              ),
-            ],
-            const SizedBox(height: 6),
+              ],
+            ),
+            const SizedBox(height: 8),
             Text(
               meta,
               maxLines: 2,

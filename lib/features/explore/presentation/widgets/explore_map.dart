@@ -10,6 +10,7 @@ import '../../data/saved_project_store.dart';
 import '../../domain/explore_map_data.dart';
 import '../../domain/project.dart';
 import 'condition_label.dart';
+import 'explore_header.dart';
 
 /// Map mode of Jelajahi: one marker per (already filtered) project, plus the
 /// conservation-area layer from the mock map data.
@@ -25,6 +26,8 @@ class ExploreMap extends StatefulWidget {
     required this.userLocationLabel,
     this.showConservationLayer = false,
     this.onConservationLayerChanged,
+    this.categoryId,
+    this.onCategoryPressed,
     this.offline = false,
     this.tileProvider,
     this.onOpenProject,
@@ -32,6 +35,11 @@ class ExploreMap extends StatefulWidget {
 
   final List<Project> projects;
   final ExploreMapData mapData;
+
+  /// Current category filter. The picker floats over the map so the results
+  /// line does not have to squeeze two controls into one row.
+  final String? categoryId;
+  final VoidCallback? onCategoryPressed;
 
   /// Names the mock reference location behind the distance filter.
   final String userLocationLabel;
@@ -163,9 +171,22 @@ class _ExploreMapState extends State<ExploreMap> {
         Positioned(
           left: 16,
           top: 16,
-          child: _ConservationLayerCard(
-            enabled: widget.showConservationLayer,
-            onChanged: widget.onConservationLayerChanged,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _ConservationLayerCard(
+                enabled: widget.showConservationLayer,
+                onChanged: widget.onConservationLayerChanged,
+              ),
+              if (widget.categoryId != null &&
+                  widget.onCategoryPressed != null) ...[
+                const SizedBox(height: 8),
+                MapCategoryChip(
+                  categoryId: widget.categoryId!,
+                  onPressed: widget.onCategoryPressed!,
+                ),
+              ],
+            ],
           ),
         ),
         Positioned(
