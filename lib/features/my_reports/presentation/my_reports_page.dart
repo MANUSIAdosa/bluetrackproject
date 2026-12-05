@@ -175,8 +175,10 @@ class _MyReportsPageState extends State<MyReportsPage> {
   }
 
   void _openReport(Report report, {bool proof = false}) {
-    final url = Routes.myReportDetailUrl(report.id);
-    context.push<void>(proof ? '$url?proof=1' : url, extra: report);
+    final url = proof
+        ? Routes.myReportDetailProofUrl(report.id)
+        : Routes.myReportDetailUrl(report.id);
+    context.push<void>(url, extra: report);
   }
 
   List<Report> _visibleReports(List<Report> reports) {

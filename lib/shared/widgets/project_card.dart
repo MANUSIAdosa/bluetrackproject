@@ -255,28 +255,25 @@ class ProjectCard extends StatelessWidget {
             color: context.colorScheme.onSurfaceVariant,
           )
         : text.compactAmount;
+    // Deep ocean keeps 12/700 legible on white; bright ocean is a fill colour
+    // and only reaches 4.10:1 here.
     final percentStyle = text.percent?.copyWith(
-      color: context.colorScheme.primary,
+      color: context.colorScheme.onPrimaryContainer,
     );
     final scale = MediaQuery.textScalerOf(context).scale(1);
-    final titleArea = 2 * 15 * 1.3 * scale;
     final progressArea = 20 * scale;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          height: titleArea,
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: Text(
-              project.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: text.compactTitle,
-            ),
-          ),
+        // One measured line keeps every compact row the same height; long
+        // titles end in an ellipsis instead of making one card taller.
+        Text(
+          project.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: text.compactTitle,
         ),
         const SizedBox(height: _gap4),
         Row(

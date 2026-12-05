@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
-import 'report_photo_image.dart';
+import '../../../../shared/widgets/report_photo_image.dart';
 
 /// Full-screen viewer for the photos picked in step 1.
 ///

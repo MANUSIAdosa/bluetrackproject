@@ -8,7 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../project/domain/report.dart';
 import '../../../project/presentation/p04_report_visuals.dart';
-import 'report_photo_image.dart';
+import '../../../../shared/widgets/report_photo_image.dart';
 import 'report_photo_viewer.dart';
 
 /// Step 4 of "Lapor Temuan": review every choice before sending.
@@ -68,20 +68,6 @@ class ReportReviewStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          context.tr('report_review_title'),
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          context.tr('report_review_subtitle'),
-          style: const TextStyle(
-            fontSize: 14,
-            height: 1.5,
-            color: AppColors.textSecondary,
-          ),
-        ),
-        const SizedBox(height: 16),
         Card(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),

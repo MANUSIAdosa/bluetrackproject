@@ -354,20 +354,6 @@ class _ReportLocationStepState extends State<ReportLocationStep> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              context.tr('report_location_title'),
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              context.tr('report_location_body'),
-              style: const TextStyle(
-                fontSize: 14,
-                height: 1.5,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 20),
             SizedBox(
               key: _mapBoxKey,
               height: MediaQuery.sizeOf(context).height * 0.55,

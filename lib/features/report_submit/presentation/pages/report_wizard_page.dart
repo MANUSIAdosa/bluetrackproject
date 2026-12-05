@@ -15,6 +15,7 @@ import '../../data/report_draft_store.dart';
 import '../../data/geocoding_service.dart';
 import '../../data/report_location_service.dart';
 import '../../data/report_photo_picker.dart';
+import '../../../../core/utils/report_photo_preview_cache.dart';
 import '../../data/report_submission_service.dart';
 import '../../domain/report_draft.dart';
 import '../../domain/report_rules.dart';
@@ -446,6 +447,7 @@ class _ReportWizardPageState extends State<ReportWizardPage>
 
   void _removePhoto(int index) {
     final nextPaths = [..._draft.photoPaths]..removeAt(index);
+    forgetReportPhotoPreview(_draft.photoPaths[index]);
     _update(_draft.copyWith(photoPaths: nextPaths));
   }
 
@@ -510,6 +512,19 @@ class _ReportWizardPageState extends State<ReportWizardPage>
 
   @override
   Widget build(BuildContext context) {
+    final stepTitle = switch (_step) {
+      ReportWizardDraft.firstStep => context.tr('report_photos_title'),
+      ReportWizardDraft.locationStep => context.tr('report_location_title'),
+      ReportWizardDraft.typeStep => context.tr('report_type_title'),
+      _ => context.tr('report_review_title'),
+    };
+    final stepSubtitle = switch (_step) {
+      ReportWizardDraft.firstStep => context.tr('report_photos_body'),
+      ReportWizardDraft.locationStep => context.tr('report_location_body'),
+      ReportWizardDraft.typeStep => context.tr('report_type_body'),
+      _ => context.tr('report_review_subtitle'),
+    };
+
     return PopScope(
       canPop: _step == ReportWizardDraft.firstStep && !_draft.hasContent,
       onPopInvokedWithResult: (didPop, result) {
@@ -532,7 +547,10 @@ class _ReportWizardPageState extends State<ReportWizardPage>
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : ReportStepFrame(
+                      key: ValueKey('report-step-$_step'),
                       step: _step,
+                      title: stepTitle,
+                      subtitle: stepSubtitle,
                       showDraftBanner: _draft.hasContent,
                       child: _step == ReportWizardDraft.firstStep
                           ? _buildPhotoStep(context)
@@ -551,23 +569,12 @@ class _ReportWizardPageState extends State<ReportWizardPage>
   }
 
   Widget _buildPhotoStep(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final scheme = context.colorScheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          context.tr('report_photos_title'),
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          context.tr('report_photos_body'),
-          style: const TextStyle(
-            fontSize: 14,
-            height: 1.5,
-            color: AppColors.textSecondary,
-          ),
-        ),
-        const SizedBox(height: 20),
         ReportPhotoGrid(
           photoPaths: _draft.photoPaths,
           maxPhotos: ReportRules.maxPhotos,
@@ -580,13 +587,20 @@ class _ReportWizardPageState extends State<ReportWizardPage>
             'n': '${_draft.photoCount}',
             'max': '${ReportRules.maxPhotos}',
           }),
-          style: const TextStyle(
-            fontSize: 13,
+          style: textTheme.bodySmall?.copyWith(
             fontWeight: FontWeight.w600,
-            color: AppColors.textSecondary,
+            color: scheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: AppDimens.spacingXL),
+        Text(
+          context.tr('report_detail_section'),
+          style: textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: scheme.onSurface,
+          ),
+        ),
+        const SizedBox(height: AppDimens.spacingMD),
         TextFormField(
           key: const ValueKey('report_title_field'),
           initialValue: _draft.title,
@@ -709,6 +723,7 @@ class _ReportWizardPageState extends State<ReportWizardPage>
   Widget _buildContinueButton(BuildContext context) {
     final button = PrimaryButton(
       label: context.tr('common.continue'),
+      color: AppColors.coralDeep,
       onPressed: _canContinue ? _goNext : null,
     );
 
@@ -746,32 +761,50 @@ class _ReportWizardPageState extends State<ReportWizardPage>
 
     return SafeArea(
       top: false,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            if (!isFirst) ...[
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => unawaited(_handleBack()),
-                  child: Text(context.tr('report_back')),
-                ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: context.colorScheme.surface,
+          border: Border(
+            top: BorderSide(color: context.colorScheme.outlineVariant),
+          ),
+        ),
+        padding: const EdgeInsets.all(AppDimens.padding),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final side = ((constraints.maxWidth - 640) / 2).clamp(
+              0.0,
+              double.infinity,
+            );
+            return Padding(
+              padding: EdgeInsets.symmetric(horizontal: side),
+              child: Row(
+                children: [
+                  if (!isFirst) ...[
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => unawaited(_handleBack()),
+                        child: Text(context.tr('report_back')),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: isLast
+                        ? PrimaryButton(
+                            key: const ValueKey('report_submit_button'),
+                            label: context.tr('report_submit'),
+                            color: AppColors.coralDeep,
+                            loading: _submitting,
+                            onPressed: _submitting
+                                ? null
+                                : () => unawaited(_submit()),
+                          )
+                        : _buildContinueButton(context),
+                  ),
+                ],
               ),
-              const SizedBox(width: 12),
-            ],
-            Expanded(
-              child: isLast
-                  ? PrimaryButton(
-                      key: const ValueKey('report_submit_button'),
-                      label: context.tr('report_submit'),
-                      loading: _submitting,
-                      onPressed: _submitting
-                          ? null
-                          : () => unawaited(_submit()),
-                    )
-                  : _buildContinueButton(context),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );

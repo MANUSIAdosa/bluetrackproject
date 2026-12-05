@@ -36,6 +36,7 @@ class AppLocalizations {
       'common.next': 'Berikutnya',
       'common.cancel': 'Batal',
       'common.close': 'Tutup',
+      'common.back': 'Kembali',
       'common.comingSoon':
           'Halaman ini akan tersedia pada subproyek berikutnya.',
       'common.error': 'Terjadi kesalahan.',
@@ -413,12 +414,24 @@ class AppLocalizations {
       'my_reports.loading': 'Memuat laporan...',
       'my_reports.load_error':
           'Gagal memuat laporan. Periksa koneksi lalu coba lagi.',
+      'my_reports.refresh_failed':
+          'Gagal memperbarui. Data yang tampil mungkin sudah lama.',
       'my_reports.empty_title': 'Belum ada laporan',
       'my_reports.empty':
           'Laporkan temuan di sekitarmu dan bantu menjaga laut tetap lestari.',
       'my_reports.create': 'Buat laporan',
       'my_reports.empty_filter': 'Belum ada laporan dengan status {status}.',
       'my_reports.tracker': 'Progres laporan',
+      'my_reports.verification_response': 'Respons verifikasi',
+      'my_reports.verified_without_note':
+          'Laporan sudah diverifikasi tanpa catatan tambahan.',
+      'my_reports.verified_by': 'Diverifikasi oleh {name}',
+      'my_reports.progress_step': 'Langkah {step} dari {total} · {status}',
+      'my_reports.progress_position': 'Langkah {step} dari {total}',
+      'my_reports.stage_submitted': 'Terkirim',
+      'my_reports.stage_verified': 'Verifikasi',
+      'my_reports.stage_followed_up': 'Tindak lanjut',
+      'my_reports.stage_completed': 'Selesai',
       'my_reports.report_date': 'Tanggal laporan',
       'my_reports.waiting_verification': 'Laporan masih menunggu verifikasi. Catatan verifikator akan muncul di sini.',
       'my_reports.no_verifier_note': 'Verifikator tidak menambahkan catatan.',
@@ -441,12 +454,22 @@ class AppLocalizations {
       'my_reports.completion_proof_available': 'Lihat bukti penyelesaian',
       'my_reports.card_photo_semantics': 'Foto laporan',
       'my_reports.open_detail': 'Buka detail laporan',
+      'my_reports.reference': 'Laporan #{id}',
+      'my_reports.evidence_photo': 'Foto bukti',
+      'my_reports.coordinates': 'Koordinat',
+      'my_reports.photo_provenance': 'Diambil oleh {name}',
+      'my_reports.photo_evidence_semantics':
+          'Foto bukti laporan. Ketuk untuk memperbesar.',
+      'my_reports.photo_proof_semantics':
+          'Foto bukti penyelesaian. Ketuk untuk memperbesar.',
       'my_reports.location_map_semantics': 'Peta lokasi laporan: {place}',
       'my_reports.last_updated': 'Terakhir diperbarui {date}',
       'my_reports.next_step_submitted': 'Menunggu verifikasi organisasi',
       'my_reports.next_step_verified': 'Menunggu tindak lanjut lapangan',
       'my_reports.next_step_followed_up': 'Tindak lanjut sedang berjalan',
       'my_reports.next_step_completed': 'Selesai dengan bukti penyelesaian',
+      'my_reports.next_step_completed_no_proof':
+          'Selesai — bukti penyelesaian belum diunggah',
       'my_reports.expected_window':
           'Pembaruan status akan muncul di halaman ini.',
       'my_reports.open_actions': 'Lihat agenda aksi',
@@ -740,6 +763,10 @@ class AppLocalizations {
 
       // --- Report wizard (Lapor Temuan) ---
       'report_title': 'Lapor Temuan',
+      'report_step_progress': 'Langkah {n} dari 4',
+      'report_type_body':
+          'Pilih jenis dan tingkat keparahan yang paling mendekati.',
+      'report_detail_section': 'Detail temuan',
       'report_step_photos': 'Foto',
       'report_step_location': 'Lokasi',
       'report_step_type': 'Jenis',
@@ -1056,6 +1083,7 @@ class AppLocalizations {
       'common.next': 'Next',
       'common.cancel': 'Cancel',
       'common.close': 'Close',
+      'common.back': 'Back',
       'common.comingSoon':
           'This page will be available in the next subproject.',
       'common.error': 'Something went wrong.',
@@ -1422,12 +1450,24 @@ class AppLocalizations {
       'my_reports.loading': 'Loading reports...',
       'my_reports.load_error':
           'Could not load reports. Check your connection and try again.',
+      'my_reports.refresh_failed':
+          'Could not refresh. The data shown may be out of date.',
       'my_reports.empty_title': 'No reports yet',
       'my_reports.empty':
           'Report what you find around you and help keep the sea healthy.',
       'my_reports.create': 'Create report',
       'my_reports.empty_filter': 'No reports with status {status} yet.',
       'my_reports.tracker': 'Report progress',
+      'my_reports.verification_response': 'Verification response',
+      'my_reports.verified_without_note':
+          'This report was verified without an additional note.',
+      'my_reports.verified_by': 'Verified by {name}',
+      'my_reports.progress_step': 'Step {step} of {total} · {status}',
+      'my_reports.progress_position': 'Step {step} of {total}',
+      'my_reports.stage_submitted': 'Submitted',
+      'my_reports.stage_verified': 'Verification',
+      'my_reports.stage_followed_up': 'Follow-up',
+      'my_reports.stage_completed': 'Completed',
       'my_reports.report_date': 'Report date',
       'my_reports.waiting_verification': "This report is still awaiting verification. The verifier's note will appear here.",
       'my_reports.no_verifier_note': 'The verifier added no note.',
@@ -1451,12 +1491,22 @@ class AppLocalizations {
       'my_reports.completion_proof_available': 'View completion proof',
       'my_reports.card_photo_semantics': 'Report photo',
       'my_reports.open_detail': 'Open report details',
+      'my_reports.reference': 'Report #{id}',
+      'my_reports.evidence_photo': 'Evidence photo',
+      'my_reports.coordinates': 'Coordinates',
+      'my_reports.photo_provenance': 'Taken by {name}',
+      'my_reports.photo_evidence_semantics':
+          'Report evidence photo. Tap to enlarge.',
+      'my_reports.photo_proof_semantics':
+          'Completion evidence photo. Tap to enlarge.',
       'my_reports.location_map_semantics': 'Report location map: {place}',
       'my_reports.last_updated': 'Last updated {date}',
       'my_reports.next_step_submitted': 'Waiting for organization verification',
       'my_reports.next_step_verified': 'Waiting for field follow-up',
       'my_reports.next_step_followed_up': 'Follow-up in progress',
       'my_reports.next_step_completed': 'Completed with resolution proof',
+      'my_reports.next_step_completed_no_proof':
+          'Completed — proof has not been uploaded',
       'my_reports.expected_window': 'Status updates will appear on this page.',
       'my_reports.open_actions': 'View the action agenda',
       'my_reports.open_actions_hint':
@@ -1750,6 +1800,9 @@ class AppLocalizations {
 
       // --- Report wizard (Lapor Temuan) ---
       'report_title': 'Report a Finding',
+      'report_step_progress': 'Step {n} of 4',
+      'report_type_body': 'Choose the closest finding type and severity.',
+      'report_detail_section': 'Finding details',
       'report_step_photos': 'Photo',
       'report_step_location': 'Location',
       'report_step_type': 'Type',

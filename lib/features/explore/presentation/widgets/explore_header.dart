@@ -82,8 +82,9 @@ class ExploreHeader extends StatelessWidget {
                           context.tr('explore.title'),
                           style: Theme.of(context).textTheme.titleLarge
                               ?.copyWith(
+                                fontSize: 20,
                                 color: context.colorScheme.onSurface,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w800,
                               ),
                         ),
                       ),
@@ -692,10 +693,11 @@ class ExploreResultsBar extends StatelessWidget {
                       key: const ValueKey('explore.resultsCount'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
                         fontWeight: FontWeight.w700,
-                        // 14/700 ocean is 4.10:1; the deeper tone carries AA.
-                        color: context.colorScheme.onPrimaryContainer,
+                        // Metadata, not an action: neutral ink keeps the view
+                        // switch and the funding figures as the blue anchors.
+                        color: context.colorScheme.onSurfaceVariant,
                       ),
                     ),
             ExploreViewSwitch(mapMode: mapMode, onChanged: onViewChanged),

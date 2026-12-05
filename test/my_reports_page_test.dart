@@ -7,6 +7,7 @@ import 'package:blue_track/features/my_reports/data/my_reports_store.dart';
 import 'package:blue_track/features/my_reports/presentation/my_report_detail_page.dart';
 import 'package:blue_track/features/my_reports/presentation/my_reports_page.dart';
 import 'package:blue_track/features/project/data/report_repository.dart';
+import 'package:blue_track/features/project/domain/data_failure.dart';
 import 'package:blue_track/features/project/domain/report.dart';
 import 'package:blue_track/features/project/presentation/p04_format.dart';
 import 'package:blue_track/shared/widgets/login_prompt_card.dart';
@@ -142,6 +143,12 @@ class _RevealAfterReturnRepository extends InMemoryReportRepository {
 
 Report _report(String id) =>
     mockReports().firstWhere((report) => report.id == id);
+
+class _MissingReportRepository extends InMemoryReportRepository {
+  @override
+  Future<Report> getReportById(String id) async =>
+      throw ReportNotFoundException(id);
+}
 
 Future<void> _signIn() async {
   FlutterSecureStorage.setMockInitialValues({});
@@ -618,6 +625,73 @@ void main() {
     expect(find.byKey(const ValueKey('my-report-r006')), findsOneWidget);
   });
 
+  testWidgets(
+    'signed-out visitors see the login prompt on a detail deep link',
+    (tester) async {
+      await tester.pumpWidget(
+        wrapPage(
+          MyReportDetailPage(
+            reportId: 'r006',
+            report: _report('r006'),
+            mapTileProvider: _FakeTileProvider(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LoginPromptCard), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('my-report-detail-scroll')),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets('completed without proof does not claim proof exists', (
+    tester,
+  ) async {
+    await _signIn();
+    await tester.pumpWidget(
+      wrapPage(
+        MyReportDetailPage(
+          reportId: 'r023',
+          report: _report('r023'),
+          mapTileProvider: _FakeTileProvider(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Selesai — bukti penyelesaian belum diunggah'),
+      findsOneWidget,
+    );
+    expect(find.text('Selesai dengan bukti penyelesaian'), findsNothing);
+    expect(find.text('Bukti penyelesaian belum diunggah.'), findsOneWidget);
+  });
+
+  testWidgets('a missing report shows not-found instead of a network error', (
+    tester,
+  ) async {
+    await _signIn();
+    await tester.pumpWidget(
+      wrapPage(
+        MyReportDetailPage(
+          reportId: 'missing',
+          repository: _MissingReportRepository(),
+          mapTileProvider: _FakeTileProvider(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Laporan tidak ditemukan.'), findsOneWidget);
+    expect(
+      find.text('Gagal memuat laporan. Periksa koneksi lalu coba lagi.'),
+      findsNothing,
+    );
+  });
+
   testWidgets('opens the detail page with tracker, photo, map and note', (
     tester,
   ) async {
@@ -634,25 +708,21 @@ void main() {
 
     final report = _report('r006');
     final sheet = find.byKey(const ValueKey('my-report-detail-scroll'));
-    final tracker = find.byKey(const ValueKey('my-report-tracker'));
+    final tracker = find.byKey(const ValueKey('my-report-progress'));
 
     expect(find.text('Detail laporan'), findsOneWidget);
     expect(sheet, findsOneWidget);
     expect(tracker, findsOneWidget);
-    for (final label in const [
-      'Terkirim',
-      'Diverifikasi',
-      'Ditindaklanjuti',
-      'Selesai',
-    ]) {
-      expect(
-        find.descendant(of: tracker, matching: find.text(label)),
-        findsOneWidget,
-      );
-    }
+    expect(
+      find.descendant(
+        of: tracker,
+        matching: find.text('Langkah 2 dari 4'),
+      ),
+      findsOneWidget,
+    );
     expect(
       find.descendant(of: tracker, matching: find.byIcon(Icons.check)),
-      findsNWidgets(2),
+      findsNothing,
     );
 
     expect(find.byKey(const ValueKey('my-report-photo')), findsOneWidget);
@@ -711,13 +781,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('my-report-tracker')),
-        matching: find.byIcon(Icons.check),
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Langkah 1 dari 4'), findsOneWidget);
     expect(find.byKey(const ValueKey('my-report-open-actions')), findsNothing);
   });
 

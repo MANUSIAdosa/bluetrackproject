@@ -9,8 +9,13 @@ import '../../domain/project.dart';
 
 /// Section heading used by the Jelajahi list. Horizontal page padding is the
 /// caller's job, so both headings share the inset of the content below them.
-Widget exploreSectionHeader(BuildContext context, String text) =>
-    Text(text, style: Theme.of(context).textTheme.titleSmall);
+Widget exploreSectionHeader(BuildContext context, String text) => Text(
+  text,
+  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+    fontWeight: FontWeight.w700,
+    color: context.colorScheme.onSurface,
+  ),
+);
 
 /// Horizontally snapping recommended projects with a small position indicator.
 class ForYouList extends StatefulWidget {
