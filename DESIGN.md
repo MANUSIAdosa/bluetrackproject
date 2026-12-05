@@ -5,16 +5,19 @@ colors:
   ocean: "#0284C7"
   ocean-deep: "#075985"
   teal: "#14B8A6"
+  teal-deep: "#0F766E"
   coral: "#FF6F61"
+  coral-deep: "#B5423A"
   canvas: "#F6F9FC"
   surface: "#FFFFFF"
   ink: "#0F172A"
   slate: "#64748B"
   hairline: "#E2E8F0"
   success: "#16A34A"
+  success-deep: "#15803D"
   warning: "#F59E0B"
   danger: "#DC2626"
-  inactive: "#94A3B8"
+  inactive: "#64748B"
 typography:
   display:
     fontFamily: "PlusJakartaSans, sans-serif"
@@ -132,6 +135,8 @@ The visual rejection is deliberate: no campaign-poster gradients, no gamified ba
 - Generous 16dp gutters and 48dp touch targets.
 - Indonesian-first copy, calm and factual in both languages.
 
+**Theme scope.** Release 1 ships and tests one light scheme. Dark appearance is a documented release exclusion, not an oversight; if it is added later, it must design surface elevation and contrast explicitly instead of inverting this palette.
+
 ## Colors
 
 A cool, marine palette with one warm accent; saturation is concentrated in small areas, not spread across surfaces.
@@ -141,10 +146,10 @@ A cool, marine palette with one warm accent; saturation is concentrated in small
 - **Deep Ocean** (#075985): reserved for high-emphasis text on light ocean tints and for pressed/deep states; it keeps the brand from becoming neon.
 
 ### Secondary
-- **Verification Teal** (#14B8A6): proof and growth. Verified badges, completed checklist icons, the far end of the funding-progress gradient, and positive confirmation. Teal is never used for a call to action.
+- **Verification Teal** (#14B8A6): proof and growth. Verified badges, completed checklist icons, the far end of the funding-progress gradient, and positive confirmation. Teal is never used for a call to action. Small verified text and icons use **Deep Teal** (#0F766E) so they clear 4.5:1; the bright teal stays for fills and the progress gradient.
 
 ### Tertiary
-- **Coral** (#FF6F61): the action accent. Primary CTA fill (donate, continue, sign in where the action is the point), notification counts, and small moments of human warmth. It is a signal, not a surface.
+- **Coral** (#FF6F61): the action accent. Primary CTA fill (donate, continue, sign in where the action is the point), notification counts, and small moments of human warmth. It is a signal, not a surface. Deep Coral (#B5423A) carries small text and map pins whose white glyph must clear contrast.
 
 ### Neutral
 - **Paper Blue** (#F6F9FC): the app canvas. Every scrollable page sits on it.
@@ -152,13 +157,15 @@ A cool, marine palette with one warm accent; saturation is concentrated in small
 - **Ink** (#0F172A): primary text; also the floating snackbar fill.
 - **Slate** (#64748B): secondary text, metadata, unselected labels.
 - **Hairline** (#E2E8F0): 1px card borders, input borders, dividers, progress track.
-- **Inactive** (#94A3B8): unselected bottom-nav icons and labels.
+- **Inactive Slate** (#64748B): unselected bottom-nav icons and labels (4.76:1, AA). The former #94A3B8 measured 2.56:1 and is retired.
 - **Signal colors:** success #16A34A, warning #F59E0B (offline banner), danger #DC2626 (errors only, never for a failed grant selection).
 
 ### Named Rules
 **The One Coral Rule.** Coral marks the single primary action on a screen. It may fill a button or a small badge; it never becomes a page background, a large card, or decorative chrome. If two coral elements compete, one of them is wrong.
 
-**The Ocean Means Structure Rule.** Ocean blue is the default for navigation, links, selected states, and financial figures. Teal means "verified or progressing"; using teal for a normal button erodes its evidentiary meaning.
+**The Legible Marker Rule.** Map pins keep their category hue but use the deep variant when the fill carries a white category glyph: Penyu uses Deep Teal, Karang uses Deep Coral. Bright category colour stays in chips and pickers where the label names the category.
+
+**The Ocean Means Structure Rule.** Ocean blue is the default for navigation, links, selected states, and financial figures. Small ocean text (labels, percentages, compact amounts) uses Deep Ocean (#075985) so it clears AA; bright ocean stays for large figures, fills, and icons. Teal means "verified or progressing"; using teal for a normal button erodes its evidentiary meaning.
 
 ## Typography
 
@@ -185,18 +192,22 @@ A cool, marine palette with one warm accent; saturation is concentrated in small
 
 Compact Android phone is the design target. Content uses a 16dp horizontal gutter (`AppDimens.padding`) and a vertical rhythm of 4 / 8 / 12 / 16 / 24 / 32dp, with 8 and 12 dominant between related elements. Cards are full-width within the gutter; gallery media is 16:9 and clips to the card's top corners.
 
-Primary screens follow one of two shapes: a scrolling feed of cards (Explore, Impact, Profile) or a single-column task flow with a sticky bottom action (Donation, Report). Bottom actions are 48–52dp tall and sit above the system navigation inset. The app shell reserves 68dp for the Material 3 navigation bar and shows the offline banner above content, never over it.
+Primary screens follow one of two shapes: a scrolling feed of cards (Explore, Impact, Profile) or a single-column task flow with a sticky bottom action (Donation, Report). Bottom actions are 48–52dp tall and sit above the system navigation inset. On compact widths the app shell reserves 68dp for the Material 3 navigation bar; at 600dp and wider a rail replaces it. The offline banner sits above content, never over it.
 
-The layout is intentionally single-column; there is no tablet-specific rail or two-pane layout yet. New work should not stretch the phone layout across a tablet without adding a proper window-size adaptation.
+The layout is single-column on compact widths, with the bottom NavigationBar. At 600dp and wider the shell switches to a NavigationRail with the same four destinations, and Explore's list becomes two columns; content stays capped at 840dp so a tablet is never a stretched phone.
+
+Explore's reading order is count/view switch → category rail → personal deck → list. A label belongs tightly to its content (8dp below a section label, 12dp between list rows); distinct groups get 16–24dp above their heading. Section headings share one role (`titleMedium`, 16/700), including "Untuk minatmu"; the deck's category pills carry the personalisation detail. At 320dp titles in compact rows wrap to two lines and the category rail scrolls horizontally, with "Semua" as a text-only chip.
 
 ## Elevation & Depth
 
 The system is flat. Structure comes from three layers only: the paper-blue canvas, the white surface, and the hairline border. Cards use `elevation: 0`; the app bar is flat at rest and only reaches 0.5 elevation when content scrolls under it. There is no ambient drop shadow on cards, buttons, or the nav bar.
 
-The few shadows that exist are functional, not structural: the category pill and bookmark over a project gallery cast a soft 6dp shadow so white controls remain legible on arbitrary photography. Bottom sheets use Material 3's scrim and a 24dp top radius instead of a shadow.
+The few shadows that exist are functional, not structural: the category pill over a project gallery casts a soft 6dp shadow so its white control remains legible on arbitrary photography, and map pins carry a small soft shadow so they read over any basemap. Bottom sheets use Material 3's scrim and a 24dp top radius instead of a shadow. Map overlays (layer card, count badge, zoom buttons) are flat surfaces with a hairline border, never raised panels.
 
 ### Shadow Vocabulary
-- **Gallery control lift** (`0 2px 6px rgba(0,0,0,0.13)`): only for white pills/icons floating over imagery, to guarantee contrast.
+- **Gallery control lift** (`AppColors.galleryControlShadow`, `0 2px 6px`): only for the white category pill floating over imagery; the deck/full bookmark is a bare white icon on the existing top scrim; compact rows use the same bare white icon with a soft shadow over the thumbnail.
+- **Map pin lift** (`AppColors.mapPinShadow`, `0 2px 4px`): only for circular project/cluster pins.
+- **Gallery top scrim** (`AppColors.galleryTopScrim`): 60% black gradient behind white gallery controls.
 - **Scrolled app bar** (`elevation: 0.5`): a hint that content continues underneath, not a decorative elevation.
 
 ### Named Rules
@@ -214,6 +225,8 @@ Radii are not decorative variation: 16 means "this is a primary surface", 12 mea
 ## Components
 
 ### Buttons
+- **Icon buttons:** one shared language — 48dp target, 20dp Material icon, ocean foreground, surface fill, 16dp radius; the active/selected state uses the same 12% ocean tonal fill. Category artwork (24dp) stays distinct as identity, not as a control style.
+- **Icon scale:** 20dp for header, chip and card controls; 16dp for inline facts; 24dp for bottom navigation; 36dp for map markers. Category artwork is 20dp in chips, 32dp in the picker, and 36dp inside a map pin. Optical size stays constant across surfaces.
 - **Shape:** 16dp radius, 52dp minimum height, full-width by default in task flows.
 - **Primary (coral):** `PrimaryButton` default. One per screen, reserved for the action the screen exists to perform.
 - **Primary (ocean):** the same button with `color: AppColors.ocean`, used when the action belongs to the brand/navigation layer — sign-in, login prompt, donate-from-card.
@@ -222,9 +235,20 @@ Radii are not decorative variation: 16 means "this is a primary surface", 12 mea
 - **Hover / Focus:** Material ripple and focus overlay; no custom hover color.
 
 ### Chips
-- **Style:** `ChoiceChip`, white fill, 1px hairline border, 13px 600 label.
-- **State:** selected = ocean fill, white label, no checkmark; unselected = white with ink label.
-- **Touch:** padded Material tap target keeps the hit area at 48dp even though the chip is shorter; 8dp gap between chips.
+- **Style:** Material 3 `ChoiceChip` / `FilterChip`, white fill, 1px hairline border, 14px 600 label (`labelLarge`).
+- **State:** selected = 12% ocean tonal fill with a deep-ocean label, ocean border and no checkmark; unselected = white with ink label. Category identity comes from the artwork in the chip avatar, never from a coloured fill.
+- **Touch:** padded Material tap target keeps the hit area at 48dp; 8dp gap between chips. No shadow on chips, selected or not.
+- **Active filters:** Material 3 input `Chip` tokens with the standard delete affordance; "clear all" is a `TextButton`.
+
+### View switch
+- **Style:** a single Material 3 `SegmentedButton` with two mutually exclusive segments (Daftar / Peta), stadium outline, 48dp minimum height and 14/700 labels.
+- **State:** selected = 12% ocean tonal fill with a deep-ocean label; unselected = surface with ink label. Icons appear at 340dp and wider.
+
+### Filter sheet
+- **Style:** Material 3 bottom sheet with drag handle; one `RadioGroup` per dimension rendered as `RadioListTile` rows with 14px labels.
+- **Unselected radio:** `AppColors.textSecondary` outline (4.76:1), never the 2.56:1 inactive tab grey.
+- **Footer:** outlined "Atur ulang" and filled "Terapkan" from the shared button theme; the filled button previews the result count.
+- **Simulation disclosure:** one 12px caption in the sheet explains that distances use a sample location; never put "(mock)" inside a factual distance label.
 
 ### Cards / Containers
 - **Corner Style:** 16dp.
@@ -242,21 +266,24 @@ Radii are not decorative variation: 16 means "this is a primary surface", 12 mea
 
 ### Navigation
 - **Style:** Material 3 `NavigationBar`, 68dp tall, white surface, four destinations in Release 1.
-- **Selected:** ocean icon and 700 label on a 12%-ocean indicator pill.
-- **Unselected:** #94A3B8 icon and 500 label.
-- **Behavior:** each tab preserves its own scroll position and history; the bar is never hidden on scroll.
+- **Selected:** deep-ocean icon and 700 label on a 12%-ocean indicator pill (12/700 ocean measured 4.10:1 and is retired for selected labels).
+- **Unselected:** #64748B icon and 500 label (4.76:1, AA).
+- **Behavior:** each tab preserves its own scroll position and history; the bar is never hidden on scroll. At 600dp and wider the same destinations render as a `NavigationRail` with all labels and the bottom bar is removed; in landscape this is the navigation, so content is never letterboxed.
 
 ### Signature: Project Card
-The recurring unit of Explore and the organization profile. A 16:9 generated wave gallery carries a category pill (top-left) and a 48dp frosted bookmark (top-right). The body reads top-to-bottom as a ledger: title (18/700), organization (14) with a compact teal verified icon, location (12), funding percentage (12/700 ocean), an 8dp ocean→teal progress bar, raised amount (20/800 ocean), target (12 slate), and a 48dp ocean donate button. The card is the product's thesis in miniature: claim, proof, amount, action.
+The recurring unit of Explore and the organization profile. A 16:9 cover (report photo when the project has evidence, wave artwork otherwise) carries a category pill (top-left) and a 48dp bare bookmark (top-right, white over the top scrim); compact rows carry the same bare white bookmark with a soft shadow on the 96dp thumbnail. The body reads top-to-bottom as a ledger: title (16/700), organization (14) with a compact teal verified icon, location (12), funding percentage (12/700 deep ocean), an 8dp ocean→teal progress bar, raised amount (22/800 ocean; compact rows use a 96dp cover with a bare white bookmark (20dp icon, soft shadow), a 15/600 title, a 12 org with a 14 verified icon, a 15/700 deep-ocean price, and a 6dp progress bar with a 12/700 percent at its right; zero funding reads "Belum ada donasi", full funding shows a green "Tercapai" chip), target (12 slate), and a 48dp deep-ocean donate button whose 16/700 white label clears AA. The card is the product's thesis in miniature: claim, proof, amount, action.
+
+### Signature: Interest Deck
+Explore opens with the donor's interests, not a general feed. A flat app bar (title, saved-scope toggle, bell, search, filter) sits above the results line and the category rail. Directly under the Daftar/Peta switch, the category rail is one horizontally scrollable row of every FilterChip; "Semua" is text-only and the other categories keep their artwork, so nothing hides behind a More entry. Beneath the rail, a single 16/700 "For you" heading introduces the personal deck; the cards' category pills carry the categories, so the heading never over-promises. The search field and filter use a tonal paper-blue surface with no rest border; the focus ring is the only hairline. When no project matches a selected interest, say so inline instead of showing a deck sorted by a different interest. One dominant swipeable card shows a wide cover, two-line title, organization, progress caption, 8dp ocean→teal bar, the raised amount as the largest figure, and the target as a compact caption. Only a narrow strip of the next card peeks in; dots below show position. Then "More projects" and compact rows whose titles may wrap to two lines at 320dp. The saved toggle is an icon-only 48dp bookmark with a count badge; it fills and takes the primary container while active, so the header carries no text label. Map mode keeps the same controls and skips the deck when there is nothing personal to show.
 
 ### Signature: Verified Badge
-A teal 10%-opacity pill with a 14dp verified icon and an 11/700 teal label; compact mode is the 16dp icon alone. Tapping opens a bottom sheet that explains what verification means and lists the four checks. The badge is never decorative: it always has an explanation one tap away.
+A teal 10%-opacity pill with a 14dp verified icon and a deep-teal 11/700 label; compact mode is the 16dp icon alone, but its invisible hit area is 48dp so it wins over the parent card's tap without changing row height. Tapping opens a bottom sheet that explains what verification means and lists the four checks. The badge is never decorative: it always has an explanation one tap away.
 
 ### Signature: Progress Bar
 An 8dp fully rounded track in hairline, filled by a horizontal ocean→teal gradient. The gradient is the only place the two brand colors blend; it reads as "money turning into verified progress".
 
 ### Offline Banner
-Full-width warning #F59E0B strip above shell content, with a 16dp cloud-off icon and 12/600 white text. It is informational, not blocking; saved projects and reports remain usable underneath.
+Full-width warning #F59E0B strip above shell content, with a 16dp cloud-off icon and 12/600 ink text (8.3:1; white measured 2.15:1). It is informational, not blocking; saved projects and reports remain usable underneath.
 
 ## Do's and Don'ts
 
@@ -265,6 +292,7 @@ Full-width warning #F59E0B strip above shell content, with a 16dp cloud-off icon
 - **Do** keep 16dp page gutters and 8/12dp gaps between related elements.
 - **Do** use 16dp for primary surfaces, 12dp for nested surfaces, 999dp for pills.
 - **Do** let the financial figure or the evidence be the largest, loudest element on the screen.
+- **Do** use deep ocean and deep teal for small text and badges; bright ocean and teal are for large figures, fills, and progress.
 - **Do** keep one coral primary action per screen and use ocean for structural actions.
 - **Do** give every verification badge, progress figure, and impact number a visible explanation or source.
 - **Do** keep every touch target at least 48dp and test at large system font sizes.

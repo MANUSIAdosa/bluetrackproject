@@ -6,10 +6,7 @@ import '../../core/theme/app_colors.dart';
 
 /// Offline banner rendered above shell content (P00).
 ///
-/// [detail] is optional extra copy for pages that can name what is stale — the
-/// P01 monitoring page passes its last dataset refresh time here. The banner
-/// keeps its colour and icon; only the secondary line is added, so callers that
-/// do not pass [detail] look exactly as before.
+/// [detail] is optional extra copy for pages that can name what is stale.
 class OfflineBanner extends StatelessWidget {
   const OfflineBanner({super.key, this.detail});
 
@@ -31,10 +28,10 @@ class OfflineBanner extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.cloud_off,
                     size: 16,
-                    color: AppColors.textPrimary,
+                    color: context.colorScheme.onSurface,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -43,22 +40,19 @@ class OfflineBanner extends StatelessWidget {
                       children: [
                         Text(
                           context.tr('shell.offline'),
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(color: context.colorScheme.onSurface),
                         ),
                         if (detail != null) ...[
                           const SizedBox(height: 2),
                           Text(
                             detail!,
                             key: const ValueKey('offline.detail'),
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: Theme.of(context).textTheme.labelMedium
+                                ?.copyWith(
+                                  color: context.colorScheme.onSurface,
+                                  fontWeight: FontWeight.w600,
+                                ),
                           ),
                         ],
                       ],

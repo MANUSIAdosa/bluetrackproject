@@ -9,7 +9,6 @@ import '../../../../shared/widgets/notification_bell.dart';
 import '../../../../shared/widgets/skeleton.dart';
 import '../../domain/explore_map_data.dart';
 import 'condition_label.dart';
-import 'explore_list_widgets.dart';
 import 'filter_sheet.dart';
 
 /// Compact gradient header of Jelajahi: identity, saved scope, search and
@@ -44,103 +43,138 @@ class ExploreHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The full hint ellipsizes on narrow windows and at large text; the short
+    // one still names the search scope.
+    final compactHint =
+        MediaQuery.sizeOf(context).width < 380 ||
+        MediaQuery.textScalerOf(context).scale(1) > 1.3;
+
+    // Flat Material 3 top app bar: the interest deck below owns the colour.
     return Container(
       key: const ValueKey('explore.header'),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.oceanDeep, AppColors.ocean, AppColors.teal],
+      decoration: BoxDecoration(
+        color: context.colorScheme.surface,
+        border: Border(
+          bottom: BorderSide(color: context.colorScheme.outlineVariant),
         ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
       ),
       child: SafeArea(
         bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            ExploreSpacing.x16,
-            ExploreSpacing.x8,
-            ExploreSpacing.x16,
-            ExploreSpacing.x12,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      context.tr('explore.title'),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        height: 1.1,
-                      ),
-                    ),
-                  ),
-                  SavedScopeButton(
-                    saved: saved,
-                    savedCount: savedCount,
-                    onChanged: onSavedChanged,
-                  ),
-                  const SizedBox(width: 8),
-                  const NotificationBell(color: Colors.white),
-                ],
+        child: Center(
+          // Keep the app bar content on the same 840dp column as the list so
+          // a wide window never shows a full-width title beside inset content.
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 840),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppDimens.spacingLG,
+                AppDimens.spacingSM,
+                AppDimens.spacingLG,
+                AppDimens.spacingSM,
               ),
-              const SizedBox(height: ExploreSpacing.x8),
-              Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: TextField(
-                      controller: searchController,
-                      onChanged: onQueryChanged,
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration(
-                        hintText: context.tr('p03_search_hint'),
-                        prefixIcon: const Icon(
-                          Icons.search,
-                          color: AppColors.textSecondary,
-                        ),
-                        suffixIcon: query.isEmpty
-                            ? null
-                            : IconButton(
-                                icon: const Icon(Icons.clear),
-                                onPressed: onClearQuery,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          context.tr('explore.title'),
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(
+                                fontSize: 20,
+                                color: context.colorScheme.onSurface,
+                                fontWeight: FontWeight.w800,
                               ),
-                        filled: true,
-                        fillColor: AppColors.surface,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          vertical: 12,
                         ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide.none,
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide.none,
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(
-                            color: AppColors.ocean,
-                            width: 2,
+                      ),
+                      SavedScopeButton(
+                        saved: saved,
+                        savedCount: savedCount,
+                        onChanged: onSavedChanged,
+                      ),
+                      const SizedBox(width: 8),
+                      const NotificationBell(),
+                    ],
+                  ),
+                  const SizedBox(height: AppDimens.spacingSM),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: searchController,
+                          onChanged: onQueryChanged,
+                          textInputAction: TextInputAction.search,
+                          decoration: InputDecoration(
+                            hintText: context.tr(
+                              compactHint
+                                  ? 'p03_search_hint_short'
+                                  : 'p03_search_hint',
+                            ),
+                            hintStyle: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: context.colorScheme.onSurfaceVariant,
+                                ),
+                            prefixIcon: Icon(
+                              Icons.search,
+                              size: 20,
+                              color: context.colorScheme.onSurfaceVariant,
+                            ),
+                            suffixIcon: query.isEmpty
+                                ? null
+                                : IconButton(
+                                    icon: const Icon(Icons.clear, size: 20),
+                                    style: IconButton.styleFrom(
+                                      backgroundColor: Colors.transparent,
+                                      side: BorderSide.none,
+                                      foregroundColor:
+                                          context.colorScheme.onSurfaceVariant,
+                                    ),
+                                    onPressed: onClearQuery,
+                                  ),
+                            filled: true,
+                            // Tonal field instead of another hairline box.
+                            fillColor:
+                                context.colorScheme.surfaceContainerHighest,
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                              vertical: 12,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppDimens.cardRadius,
+                              ),
+                              borderSide: BorderSide.none,
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppDimens.cardRadius,
+                              ),
+                              borderSide: BorderSide.none,
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppDimens.cardRadius,
+                              ),
+                              borderSide: BorderSide(
+                                color: context.colorScheme.primary,
+                                width: 2,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  FilterButton(
-                    key: const ValueKey('explore.filterButton'),
-                    activeCount: filterActiveCount,
-                    onPressed: onFilterPressed,
+                      const SizedBox(width: 8),
+                      FilterButton(
+                        key: const ValueKey('explore.filterButton'),
+                        activeCount: filterActiveCount,
+                        onPressed: onFilterPressed,
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -166,107 +200,95 @@ class ExploreViewSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final showIcons = MediaQuery.sizeOf(context).width >= 340;
-    return Container(
-      height: 54,
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _ViewSegment(
-            key: const ValueKey('explore.view.list'),
-            icon: showIcons ? Icons.view_agenda_outlined : null,
-            label: context.tr('explore.viewList'),
-            selected: !mapMode,
-            onTap: () => onChanged(false),
-          ),
-          _ViewSegment(
-            key: const ValueKey('explore.view.map'),
-            icon: showIcons ? Icons.map_outlined : null,
-            label: context.tr('explore.viewMap'),
-            selected: mapMode,
-            onTap: () => onChanged(true),
-          ),
-        ],
-      ),
-    );
-  }
-}
+    // At large text the labels no longer fit a 320dp segment, so the switch
+    // collapses to icon-only; the tooltip and semantics keep the full name.
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final compact = scale > 1.3;
+    final showIcons =
+        !compact && MediaQuery.sizeOf(context).width >= 340 && scale <= 1.0;
+    final labelStyle = Theme.of(context).textTheme.labelLarge
+        ?.copyWith(fontWeight: FontWeight.w700);
 
-class _ViewSegment extends StatelessWidget {
-  const _ViewSegment({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  /// Null on narrow screens, where the label alone identifies the view.
-  final IconData? icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final foreground = selected ? Colors.white : AppColors.textSecondary;
-    final icon = this.icon;
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      child: Tooltip(
-        message: label,
-        child: Material(
-          color: selected ? AppColors.ocean : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minWidth: 48,
-                minHeight: 48,
-                maxHeight: 48,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (icon != null) ...[
-                      Icon(icon, size: 20, color: foreground),
-                      const SizedBox(width: 4),
-                    ],
-                    Text(
-                      label,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: foreground,
-                      ),
-                    ),
+    Widget label(String text, IconData icon, Key key) => ConstrainedBox(
+      key: key,
+      // A minimum, not a fixed width: normal text can grow without overflowing
+      // the segment, while the 48dp touch target stays guaranteed.
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      child: Center(
+        child: compact
+            ? Semantics(label: text, child: Icon(icon, size: 20))
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (showIcons) ...[
+                    Icon(icon, size: 20),
+                    const SizedBox(width: 4),
                   ],
-                ),
+                  Text(text, maxLines: 1, style: labelStyle),
+                ],
               ),
-            ),
+      ),
+    );
+
+    // Material 3 SegmentedButton: one control, two mutually exclusive views.
+    // The keyed 48dp label boxes keep the stable test hooks and touch targets.
+    return SegmentedButton<bool>(
+      segments: [
+        ButtonSegment<bool>(
+          value: false,
+          label: label(
+            context.tr('explore.viewList'),
+            Icons.view_agenda_outlined,
+            const ValueKey('explore.view.list'),
           ),
+          tooltip: context.tr('explore.viewList'),
         ),
+        ButtonSegment<bool>(
+          value: true,
+          label: label(
+            context.tr('explore.viewMap'),
+            Icons.map_outlined,
+            const ValueKey('explore.view.map'),
+          ),
+          tooltip: context.tr('explore.viewMap'),
+        ),
+      ],
+      selected: <bool>{mapMode},
+      multiSelectionEnabled: false,
+      showSelectedIcon: false,
+      onSelectionChanged: (values) {
+        if (values.isEmpty) return;
+        onChanged(values.first);
+      },
+      style: ButtonStyle(
+        minimumSize: WidgetStateProperty.all(const Size(64, 48)),
+        shape: WidgetStateProperty.all(const StadiumBorder()),
+        side: WidgetStateProperty.all(
+          BorderSide(color: context.colorScheme.outlineVariant),
+        ),
+        padding: WidgetStateProperty.all(
+          const EdgeInsets.symmetric(horizontal: 8),
+        ),
+        backgroundColor: WidgetStateProperty.resolveWith(
+          // Selection is tonal across the app: the bottom bar, saved chip and
+          // category chips all use the same 12% ocean cue.
+          (states) => states.contains(WidgetState.selected)
+              ? context.colorScheme.primaryContainer
+              : context.colorScheme.surface,
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? context.colorScheme.onPrimaryContainer
+              : context.colorScheme.onSurface,
+        ),
+        textStyle: WidgetStateProperty.all(labelStyle),
       ),
     );
   }
 }
 
-/// Single-select category rail. Icons instead of chips: category is the only
-/// dimension here, and the coloured glyph makes the five categories scannable.
+/// Single-select category rail. Every category lives on one horizontally
+/// scrollable FilterChip rail; "Semua" is text-only, the others carry artwork.
 class CategorySelector extends StatelessWidget {
   const CategorySelector({
     super.key,
@@ -285,74 +307,30 @@ class CategorySelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Labels wrap to two lines ("Marine mammals" in English), so reserve two
-    // label lines. The rail keeps its 80dp design height at normal sizes and
-    // grows with the accessibility text scale instead of clipping.
-    final labelLine = MediaQuery.textScalerOf(context).scale(11 * 1.2) * 2;
-    final railHeight = math.max(80.0, 48 + 5 + labelLine + 2);
-    // The slot must fit the longest single word, otherwise a two-line label
-    // like "Marine mammals" still ellipsizes. Measure with the bold weight,
-    // which is the widest state, at the current text scale.
-    var itemWidth = 72.0;
-    for (final id in categoryIds) {
-      for (final word in context.tr('cat.$id').split(' ')) {
-        final painter = TextPainter(
-          text: TextSpan(
-            text: word,
-            style: const TextStyle(
-              fontSize: 11,
-              height: 1.2,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          textDirection: Directionality.of(context),
-          textScaler: MediaQuery.textScalerOf(context),
-        )..layout();
-        itemWidth = math.max(itemWidth, painter.width + 4);
-        painter.dispose();
-      }
-    }
+    final labelLine = MediaQuery.textScalerOf(context).scale(14 * 1.2) * 2;
+    final railHeight = math.max(56.0, 24 + labelLine);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            horizontalPadding,
-            10,
-            horizontalPadding,
-            6,
-          ),
-          child: Text(
-            context.tr('p03_category_label'),
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
-            ),
-          ),
-        ),
-        SizedBox(
-          height: railHeight,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-            itemCount: categoryIds.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 14),
-            itemBuilder: (context, index) {
-              final id = categoryIds[index];
-              return _CategoryOption(
-                key: ValueKey('explore.category.$id'),
-                categoryId: id,
-                width: itemWidth,
-                selected: id == selectedId,
-                onTap: () => onSelected(id),
-              );
-            },
-          ),
-        ),
-      ],
+    // Every category lives on one horizontally scrollable rail. Chips size to
+    // their own label, so "Semua" stays text-only and the artwork categories
+    // keep their own width; the rail scrolls instead of hiding categories
+    // behind a More entry.
+    final rail = ListView.separated(
+      scrollDirection: Axis.horizontal,
+      padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+      itemCount: categoryIds.length,
+      separatorBuilder: (_, _) => const SizedBox(width: AppDimens.spacingSM),
+      itemBuilder: (context, index) {
+        final id = categoryIds[index];
+        return _CategoryOption(
+          key: ValueKey('explore.category.$id'),
+          categoryId: id,
+          selected: id == selectedId,
+          onTap: () => onSelected(id),
+        );
+      },
     );
+
+    return SizedBox(height: railHeight, child: rail);
   }
 }
 
@@ -360,81 +338,62 @@ class _CategoryOption extends StatelessWidget {
   const _CategoryOption({
     super.key,
     required this.categoryId,
-    required this.width,
     required this.selected,
     required this.onTap,
   });
 
   final String categoryId;
-  final double width;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final color = CategoryIcons.colorFor(categoryId);
     final label = context.tr('cat.$categoryId');
 
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: SizedBox(
-          width: width,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                curve: Curves.easeOut,
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: selected ? color : color.withValues(alpha: 0.10),
-                  border: Border.all(
-                    color: selected ? color : color.withValues(alpha: 0.20),
-                    width: selected ? 2 : 1,
-                  ),
-                  boxShadow: selected
-                      ? [
-                          BoxShadow(
-                            color: color.withValues(alpha: 0.30),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: ExcludeSemantics(
-                  child: CategoryIcon(
-                    category: categoryId,
-                    // Artwork fills the 48dp ring; "Semua" keeps the smaller
-                    // glyph it had before there was any artwork.
-                    size: categoryId == 'semua' ? 22 : 42,
-                    color: selected ? Colors.white : color,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 5),
-              Text(
-                label,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 11,
-                  height: 1.2,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                  color: selected ? color : AppColors.textSecondary,
-                ),
-              ),
-            ],
+    // Selection is tonal: 12% ocean with a deep-ocean label and ocean border,
+    // the same cue as the bottom bar and saved chip. The artwork still carries
+    // category identity; no shadow is used anywhere.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: FilterChip(
+        label: Text(
+          label,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            height: 1.2,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+            color: selected
+                ? context.colorScheme.onPrimaryContainer
+                : context.colorScheme.onSurface,
           ),
         ),
+        // "Semua" is text-only; the category chips keep their artwork.
+        avatar: categoryId == 'semua'
+            ? null
+            : ExcludeSemantics(
+                child: CategoryIcon(
+                  category: categoryId,
+                  size: 20,
+                  color: selected
+                      ? context.colorScheme.onPrimaryContainer
+                      : null,
+                ),
+              ),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        labelPadding: const EdgeInsets.only(left: 2, right: 4),
+        selected: selected,
+        showCheckmark: false,
+        onSelected: (_) => onTap(),
+        backgroundColor: context.colorScheme.surface,
+        selectedColor: context.colorScheme.primaryContainer,
+        side: BorderSide(
+          color: selected
+              ? context.colorScheme.primary
+              : context.colorScheme.outlineVariant,
+        ),
+        materialTapTargetSize: MaterialTapTargetSize.padded,
       ),
     );
   }
@@ -461,13 +420,13 @@ class FilterButton extends StatelessWidget {
       tooltip: active
           ? context.tr('p03_filter_active', {'n': '$activeCount'})
           : context.tr('p03_filter_action'),
-      icon: const Icon(Icons.tune),
-      color: active ? Colors.white : AppColors.ocean,
+      icon: const Icon(Icons.tune, size: 20),
       style: IconButton.styleFrom(
-        backgroundColor: active ? AppColors.ocean : AppColors.surface,
-        minimumSize: const Size.square(48),
-        maximumSize: const Size.square(48),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        backgroundColor: active
+            ? context.colorScheme.primaryContainer
+            : context.colorScheme.surfaceContainerHighest,
+        side: BorderSide.none,
+        foregroundColor: context.colorScheme.primary,
       ),
       onPressed: onPressed,
     );
@@ -475,7 +434,7 @@ class FilterButton extends StatelessWidget {
     if (!active) return button;
     return Badge(
       key: const ValueKey('explore.filterCount'),
-      backgroundColor: AppColors.coral,
+      backgroundColor: context.colorScheme.onPrimaryContainer,
       textColor: Colors.white,
       label: Text('$activeCount'),
       child: button,
@@ -483,11 +442,9 @@ class FilterButton extends StatelessWidget {
   }
 }
 
-/// Saved scope as a compact header action: bookmark + count.
-///
-/// At rest the button is transparent so it sits directly on the header
-/// gradient, exactly like the notification bell. Only the active state fills
-/// white: that fill is the toggle's state cue, not a second surface.
+/// Saved scope as a compact header action: an icon-only 48dp bookmark with a
+/// count badge when the collection is not empty. The icon fills and takes the
+/// primary container while active; no text label is drawn.
 class SavedScopeButton extends StatelessWidget {
   const SavedScopeButton({
     super.key,
@@ -502,54 +459,37 @@ class SavedScopeButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = saved ? AppColors.ocean : Colors.white;
-    final background = saved ? AppColors.surface : Colors.transparent;
+    final scheme = context.colorScheme;
+    final button = IconButton(
+      key: const ValueKey('explore.scope.saved'),
+      tooltip: context.tr(
+        saved ? 'explore.savedFilter.off' : 'explore.savedFilter.on',
+      ),
+      isSelected: saved,
+      icon: Icon(saved ? Icons.bookmark : Icons.bookmark_outline, size: 20),
+      style: IconButton.styleFrom(
+        backgroundColor: saved ? scheme.primaryContainer : scheme.surface,
+        foregroundColor: scheme.primary,
+        side: BorderSide(color: saved ? scheme.primary : scheme.outlineVariant),
+      ),
+      onPressed: () => onChanged(!saved),
+    );
 
+    // Icon-only scope toggle, sized exactly like the notification bell. The
+    // saved count is a small badge, so the header never carries a text label.
     return Semantics(
       button: true,
       toggled: saved,
-      label: context.tr('p03_scope_saved'),
-      child: Tooltip(
-        message: context.tr('p03_scope_saved'),
-        child: Material(
-          color: background,
-          borderRadius: BorderRadius.circular(14),
-          child: InkWell(
-            key: const ValueKey('explore.scope.saved'),
-            borderRadius: BorderRadius.circular(14),
-            onTap: () => onChanged(!saved),
-            child: Container(
-              height: 48,
-              constraints: const BoxConstraints(minWidth: 48),
-              padding: EdgeInsets.symmetric(
-                horizontal: savedCount > 0 ? 10 : 0,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    saved ? Icons.bookmark : Icons.bookmark_outline,
-                    size: 20,
-                    color: foreground,
-                  ),
-                  if (savedCount > 0) ...[
-                    const SizedBox(width: 6),
-                    Text(
-                      '$savedCount',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: foreground,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+      label: context.tr('explore.savedProjects'),
+      onTap: () => onChanged(!saved),
+      child: savedCount > 0
+          ? Badge(
+              backgroundColor: scheme.onPrimaryContainer,
+              textColor: scheme.onPrimary,
+              label: Text('$savedCount'),
+              child: button,
+            )
+          : button,
     );
   }
 }
@@ -602,7 +542,7 @@ class ActiveFilterBar extends StatelessWidget {
       key: const ValueKey('explore.activeFilters'),
       padding: EdgeInsets.fromLTRB(
         horizontalPadding,
-        ExploreSpacing.x12,
+        AppDimens.spacingMD,
         horizontalPadding,
         0,
       ),
@@ -611,18 +551,19 @@ class ActiveFilterBar extends StatelessWidget {
         children: [
           Expanded(
             child: Wrap(
-              spacing: ExploreSpacing.x8,
-              runSpacing: ExploreSpacing.x8,
+              spacing: AppDimens.spacingSM,
+              runSpacing: AppDimens.spacingSM,
               children: tokens,
             ),
           ),
-          const SizedBox(width: ExploreSpacing.x4),
+          const SizedBox(width: AppDimens.spacingXS),
           TextButton(
             key: const ValueKey('explore.clearFilters'),
             style: TextButton.styleFrom(
-              foregroundColor: AppColors.ocean,
+              // 12/700 ocean on the canvas is 3.88:1; deep ocean clears AA.
+              foregroundColor: context.colorScheme.onPrimaryContainer,
               padding: const EdgeInsets.symmetric(
-                horizontal: ExploreSpacing.x8,
+                horizontal: AppDimens.spacingSM,
               ),
               minimumSize: const Size(0, 48),
             ),
@@ -631,7 +572,8 @@ class ActiveFilterBar extends StatelessWidget {
             onPressed: () => onChanged(selection.withoutRefinements),
             child: Text(
               context.tr('p03_clear_all'),
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              style: Theme.of(context).textTheme.labelMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -654,44 +596,31 @@ class _FilterToken extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      shape: StadiumBorder(
-        side: BorderSide(color: AppColors.ocean.withValues(alpha: 0.25)),
-      ),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onRemove,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            ExploreSpacing.x8,
-            ExploreSpacing.x4,
-            ExploreSpacing.x8,
-            ExploreSpacing.x4,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 14, color: AppColors.ocean),
-              const SizedBox(width: ExploreSpacing.x8),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-              const SizedBox(width: ExploreSpacing.x4),
-              const Icon(Icons.close, size: 14, color: AppColors.textSecondary),
-            ],
-          ),
+    // Material 3 InputChip owns both the activate and delete affordances, so
+    // no outer InkWell is needed and screen readers get the standard actions.
+    return InputChip(
+      label: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+          fontWeight: FontWeight.w600,
+          color: context.colorScheme.onSurface,
         ),
       ),
+      avatar: Icon(
+        icon,
+        size: 20,
+        color: context.colorScheme.onPrimaryContainer,
+      ),
+      onPressed: onRemove,
+      onDeleted: onRemove,
+      deleteIcon: const Icon(Icons.close, size: 20),
+      deleteIconColor: context.colorScheme.onPrimaryContainer,
+      backgroundColor: context.colorScheme.surface,
+      side: BorderSide(color: context.colorScheme.primary),
+      shape: const StadiumBorder(),
+      materialTapTargetSize: MaterialTapTargetSize.padded,
     );
   }
 }
@@ -731,61 +660,49 @@ class ExploreResultsBar extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        ExploreSpacing.x16,
-        ExploreSpacing.x8,
-        ExploreSpacing.x16,
-        ExploreSpacing.x8,
+        AppDimens.spacingLG,
+        AppDimens.spacingMD,
+        AppDimens.spacingLG,
+        AppDimens.spacingSM,
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Row(
-              children: [
-                // The map itself shows its project count, so the bar leaves
-                // that space to the category control there.
-                if (!showCategory)
-                  Flexible(
-                    child: loading
-                        ? const Skeleton(
-                            key: ValueKey('explore.resultsCount'),
-                            width: 88,
-                            height: 18,
-                            radius: 4,
-                          )
-                        : Text(
-                            count == 1
-                                ? context.tr('explore.projectCountOne')
-                                : context.tr('explore.projectCount', {
-                                    'n': '$count',
-                                  }),
-                            key: const ValueKey('explore.resultsCount'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.ocean,
-                            ),
-                          ),
-                  ),
-                if (showCategory) ...[
-                  const SizedBox(width: ExploreSpacing.x8),
-                  // The chip gets the whole leftover width instead of sharing
-                  // it with the spacer, so its label is not ellipsized on a
-                  // phone even when the view switch is beside it.
-                  Flexible(
-                    child: _MapCategoryChip(
-                      categoryId: categoryId!,
-                      onPressed: onCategoryPressed!,
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppDimens.spacingSM,
+          runSpacing: AppDimens.spacingSM,
+          children: [
+            if (showCategory)
+              _MapCategoryChip(
+                categoryId: categoryId!,
+                onPressed: onCategoryPressed!,
+              )
+            else
+              loading
+                  ? const Skeleton(
+                      key: ValueKey('explore.resultsCount'),
+                      width: 88,
+                      height: 18,
+                      radius: 4,
+                    )
+                  : Text(
+                      count == 1
+                          ? context.tr('explore.projectCountOne')
+                          : context.tr('explore.projectCount', {'n': '$count'}),
+                      key: const ValueKey('explore.resultsCount'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        // Metadata, not an action: neutral ink keeps the view
+                        // switch and the funding figures as the blue anchors.
+                        color: context.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: ExploreSpacing.x8),
-          ExploreViewSwitch(mapMode: mapMode, onChanged: onViewChanged),
-        ],
+            ExploreViewSwitch(mapMode: mapMode, onChanged: onViewChanged),
+          ],
+        ),
       ),
     );
   }
@@ -799,55 +716,43 @@ class _MapCategoryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final all = categoryId == 'semua';
     final label = all
         ? context.tr('p03_category_label')
         : context.tr('cat.$categoryId');
 
-    return Tooltip(
-      message: context.tr('p03_category_label'),
-      child: Material(
-        color: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: AppColors.border),
-        ),
-        child: InkWell(
-          key: const ValueKey('explore.mapCategoryChip'),
-          borderRadius: BorderRadius.circular(14),
-          onTap: onPressed,
-          child: SizedBox(
-            height: 48,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // The artwork shows the current value; the arrow marks the
-                  // chip as a picker, not a passive label.
-                  ExcludeSemantics(
-                    child: CategoryIcon(category: categoryId, size: 20),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    label,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.ocean,
-                    ),
-                  ),
-                  const Icon(
-                    Icons.arrow_drop_down,
-                    size: 20,
-                    color: AppColors.ocean,
-                  ),
-                ],
-              ),
+    // Material 3 ActionChip: the chip triggers the picker. The trailing caret
+    // marks it as a picker rather than a passive label.
+    return ActionChip(
+      key: const ValueKey('explore.mapCategoryChip'),
+      // "Semua" is text-only; the category chip keeps artwork for a real
+      // category.
+      avatar: all
+          ? null
+          : ExcludeSemantics(
+              child: CategoryIcon(category: categoryId, size: 20),
             ),
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label),
+          Icon(
+            Icons.arrow_drop_down,
+            size: 20,
+            color: context.colorScheme.onPrimaryContainer,
           ),
-        ),
+        ],
       ),
+      labelStyle: theme.textTheme.labelMedium?.copyWith(
+        fontWeight: FontWeight.w700,
+        color: context.colorScheme.onPrimaryContainer,
+      ),
+      onPressed: onPressed,
+      tooltip: context.tr('p03_category_pick'),
+      backgroundColor: context.colorScheme.surface,
+      side: BorderSide(color: context.colorScheme.outlineVariant),
+      materialTapTargetSize: MaterialTapTargetSize.padded,
     );
   }
 }

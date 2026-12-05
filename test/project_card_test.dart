@@ -76,7 +76,7 @@ void main() {
     expect(find.text('project:p04'), findsNothing);
   });
 
-  testWidgets('Donasi is filled with the ocean colour and keeps 48dp', (
+  testWidgets('Donasi is filled with deep ocean and keeps 48dp', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -85,7 +85,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final button = tester.widget<FilledButton>(find.byType(FilledButton));
-    expect(button.style?.backgroundColor?.resolve({}), AppColors.ocean);
+    // White 16/700 on bright ocean is 4.10:1; deep ocean clears AA.
+    expect(button.style?.backgroundColor?.resolve({}), AppColors.oceanDeep);
     expect(
       tester.getSize(find.byType(FilledButton)).height,
       greaterThanOrEqualTo(48),
@@ -104,5 +105,56 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('project:p01'), findsOneWidget);
+  });
+
+  testWidgets(
+    'compact card shows VerifiedBadge and funded percentage at 320dp',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        wrapPage(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: ProjectCard(project: buildProject(), compact: true),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('75%'), findsOneWidget);
+      expect(find.byIcon(Icons.verified), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('compact card handles zero and reached funding states', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrapPage(
+        phoneSized(
+          ProjectCard(project: buildProject(raisedAmount: 0), compact: true),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Belum ada donasi'), findsOneWidget);
+    expect(find.text('0%'), findsOneWidget);
+
+    await tester.pumpWidget(
+      wrapPage(
+        phoneSized(
+          ProjectCard(
+            project: buildProject(raisedAmount: 25000000),
+            compact: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Tercapai'), findsOneWidget);
   });
 }

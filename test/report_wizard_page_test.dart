@@ -191,10 +191,9 @@ void main() {
     expect(find.text('Lapor Temuan'), findsOneWidget);
     expect(find.text('0/3 foto'), findsOneWidget);
     expect(find.text('Deskripsi temuan'), findsOneWidget);
-    expect(find.text('Foto'), findsOneWidget);
-    expect(find.text('Lokasi'), findsOneWidget);
-    expect(find.text('Jenis'), findsOneWidget);
-    expect(find.text('Tinjau'), findsOneWidget);
+    expect(find.text('Langkah 1 dari 4'), findsOneWidget);
+    expect(find.text('Foto temuan'), findsOneWidget);
+    expect(find.text('Detail temuan'), findsOneWidget);
 
     final button = tester.widget<FilledButton>(
       find.widgetWithText(FilledButton, 'Lanjut'),

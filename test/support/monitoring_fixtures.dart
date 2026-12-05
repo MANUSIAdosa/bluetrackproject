@@ -236,6 +236,7 @@ class FakeImpactRepository implements ImpactRepository {
       ),
       sixMonths: months.sublist(6),
       twelveMonths: months,
+      months: months,
     );
   }
 }

@@ -9,6 +9,7 @@ import 'package:blue_track/app/app.dart';
 import 'package:blue_track/core/config/app_config.dart';
 import 'package:blue_track/core/state/app_state.dart';
 import 'package:blue_track/features/actions/presentation/actions_page.dart';
+import 'package:blue_track/features/explore/presentation/explore_page.dart';
 
 /// P00 shell smoke test (Periode 2 part 2).
 ///
@@ -24,6 +25,10 @@ void main() {
 
   testWidgets('shell shows the 4 configured tabs, Aksi replaces Transparansi, '
       'offline banner toggles', (tester) async {
+    // Stay on the compact size class: this test covers the bottom bar.
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     // AppShell watches P13 providers (Riverpod): host inside a ProviderScope
     // like main() does. The real mock repository loads below.
     await tester.pumpWidget(
@@ -100,5 +105,60 @@ void main() {
     OfflineController.instance.setOffline(false);
     await tester.pump(const Duration(milliseconds: 200));
     expect(bannerText, findsNothing);
+  });
+
+  testWidgets('wide windows replace the bottom bar with a navigation rail', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1024, 768);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      const ProviderScope(child: BlueTrackApp(onboardingDone: true)),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final railFinder = find.byType(NavigationRail);
+    expect(railFinder, findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+
+    final rail = tester.widget<NavigationRail>(railFinder);
+    expect(rail.destinations, hasLength(TabConfig.count));
+
+    await tester.tap(find.byIcon(Icons.task_alt_outlined));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.widget<NavigationRail>(railFinder).selectedIndex, 1);
+    expect(find.byType(ActionsPage), findsOneWidget);
+
+    // Drain the Explore branch's paging/animation timers still in the indexed
+    // stack before the tree is disposed.
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+  });
+
+  testWidgets('landscape phone shows the rail and keeps Explore in view', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(844, 390);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      const ProviderScope(child: BlueTrackApp(onboardingDone: true)),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(ExplorePage), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
   });
 }

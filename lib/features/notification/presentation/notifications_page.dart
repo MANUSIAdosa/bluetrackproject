@@ -39,6 +39,19 @@ class NotificationsPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          tooltip: context.tr('common.back'),
+          onPressed: () {
+            // Pushed from the bell: pop back to the shell. A cold deep link
+            // has no stack, so return to Explore instead of dead-ending.
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(Routes.explore);
+            }
+          },
+          icon: const Icon(Icons.arrow_back),
+        ),
         title: Text(context.tr('p13.title')),
         actions: [
           TextButton(

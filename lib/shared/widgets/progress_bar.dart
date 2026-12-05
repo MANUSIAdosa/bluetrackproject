@@ -19,13 +19,16 @@ class ProgressBar extends StatelessWidget {
         height: height,
         child: Stack(
           children: [
-            Container(color: AppColors.border),
+            Container(color: context.colorScheme.outlineVariant),
             FractionallySizedBox(
               widthFactor: clamped,
               child: Container(
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [AppColors.ocean, AppColors.teal],
+                  gradient: LinearGradient(
+                    colors: [
+                      context.colorScheme.primary,
+                      context.colorScheme.secondary,
+                    ],
                   ),
                   borderRadius: BorderRadius.circular(height / 2),
                 ),

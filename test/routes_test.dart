@@ -30,6 +30,10 @@ void main() {
     WidgetTester tester, {
     required bool onboardingDone,
   }) async {
+    // Navigation contract tests exercise the compact shell (bottom bar).
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     // AppShell watches P13 providers (Riverpod): host inside a ProviderScope
     // like main() does.
     await tester.pumpWidget(

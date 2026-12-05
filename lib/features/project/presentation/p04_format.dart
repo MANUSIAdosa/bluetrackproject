@@ -37,6 +37,10 @@ abstract final class P04Format {
   static String date(DateTime date, String lang) =>
       DateFormat.yMMMMd(_locale(lang)).format(date);
 
+  /// Compact list date, for example `7 Okt 2026` / `Oct 7, 2026`.
+  static String dateCompact(DateTime date, String lang) =>
+      DateFormat.yMMMd(_locale(lang)).format(date);
+
   /// Date and time shown in the report detail sheet.
   static String dateTime(DateTime date, String lang) =>
       DateFormat.yMMMMd(_locale(lang)).add_Hm().format(date);

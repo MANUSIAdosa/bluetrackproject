@@ -42,10 +42,14 @@ class EmptyState extends StatelessWidget {
                 width: 72,
                 height: 72,
                 decoration: BoxDecoration(
-                  color: AppColors.ocean.withValues(alpha: 0.08),
+                  color: context.colorScheme.primary.withValues(alpha: 0.08),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, size: 36, color: AppColors.ocean),
+                child: Icon(
+                  icon,
+                  size: 36,
+                  color: context.colorScheme.primary,
+                ),
               ),
               const SizedBox(height: 16),
               if (title != null) ...[
@@ -54,7 +58,7 @@ class EmptyState extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                    color: context.colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -62,9 +66,8 @@ class EmptyState extends StatelessWidget {
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 15,
-                  color: AppColors.textSecondary,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: context.colorScheme.onSurfaceVariant,
                 ),
               ),
               if (actionLabel != null && onAction != null) ...[
@@ -72,11 +75,30 @@ class EmptyState extends StatelessWidget {
                 // With a second choice the first one carries the emphasis;
                 // alone it stays a text button so other pages keep their look.
                 if (secondaryLabel != null && onSecondary != null)
-                  FilledButton(onPressed: onAction, child: Text(actionLabel!))
+                  FilledButton(
+                    // White on ocean is 4.10:1; deep ocean clears AA.
+                    style: FilledButton.styleFrom(
+                      backgroundColor: context.colorScheme.onPrimaryContainer,
+                    ),
+                    onPressed: onAction,
+                    child: Text(actionLabel!),
+                  )
                 else
-                  TextButton(onPressed: onAction, child: Text(actionLabel!)),
+                  TextButton(
+                    // Ocean is 4.10:1 on the paper canvas; deep ocean is AA.
+                    style: TextButton.styleFrom(
+                      foregroundColor:
+                          context.colorScheme.onPrimaryContainer,
+                    ),
+                    onPressed: onAction,
+                    child: Text(actionLabel!),
+                  ),
                 if (secondaryLabel != null && onSecondary != null)
                   TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor:
+                          context.colorScheme.onPrimaryContainer,
+                    ),
                     onPressed: onSecondary,
                     child: Text(secondaryLabel!),
                   ),

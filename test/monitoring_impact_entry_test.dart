@@ -91,6 +91,7 @@ void main() {
       goal: const ImpactGoal(month: null, completed: 0, target: 4, progress: 0),
       sixMonths: const [],
       twelveMonths: const [],
+      months: const [],
     );
 
     await tester.pumpWidget(

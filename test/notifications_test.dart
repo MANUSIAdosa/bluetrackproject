@@ -453,6 +453,27 @@ void main() {
       expect(find.text('Lebih lama'), findsOneWidget);
     });
 
+    testWidgets('back button returns to Explore on a cold entry', (
+      tester,
+    ) async {
+      await pumpNotifications(
+        tester,
+        extra: [
+          GoRoute(
+            path: Routes.explore,
+            builder: (context, state) =>
+                const Scaffold(body: Text('explore-page')),
+          ),
+        ],
+      );
+
+      expect(find.byTooltip('Kembali'), findsOneWidget);
+      await tester.tap(find.byTooltip('Kembali'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('explore-page'), findsOneWidget);
+    });
+
     testWidgets('items show title, body, time and blue dots for unread', (
       tester,
     ) async {
@@ -723,7 +744,17 @@ void main() {
       ],
     );
 
-    testWidgets('tab badge shows the live unread count', (tester) async {
+    void useCompactWindow(WidgetTester tester) {
+      // The tab badge lives on the compact bottom bar; wide shells use a rail.
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+    }
+
+    testWidgets('tab badge marks unread status without repeating the count', (
+      tester,
+    ) async {
+      useCompactWindow(tester);
       final router = shellRouter();
       addTearDown(router.dispose);
       await tester.pumpWidget(
@@ -743,15 +774,17 @@ void main() {
         matching: find.byType(Badge),
       );
       expect(navBadge, findsOneWidget);
+      // The bell owns the number; the tab is a dot only.
       expect(
-        find.descendant(of: navBadge, matching: find.text('2')),
-        findsOneWidget,
+        find.descendant(of: navBadge, matching: find.byType(Text)),
+        findsNothing,
       );
     });
 
     testWidgets('marking all read hides the badge without reloading', (
       tester,
     ) async {
+      useCompactWindow(tester);
       final router = shellRouter();
       addTearDown(router.dispose);
       await tester.pumpWidget(
@@ -783,6 +816,7 @@ void main() {
     });
 
     testWidgets('no badge when the list is empty', (tester) async {
+      useCompactWindow(tester);
       final router = shellRouter();
       addTearDown(router.dispose);
       await tester.pumpWidget(notifyHost(router: router, seed: const []));

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../domain/impact_overview.dart';
+import 'impact_mock_config.dart';
 
 /// Data source contract for P09 My Impact.
 ///
@@ -21,11 +22,15 @@ abstract interface class ImpactRepository {
 class MockImpactRepository implements ImpactRepository {
   const MockImpactRepository();
 
-  static const _asset = 'assets/mock/impact.json';
+  static const _fullAsset = 'assets/mock/impact.json';
+  static const _partialAsset = 'assets/mock/impact_partial.json';
 
   @override
   Future<ImpactOverview> getOverview() async {
-    final raw = await rootBundle.loadString(_asset);
+    final asset = impactMockProfile == ImpactMockProfile.full
+        ? _fullAsset
+        : _partialAsset;
+    final raw = await rootBundle.loadString(asset);
     final decoded = jsonDecode(raw) as Map<String, dynamic>;
     final rows = (decoded['months'] as List<dynamic>)
         .cast<Map<String, dynamic>>();
@@ -66,8 +71,9 @@ class MockImpactRepository implements ImpactRepository {
         target: target,
         progress: progress,
       ),
-      sixMonths: _latest(contributions, ImpactRange.sixMonths.months),
-      twelveMonths: _latest(contributions, ImpactRange.oneYear.months),
+      sixMonths: _latest(contributions, 6),
+      twelveMonths: _latest(contributions, 12),
+      months: List.unmodifiable(contributions),
     );
   }
 
