@@ -15,6 +15,7 @@ import '../../features/impact/presentation/impact_page.dart';
 import '../../features/learn/presentation/learn_page.dart';
 import '../../features/legal/presentation/legal_page.dart';
 import '../../features/my_actions/presentation/my_actions_page.dart';
+import '../../features/monitoring/presentation/monitoring_page.dart';
 import '../../features/my_reports/presentation/my_reports_page.dart';
 import '../../features/notification/presentation/notifications_page.dart';
 import '../../features/onboarding/presentation/onboarding_page.dart';
@@ -88,6 +89,13 @@ GoRouter createRouter({required bool onboardingDone}) {
         path: Routes.settings,
         parentNavigatorKey: rootKey,
         builder: (context, state) => const SettingsPage(),
+      ),
+      GoRoute(
+        // P01 Pemantauan Laut: one scroll screen, pushed above the shell so the
+        // back button returns to Dampakku.
+        path: Routes.monitoring,
+        parentNavigatorKey: rootKey,
+        builder: (context, state) => const MonitoringPage(),
       ),
       GoRoute(
         path: Routes.legalPrivacy,

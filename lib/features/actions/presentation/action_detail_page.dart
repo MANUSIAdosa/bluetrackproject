@@ -439,10 +439,7 @@ class _ActionDetailContent extends StatelessWidget {
                     Text(
                       item.title,
                       style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            height: 1.2,
-                          ),
+                          ?.copyWith(fontWeight: FontWeight.w800, height: 1.2),
                     ),
                     const SizedBox(height: 10),
                     Wrap(
@@ -474,9 +471,9 @@ class _ActionDetailContent extends StatelessWidget {
                                 style: Theme.of(context).textTheme.titleSmall
                                     ?.copyWith(
                                       fontWeight: FontWeight.w700,
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurfaceVariant,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
                                     ),
                               ),
                             ),
@@ -514,13 +511,10 @@ class _ActionDetailContent extends StatelessWidget {
                       const SizedBox(height: 8),
                       Text(
                         item.description,
-                        style: Theme.of(context).textTheme.bodyMedium
-                            ?.copyWith(
-                              height: 1.55,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                            ),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          height: 1.55,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                     // 6. Map.
@@ -544,8 +538,8 @@ class _ActionDetailContent extends StatelessWidget {
                     const SizedBox(height: 8),
                     _OrganizerCard(
                       item: item,
-                      onTap: item.organizerId == null ||
-                              item.organizerId!.isEmpty
+                      onTap:
+                          item.organizerId == null || item.organizerId!.isEmpty
                           ? null
                           : onOpenOrganizer,
                     ),
@@ -935,26 +929,19 @@ class _ReminderCard extends StatelessWidget {
               children: [
                 Text(
                   context.tr('action.detail.reminder'),
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   context.tr('action.detail.reminderBody'),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                    height: 1.35,
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: colors.onSurfaceVariant, height: 1.35),
                 ),
               ],
             ),
           ),
-          Switch(
-            key: _reminderSwitchKey,
-            value: value,
-            onChanged: onChanged,
-          ),
+          Switch(key: _reminderSwitchKey, value: value, onChanged: onChanged),
         ],
       ),
     );

@@ -43,14 +43,17 @@ class NotificationsPage extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: unreadCount > 0
-                ? () =>
-                    ref.read(notificationListProvider.notifier).markAllAsRead()
+                ? () => ref
+                      .read(notificationListProvider.notifier)
+                      .markAllAsRead()
                 : null,
             child: Text(context.tr('p13.markAllRead')),
           ),
         ],
       ),
-      body: ref.watch(notificationListProvider).when(
+      body: ref
+          .watch(notificationListProvider)
+          .when(
             loading: _buildSkeleton,
             error: (_, _) => _buildError(context, ref),
             data: (items) => ListenableBuilder(
@@ -99,9 +102,7 @@ class NotificationsPage extends ConsumerWidget {
               body: context.tr('p13.loginPrompt.body'),
             ),
           ),
-        Expanded(
-          child: _groups(context, ref, items),
-        ),
+        Expanded(child: _groups(context, ref, items)),
       ],
     );
   }
@@ -134,11 +135,7 @@ class NotificationsPage extends ConsumerWidget {
         widgets.add(
           _NotificationTile(
             notification: item,
-            timeLabel: Formatters.notificationTime(
-              item.time,
-              locale,
-              now: now,
-            ),
+            timeLabel: Formatters.notificationTime(item.time, locale, now: now),
             onOpen: () => _openItem(context, ref, item),
             onDismissed: () => _deleteItem(ref, item),
           ),
@@ -158,11 +155,7 @@ class NotificationsPage extends ConsumerWidget {
   // --- Interactions --------------------------------------------------------
 
   /// Mark read first, then navigate — one tap can never re-show the blue dot.
-  void _openItem(
-    BuildContext context,
-    WidgetRef ref,
-    AppNotification item,
-  ) {
+  void _openItem(BuildContext context, WidgetRef ref, AppNotification item) {
     ref.read(notificationListProvider.notifier).markAsRead(item.id);
     _openTarget(context, item.route);
   }
@@ -248,16 +241,16 @@ class _NotificationTile extends StatelessWidget {
   final VoidCallback onDismissed;
 
   IconData get _icon => switch (notification.type) {
-        NotificationType.reportStatus => Icons.fact_check_outlined,
-        NotificationType.actionReminder => Icons.event_available_outlined,
-        NotificationType.locationUpdate => Icons.location_on_outlined,
-      };
+    NotificationType.reportStatus => Icons.fact_check_outlined,
+    NotificationType.actionReminder => Icons.event_available_outlined,
+    NotificationType.locationUpdate => Icons.location_on_outlined,
+  };
 
   String _typeLabel(BuildContext context) => switch (notification.type) {
-        NotificationType.reportStatus => context.tr('p13.type.reportStatus'),
-        NotificationType.actionReminder => context.tr('p13.type.actionReminder'),
-        NotificationType.locationUpdate => context.tr('p13.type.locationUpdate'),
-      };
+    NotificationType.reportStatus => context.tr('p13.type.reportStatus'),
+    NotificationType.actionReminder => context.tr('p13.type.actionReminder'),
+    NotificationType.locationUpdate => context.tr('p13.type.locationUpdate'),
+  };
 
   @override
   Widget build(BuildContext context) {

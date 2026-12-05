@@ -185,9 +185,7 @@ Future<void> _pumpRouter(
 Future<void> _filterBy(WidgetTester tester, String statusId) async {
   await tester.tap(find.byKey(const ValueKey('my-reports-filter-button')));
   await tester.pumpAndSettle();
-  await tester.tap(
-    find.byKey(ValueKey('my-reports-filter-option-$statusId')),
-  );
+  await tester.tap(find.byKey(ValueKey('my-reports-filter-option-$statusId')));
   await tester.pumpAndSettle();
 }
 
@@ -250,9 +248,7 @@ void main() {
 
     expect(find.text('Laporan Saya'), findsOneWidget);
     expect(find.text('5 laporan'), findsOneWidget);
-    final filterButton = find.byKey(
-      const ValueKey('my-reports-filter-button'),
-    );
+    final filterButton = find.byKey(const ValueKey('my-reports-filter-button'));
     expect(filterButton, findsOneWidget);
     await tester.tap(filterButton);
     await tester.pumpAndSettle();
@@ -269,10 +265,7 @@ void main() {
       );
       expect(option, findsOneWidget);
       expect(
-        find.descendant(
-          of: option,
-          matching: find.textContaining(entry.value),
-        ),
+        find.descendant(of: option, matching: find.textContaining(entry.value)),
         findsOneWidget,
       );
     }
@@ -402,10 +395,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Buat laporan'), findsNothing);
-      expect(
-        find.byKey(const ValueKey('my-reports-create')),
-        findsNothing,
-      );
+      expect(find.byKey(const ValueKey('my-reports-create')), findsNothing);
       expect(find.text('Tampilkan semua'), findsOneWidget);
       expect(find.byKey(const ValueKey('my-report-r019')), findsNothing);
 

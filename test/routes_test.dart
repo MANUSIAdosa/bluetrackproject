@@ -63,62 +63,70 @@ void main() {
       expect(find.byType(NavigationBar), findsNothing);
 
       // Even a deep drop to a detail page bounces back — no shell leaks.
-      await navigation(tester,
-          routerContextOf(tester, OnboardingPage), '/explore');
-      expect(find.byType(OnboardingPage), findsOneWidget);
-      expect(find.byType(NavigationBar), findsNothing);
-
-      await navigation(tester,
-          routerContextOf(tester, OnboardingPage), '/project/proj-42');
-      expect(find.byType(OnboardingPage), findsOneWidget);
-      expect(find.byType(NavigationBar), findsNothing);
-    },
-  );
-
-  testWidgets(
-    'onboarding done: /onboarding itself is redirected to Explore',
-    (tester) async {
-      await pumpApp(tester, onboardingDone: true);
-
-      // The app must not force onboarding again — go to it explicitly.
       await navigation(
         tester,
-        routerContextOf(tester, NavigationBar),
-        '/onboarding',
+        routerContextOf(tester, OnboardingPage),
+        '/explore',
       );
+      expect(find.byType(OnboardingPage), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
 
-      expect(find.byType(ExplorePage), findsOneWidget);
-      expect(find.byType(OnboardingPage), findsNothing);
+      await navigation(
+        tester,
+        routerContextOf(tester, OnboardingPage),
+        '/project/proj-42',
+      );
+      expect(find.byType(OnboardingPage), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
     },
   );
 
-  testWidgets(
-    'detail routes open the right page, in order',
-    (tester) async {
-      await pumpApp(tester, onboardingDone: true);
+  testWidgets('onboarding done: /onboarding itself is redirected to Explore', (
+    tester,
+  ) async {
+    await pumpApp(tester, onboardingDone: true);
 
-      await navigation(tester, routerContextOf(tester, NavigationBar),
-          '/actions/aksi-001');
-      expect(find.byType(ActionDetailPage), findsOneWidget);
-      // The real detail page resolves the id; an unknown mock id shows the
-      // not-found state instead of the old placeholder echo.
-      expect(
-        find.byKey(const ValueKey('action.detail.notFound')),
-        findsOneWidget,
-      );
+    // The app must not force onboarding again — go to it explicitly.
+    await navigation(
+      tester,
+      routerContextOf(tester, NavigationBar),
+      '/onboarding',
+    );
 
-      // Next route from scratch — parameter must not leak from the previous.
-      // The shell is gone on a detail page, so resolve the context from the
-      // page that is actually on screen.
-      await navigation(tester, routerContextOf(tester, ActionDetailPage),
-          '/support/trace/don-77');
-      expect(find.byType(DonationTracePage), findsOneWidget);
-      // P08 is a real screen now, so it no longer echoes placeholder
-      // parameters; the previous page's parameter must still be gone.
-      expect(find.text('donationId: don-77'), findsNothing);
-      expect(find.text('id: aksi-001'), findsNothing);
-    },
-  );
+    expect(find.byType(ExplorePage), findsOneWidget);
+    expect(find.byType(OnboardingPage), findsNothing);
+  });
+
+  testWidgets('detail routes open the right page, in order', (tester) async {
+    await pumpApp(tester, onboardingDone: true);
+
+    await navigation(
+      tester,
+      routerContextOf(tester, NavigationBar),
+      '/actions/aksi-001',
+    );
+    expect(find.byType(ActionDetailPage), findsOneWidget);
+    // The real detail page resolves the id; an unknown mock id shows the
+    // not-found state instead of the old placeholder echo.
+    expect(
+      find.byKey(const ValueKey('action.detail.notFound')),
+      findsOneWidget,
+    );
+
+    // Next route from scratch — parameter must not leak from the previous.
+    // The shell is gone on a detail page, so resolve the context from the
+    // page that is actually on screen.
+    await navigation(
+      tester,
+      routerContextOf(tester, ActionDetailPage),
+      '/support/trace/don-77',
+    );
+    expect(find.byType(DonationTracePage), findsOneWidget);
+    // P08 is a real screen now, so it no longer echoes placeholder
+    // parameters; the previous page's parameter must still be gone.
+    expect(find.text('donationId: don-77'), findsNothing);
+    expect(find.text('id: aksi-001'), findsNothing);
+  });
 
   testWidgets(
     '/actions opens the tab branch; /actions/:id opens the detail placeholder '

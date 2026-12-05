@@ -132,10 +132,11 @@ class _MyReportsPageState extends State<MyReportsPage> {
   }
 
   List<Report> _reportsForUser() {
-    final reports = _store.reports
-        .where((report) => report.reporterId == widget.userId)
-        .toList()
-      ..sort((a, b) => b.reportedAt.compareTo(a.reportedAt));
+    final reports =
+        _store.reports
+            .where((report) => report.reporterId == widget.userId)
+            .toList()
+          ..sort((a, b) => b.reportedAt.compareTo(a.reportedAt));
     return reports;
   }
 

@@ -10,9 +10,6 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DetailPlaceholder(
-      titleKey: 'detail.settings',
-      pageCode: 'P17',
-    );
+    return DetailPlaceholder(titleKey: 'detail.settings', pageCode: 'P17');
   }
 }

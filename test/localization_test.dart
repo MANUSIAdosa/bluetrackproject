@@ -16,7 +16,8 @@ void main() {
     expect(
       idKeys.difference(enKeys),
       isEmpty,
-      reason: 'Keys missing from the Indonesian map: ${idKeys.difference(enKeys)}',
+      reason:
+          'Keys missing from the Indonesian map: ${idKeys.difference(enKeys)}',
     );
   });
 

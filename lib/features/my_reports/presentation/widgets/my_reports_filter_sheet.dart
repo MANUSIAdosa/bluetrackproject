@@ -26,18 +26,13 @@ Future<String?> showMyReportsFilterSheet(
         top: Radius.circular(AppDimens.cardRadius),
       ),
     ),
-    builder: (context) => _MyReportsFilterSheet(
-      selectedId: selectedId,
-      counts: counts,
-    ),
+    builder: (context) =>
+        _MyReportsFilterSheet(selectedId: selectedId, counts: counts),
   );
 }
 
 class _MyReportsFilterSheet extends StatelessWidget {
-  const _MyReportsFilterSheet({
-    required this.selectedId,
-    required this.counts,
-  });
+  const _MyReportsFilterSheet({required this.selectedId, required this.counts});
 
   final String selectedId;
   final Map<String, int> counts;
@@ -70,12 +65,7 @@ class _MyReportsFilterSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppDimens.padding,
-              0,
-              4,
-              4,
-            ),
+            padding: const EdgeInsets.fromLTRB(AppDimens.padding, 0, 4, 4),
             child: Row(
               children: [
                 Container(
@@ -85,10 +75,7 @@ class _MyReportsFilterSheet extends StatelessWidget {
                     color: AppColors.ocean.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
-                    Icons.tune,
-                    color: AppColors.ocean,
-                  ),
+                  child: const Icon(Icons.tune, color: AppColors.ocean),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -97,12 +84,11 @@ class _MyReportsFilterSheet extends StatelessWidget {
                     children: [
                       Text(
                         context.tr('my_reports.filter_title'),
-                        style: Theme.of(context).textTheme.titleLarge
-                            ?.copyWith(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary,
-                            ),
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -242,7 +228,9 @@ class _FilterOptionTile extends StatelessWidget {
                     child: Text(
                       option.label,
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                        fontWeight: selected
+                            ? FontWeight.w800
+                            : FontWeight.w600,
                         color: AppColors.textPrimary,
                       ),
                     ),

@@ -31,8 +31,9 @@ void main() {
   test('organizations.json parses into domain models', () {
     final raw = File('assets/mock/organizations.json').readAsStringSync();
     final list = jsonDecode(raw) as List<dynamic>;
-    final orgs =
-        list.map((e) => Organization.fromJson(e as Map<String, dynamic>)).toList();
+    final orgs = list
+        .map((e) => Organization.fromJson(e as Map<String, dynamic>))
+        .toList();
 
     expect(orgs, isNotEmpty);
     for (final org in orgs) {

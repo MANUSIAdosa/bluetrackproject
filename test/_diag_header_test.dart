@@ -66,7 +66,11 @@ void main() {
                 return Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    SizedBox(height: 200, width: double.infinity, child: header),
+                    SizedBox(
+                      height: 200,
+                      width: double.infinity,
+                      child: header,
+                    ),
                   ],
                 );
               },

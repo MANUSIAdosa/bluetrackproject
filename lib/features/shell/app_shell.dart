@@ -60,7 +60,11 @@ class AppShell extends ConsumerWidget {
 
   /// Wraps the tab icon in the unread badge when the tab opts in
   /// ([ShellTab.showsUnreadBadge]) and the count is above zero.
-  Widget _destinationIcon(ShellTab tab, int unreadCount, {bool selected = false}) {
+  Widget _destinationIcon(
+    ShellTab tab,
+    int unreadCount, {
+    bool selected = false,
+  }) {
     final icon = Icon(selected ? tab.activeIcon : tab.icon);
     if (!tab.showsUnreadBadge || unreadCount <= 0) return icon;
 

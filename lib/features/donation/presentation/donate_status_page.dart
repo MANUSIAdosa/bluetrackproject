@@ -180,7 +180,9 @@ class _DonateStatusPageState extends State<DonateStatusPage> {
         : context.tr('p06_result_load_error');
     return Column(
       children: [
-        Expanded(child: ErrorState(message: message, onRetry: _retryLoad)),
+        Expanded(
+          child: ErrorState(message: message, onRetry: _retryLoad),
+        ),
         Padding(
           padding: const EdgeInsets.all(16),
           child: SizedBox(
@@ -216,8 +218,7 @@ class _DonateStatusPageState extends State<DonateStatusPage> {
       primaryKey = 'p06_result_view_trace';
       // P08 lands on the Donation Trace placeholder until the real
       // e-receipt screen (P08) is built.
-      primaryAction = () =>
-          context.push(Routes.donationTraceUrl(donation.id));
+      primaryAction = () => context.push(Routes.donationTraceUrl(donation.id));
     } else if (isFailed) {
       primaryKey = 'p06_result_try_again';
       primaryAction = () => _tryAgain(donation);

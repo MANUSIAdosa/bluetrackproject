@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('web photos load from the picker blob URL through the network',
-      (tester) async {
+  testWidgets('web photos load from the picker blob URL through the network', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(
         home: reportPhotoImage(
@@ -17,9 +18,6 @@ void main() {
 
     final image = tester.widget<Image>(find.byType(Image));
     expect(image.image, isA<NetworkImage>());
-    expect(
-      (image.image as NetworkImage).url,
-      'blob:http://localhost/photo-1',
-    );
+    expect((image.image as NetworkImage).url, 'blob:http://localhost/photo-1');
   });
 }

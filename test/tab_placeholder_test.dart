@@ -81,10 +81,12 @@ void main() {
     });
 
     test('release exposes four tabs in order, Aksi replacing Transparansi', () {
-      expect(
-        ShellTabs.active.map((t) => t.location).toList(),
-        ['/explore', '/actions', '/impact', '/profile'],
-      );
+      expect(ShellTabs.active.map((t) => t.location).toList(), [
+        '/explore',
+        '/actions',
+        '/impact',
+        '/profile',
+      ]);
     });
   });
 
@@ -111,7 +113,8 @@ void main() {
         expect(
           l10n.text(key),
           isNot(key),
-          reason: 'Missing description for ${tab.location} in '
+          reason:
+              'Missing description for ${tab.location} in '
               '${locale.languageCode}',
         );
       }
