@@ -7,15 +7,21 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/state/app_state.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_state.dart';
+import '../../../shared/widgets/login_prompt_card.dart';
 import '../../../shared/widgets/report_metadata_chip.dart';
+import '../../../shared/widgets/report_photo_image.dart';
 import '../../../shared/widgets/zoomable_photo_viewer.dart';
 import '../../project/data/project_data_repositories.dart';
 import '../../project/data/report_repository.dart';
+import '../../project/domain/data_failure.dart';
 import '../../project/domain/report.dart';
 import '../../project/presentation/p04_format.dart';
 import '../../project/presentation/p04_report_visuals.dart';
+import '../data/my_reports_config.dart';
 import '../data/my_reports_store.dart';
 
 /// Full-page detail of one of the user's reports.
@@ -33,12 +39,17 @@ class MyReportDetailPage extends StatefulWidget {
     this.repository,
     this.mapTileProvider,
     this.openCompletionProof = false,
+    this.userId = kMockCurrentUserId,
   });
 
   final String reportId;
   final Report? report;
   final ReportRepository? repository;
   final TileProvider? mapTileProvider;
+
+  /// Owner used for the detail gate. Defaults to the mock session id; the
+  /// router can pass the real authenticated user id once auth exposes one.
+  final String userId;
 
   /// Scrolls the completion-proof section into view when the card's proof
   /// shortcut opens this page.
@@ -55,42 +66,111 @@ class _MyReportDetailPageState extends State<MyReportDetailPage> {
   Report? _report;
   bool _loading = false;
   bool _error = false;
+  bool _notFound = false;
   bool _scrolledToProof = false;
+  int _requestId = 0;
 
   @override
   void initState() {
     super.initState();
-    _report = widget.report ?? _fromStore();
+    AuthController.instance.addListener(_onAuthChanged);
+    if (!AuthController.instance.signedIn) return;
+    final passed = widget.report;
+    if (passed != null && passed.reporterId != widget.userId) {
+      _notFound = true;
+      return;
+    }
+    _report = passed ?? _fromStore();
     if (_report == null) _load();
+  }
+
+  @override
+  void dispose() {
+    AuthController.instance.removeListener(_onAuthChanged);
+    super.dispose();
+  }
+
+  void _onAuthChanged() {
+    if (!mounted) return;
+    if (!AuthController.instance.signedIn) {
+      setState(() {
+        _requestId++;
+        _report = null;
+        _loading = false;
+        _error = false;
+        _notFound = false;
+      });
+      return;
+    }
+    if (_report == null && !_loading && !_notFound && !_error) _load();
   }
 
   Report? _fromStore() {
     for (final report in MyReportsStore.instance.reports) {
-      if (report.id == widget.reportId) return report;
+      if (report.id == widget.reportId && report.reporterId == widget.userId) {
+        return report;
+      }
     }
     return null;
   }
 
   Future<void> _load() async {
+    final requestId = ++_requestId;
     setState(() {
-      _loading = true;
+      // Pull-to-refresh keeps the dossier on screen; only a first load or a
+      // retry after failure shows the full-page spinner.
+      _loading = _report == null;
       _error = false;
+      _notFound = false;
     });
     try {
       final report = await _repository.getReportById(widget.reportId);
-      if (!mounted) return;
+      if (!mounted || requestId != _requestId) return;
+      if (report.reporterId != widget.userId) {
+        setState(() {
+          _report = null;
+          _loading = false;
+          _notFound = true;
+        });
+        return;
+      }
       MyReportsStore.instance.addAllIfMissing([report]);
       setState(() {
         _report = report;
         _loading = false;
         _error = false;
+        _notFound = false;
+      });
+    } on ReportNotFoundException {
+      if (!mounted || requestId != _requestId) return;
+      setState(() {
+        _report = null;
+        _loading = false;
+        _notFound = true;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || requestId != _requestId) return;
+      final hadReport = _report != null;
       setState(() {
         _loading = false;
-        _error = true;
+        // A failed refresh keeps the cached dossier on screen; only a first
+        // load with nothing to show becomes the error state.
+        _error = !hadReport;
       });
+      if (hadReport) {
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        messenger
+          ?..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(context.tr('my_reports.refresh_failed')),
+              action: SnackBarAction(
+                label: context.tr('common.retry'),
+                onPressed: _load,
+              ),
+            ),
+          );
+      }
     }
   }
 
@@ -123,18 +203,43 @@ class _MyReportDetailPageState extends State<MyReportDetailPage> {
       appBar: AppBar(
         title: Text(
           context.tr('p04_detail_title'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.titleLarge
-              ?.copyWith(fontWeight: FontWeight.w800),
+              ?.copyWith(fontSize: 20, fontWeight: FontWeight.w800),
         ),
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error || report == null
-          ? ErrorState(
+      body: ListenableBuilder(
+        listenable: AuthController.instance,
+        builder: (context, _) {
+          if (!AuthController.instance.signedIn) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(AppDimens.padding),
+              child: LoginPromptCard(
+                returnLocation: Routes.myReportDetailUrl(widget.reportId),
+              ),
+            );
+          }
+          if (_loading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (_notFound || (!_error && report == null)) {
+            return EmptyState(
+              icon: Icons.search_off,
+              message: context.tr('p04_detail_not_found'),
+              actionLabel: context.tr('common.back'),
+              onAction: () => context.go(Routes.myReports),
+            );
+          }
+          if (_error || report == null) {
+            return ErrorState(
               message: context.tr('my_reports.load_error'),
               onRetry: _load,
-            )
-          : Center(
+            );
+          }
+          return RefreshIndicator(
+            onRefresh: _load,
+            child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 640),
                 child: _MyReportDetailBody(
@@ -144,6 +249,9 @@ class _MyReportDetailPageState extends State<MyReportDetailPage> {
                 ),
               ),
             ),
+          );
+        },
+      ),
     );
   }
 }
@@ -182,48 +290,22 @@ class _MyReportDetailBody extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _ReportPhoto(photoPaths: report.photoPaths),
-          const SizedBox(height: AppDimens.spacingMD),
-          Text(
-            report.title,
-            style: textTheme.titleLarge?.copyWith(
-              height: 1.3,
-              fontWeight: FontWeight.w800,
-              color: context.colorScheme.onSurface,
-            ),
+          // The dossier opens with identity and status, not the photo. A
+          // citizen checking on a report sees the answer before the evidence.
+          _ReportMasthead(report: report),
+          const SizedBox(height: AppDimens.spacingXL),
+          // The organization's response is the answer a returning citizen
+          // came for; progress is supporting context.
+          _SectionCard(
+            icon: Icons.rate_review_outlined,
+            title: context.tr('my_reports.verification_response'),
+            child: _VerifierNote(report: report),
           ),
-          const SizedBox(height: 6),
-          _StatusSummary(report: report),
-          const SizedBox(height: AppDimens.spacingMD),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              ReportMetadataChip(
-                icon: context.p04CategoryIcon(report.category),
-                label: context.p04CategoryLabel(report.category),
-                color: context.p04CategoryColor(report.category),
-                foregroundColor: context.p04CategoryForeground(report.category),
-              ),
-              ReportMetadataChip(
-                icon: Icons.speed_outlined,
-                label: context.tr('my_reports.severity_chip', {
-                  'level': context.p04SeverityLabel(report.severity),
-                }),
-                color: context.p04SeverityColor(report.severity),
-                foregroundColor: context.p04SeverityForeground(report.severity),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppDimens.spacingLG),
+          const SizedBox(height: AppDimens.spacingXL),
           _SectionCard(
             icon: Icons.timeline,
             title: context.tr('my_reports.tracker'),
-            child: _StatusTracker(
-              status: report.status,
-              completedAt: report.completionProof?.completedAt,
-              languageCode: lang,
-            ),
+            child: _ProgressSummary(report: report),
           ),
           if (report.status == ReportStatus.completed) ...[
             const SizedBox(height: AppDimens.spacingXL),
@@ -242,6 +324,39 @@ class _MyReportDetailBody extends StatelessWidget {
               ),
             ),
           ],
+          if (report.hasPhoto) ...[
+            const SizedBox(height: AppDimens.spacingXL),
+            Text(
+              context.tr('p04_photo_label'),
+              style: textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: context.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              context.tr('my_reports.photo_provenance', {
+                'name': report.reporterName,
+              }),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.bodySmall?.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppDimens.spacingSM),
+            _ReportPhoto(
+              photoPaths: report.photoPaths,
+              semanticLabel: [
+                context.tr('my_reports.photo_evidence_semantics'),
+                if (report.photoPaths.length > 1)
+                  context.tr('p04_photo_counter', {
+                    'current': '1',
+                    'total': '${report.photoPaths.length}',
+                  }),
+              ].join(' '),
+            ),
+          ],
           const SizedBox(height: AppDimens.spacingXL),
           _SectionCard(
             icon: Icons.notes_outlined,
@@ -249,18 +364,9 @@ class _MyReportDetailBody extends StatelessWidget {
             child: Text(
               report.description,
               style: textTheme.bodyMedium?.copyWith(
-                height: 1.6,
+                height: 1.5,
                 color: context.colorScheme.onSurface,
               ),
-            ),
-          ),
-          const SizedBox(height: AppDimens.spacingXL),
-          _SectionCard(
-            icon: Icons.rate_review_outlined,
-            title: context.tr('p04_detail_verifier_note'),
-            child: _VerifierNote(
-              note: report.verifierNote,
-              status: report.status,
             ),
           ),
           const SizedBox(height: AppDimens.spacingXL),
@@ -286,10 +392,15 @@ class _ReportPhoto extends StatelessWidget {
   const _ReportPhoto({
     required this.photoPaths,
     this.photoKey = const ValueKey('my-report-photo'),
+    this.semanticLabel,
   });
 
   final List<String> photoPaths;
   final Key photoKey;
+
+  /// Distinguishes the evidence photo from the completion-proof photo for
+  /// screen readers; the visible overlay still names the zoom action.
+  final String? semanticLabel;
 
   void _openViewer(BuildContext context) {
     showDialog<void>(
@@ -324,98 +435,110 @@ class _ReportPhoto extends StatelessWidget {
     return Semantics(
       key: photoKey,
       button: true,
-      label: context.tr('p04_photo_open'),
+      label: semanticLabel ?? context.tr('p04_photo_open'),
       onTap: () => _openViewer(context),
       child: ExcludeSemantics(
         child: ClipRRect(
           borderRadius: BorderRadius.circular(AppDimens.cardRadius),
-          child: AspectRatio(
-            aspectRatio: 16 / 9,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                InkWell(
-                  excludeFromSemantics: true,
-                  onTap: () => _openViewer(context),
-                  child: Image.asset(
-                    photoPaths.first,
-                    fit: BoxFit.cover,
-                    cacheWidth: (640 * MediaQuery.devicePixelRatioOf(context))
-                        .round(),
-                    frameBuilder:
-                        (context, child, frame, wasSynchronouslyLoaded) {
-                          if (wasSynchronouslyLoaded || frame != null) {
-                            return child;
-                          }
-                          return ColoredBox(
-                            color: context.colorScheme.surfaceContainerHighest,
-                          );
-                        },
-                    errorBuilder: (context, error, stackTrace) =>
-                        const _PhotoPlaceholder(),
-                  ),
-                ),
-                Positioned(
-                  left: 8,
-                  bottom: 8,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final photoHeight = constraints.maxWidth * 9 / 16;
+              return SizedBox(
+                height: photoHeight,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    InkWell(
+                      excludeFromSemantics: true,
+                      onTap: () => _openViewer(context),
+                      child: reportPhotoImage(
+                        path: photoPaths.first,
+                        fit: BoxFit.cover,
+                        cacheWidth:
+                            ((MediaQuery.sizeOf(context).width -
+                                            AppDimens.padding * 2)
+                                        .clamp(0.0, 640.0) *
+                                    MediaQuery.devicePixelRatioOf(context))
+                                .round(),
+                        frameBuilder:
+                            (context, child, frame, wasSynchronouslyLoaded) {
+                              if (wasSynchronouslyLoaded || frame != null) {
+                                return child;
+                              }
+                              return ColoredBox(
+                                color:
+                                    context.colorScheme.surfaceContainerHighest,
+                              );
+                            },
+                        errorBuilder: (context, error, stackTrace) =>
+                            const _PhotoPlaceholder(),
+                      ),
                     ),
-                    decoration: BoxDecoration(
-                      color: AppColors.textPrimary.withValues(alpha: 0.62),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.zoom_in,
-                          size: 14,
-                          color: AppColors.surface,
+                    Positioned(
+                      left: 8,
+                      bottom: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
                         ),
-                        const SizedBox(width: 4),
-                        Text(
-                          context.tr('p04_photo_open'),
-                          style: textTheme.bodySmall?.copyWith(
-                            fontSize: 12,
-                            color: AppColors.surface,
-                            fontWeight: FontWeight.w700,
+                        decoration: BoxDecoration(
+                          color: AppColors.textPrimary.withValues(alpha: 0.62),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.zoom_in,
+                              size: 14,
+                              color: AppColors.surface,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              context.tr('p04_photo_open'),
+                              style: textTheme.bodySmall?.copyWith(
+                                fontSize: 12,
+                                color: AppColors.surface,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (photoPaths.length > 1)
+                      Positioned(
+                        right: 8,
+                        bottom: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.textPrimary.withValues(
+                              alpha: 0.72,
+                            ),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            context.tr('p04_photo_counter', {
+                              'current': '1',
+                              'total': '${photoPaths.length}',
+                            }),
+                            style: textTheme.bodySmall?.copyWith(
+                              fontSize: 12,
+                              color: AppColors.surface,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
+                      ),
+                  ],
                 ),
-                if (photoPaths.length > 1)
-                  Positioned(
-                    right: 8,
-                    bottom: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.textPrimary.withValues(alpha: 0.72),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        context.tr('p04_photo_counter', {
-                          'current': '1',
-                          'total': '${photoPaths.length}',
-                        }),
-                        style: textTheme.bodySmall?.copyWith(
-                          fontSize: 12,
-                          color: AppColors.surface,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+              );
+            },
           ),
         ),
       ),
@@ -454,275 +577,160 @@ class _PhotoPlaceholder extends StatelessWidget {
 }
 
 /// Current report status and the steps leading to it in one tracker.
-class _StatusTracker extends StatelessWidget {
-  const _StatusTracker({
-    required this.status,
-    required this.languageCode,
-    this.completedAt,
-  });
+class _ProgressSummary extends StatelessWidget {
+  const _ProgressSummary({required this.report});
 
-  final ReportStatus status;
-  final String languageCode;
-  final DateTime? completedAt;
+  final Report report;
 
   @override
   Widget build(BuildContext context) {
-    final steps = ReportStatus.values;
-    final currentIndex = status.index;
-
-    return Column(
-      key: const ValueKey('my-report-tracker'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < steps.length; i++)
-          _TrackerRow(
-            status: steps[i],
-            index: i,
-            total: steps.length,
-            reached: i <= currentIndex,
-            current: i == currentIndex,
-            isLast: i == steps.length - 1,
-            nextReached: i + 1 <= currentIndex,
-            completedAt: i == steps.length - 1 ? completedAt : null,
-            languageCode: languageCode,
-          ),
-      ],
-    );
-  }
-}
-
-class _TrackerRow extends StatelessWidget {
-  const _TrackerRow({
-    required this.status,
-    required this.index,
-    required this.total,
-    required this.reached,
-    required this.current,
-    required this.isLast,
-    required this.nextReached,
-    required this.languageCode,
-    this.completedAt,
-  });
-
-  final ReportStatus status;
-
-  /// Zero-based position of this step and the number of steps, announced to
-  /// screen readers as "step N of TOTAL".
-  final int index;
-  final int total;
-  final bool reached;
-  final bool current;
-  final bool isLast;
-  final bool nextReached;
-  final DateTime? completedAt;
-  final String languageCode;
-
-  /// One spoken sentence per step: position, status and whether it is the
-  /// current step, already reached or not reached yet. Reached, current and
-  /// pending otherwise differ only by colour and icon, which a screen reader
-  /// cannot convey, so the visual row is excluded and this label replaces it.
-  @override
-  Widget build(BuildContext context) {
-    final stateKey = current
-        ? 'my_reports.tracker_step_current'
-        : reached
-        ? 'my_reports.tracker_step_reached'
-        : 'my_reports.tracker_step_pending';
-    var semanticsLabel = context.tr(stateKey, {
+    final scheme = context.colorScheme;
+    final accent = context.p04StatusForeground(report.status);
+    final index = report.status.index;
+    final total = ReportStatus.values.length;
+    final completion = report.completionProof?.completedAt;
+    final lang = Localizations.localeOf(context).languageCode;
+    final stageKeys = [
+      'my_reports.stage_submitted',
+      'my_reports.stage_verified',
+      'my_reports.stage_followed_up',
+      'my_reports.stage_completed',
+    ];
+    final stages = [for (final key in stageKeys) context.tr(key)];
+    final position = context.tr('my_reports.progress_position', {
       'step': '${index + 1}',
       'total': '$total',
-      'status': context.p04StatusLabel(status),
     });
-    if (isLast && reached && completedAt != null) {
-      final completedLabel = context.tr('my_reports.completed_step_date', {
-        'date': P04Format.dateTime(completedAt!.toLocal(), languageCode),
-      });
-      semanticsLabel = '$semanticsLabel. $completedLabel';
-    }
-
+    final completionLabel = completion == null
+        ? null
+        : context.tr('my_reports.completed_step_date', {
+            'date': P04Format.dateTime(completion.toLocal(), lang),
+          });
+    final semanticsLabel = [
+      position,
+      stages.join(', '),
+      context.p04StatusLabel(report.status),
+      ?completionLabel,
+    ].join('. ');
     return Semantics(
-      container: true,
-      selected: current,
       label: semanticsLabel,
-      child: ExcludeSemantics(child: _buildVisual(context)),
-    );
-  }
-
-  Widget _buildVisual(BuildContext context) {
-    final color = context.p04StatusColor(status);
-    final foreground = context.p04StatusForeground(status);
-    final progressColor = current ? color : AppColors.inactiveTab;
-    final textTheme = Theme.of(context).textTheme;
-
-    // The row grows with its content (larger text, the completion date line)
-    // and the connector stretches to meet the next node, so no step needs a
-    // fixed height.
-    return IntrinsicHeight(
-      child: Row(
-        key: ValueKey('my-report-tracker-${status.id}'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            width: 24,
-            child: Column(
+      child: ExcludeSemantics(
+        child: Column(
+          key: const ValueKey('my-report-progress'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // A position strip, not a history: no checkmarks or per-step dates
+            // the model cannot support.
+            Row(
               children: [
-                Container(
-                  width: 24,
-                  height: 24,
-                  decoration: BoxDecoration(
-                    color: reached
-                        ? progressColor.withValues(alpha: 0.42)
-                        : AppColors.surface,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: reached
-                          ? progressColor.withValues(alpha: 0.75)
-                          : AppColors.textSecondary,
-                      width: 1.5,
-                    ),
-                    // A soft ring marks the step the report is at right now.
-                    boxShadow: current
-                        ? [
-                            BoxShadow(
-                              color: color.withValues(alpha: 0.22),
-                              spreadRadius: 4,
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: reached
-                      ? Icon(
-                          Icons.check,
-                          size: 14,
-                          color: current ? foreground : AppColors.textSecondary,
-                        )
-                      : null,
-                ),
-                if (!isLast)
+                for (var i = 0; i < total; i++) ...[
                   Expanded(
                     child: Container(
-                      width: 2,
-                      color: nextReached
-                          ? AppColors.inactiveTab.withValues(alpha: 0.55)
-                          : AppColors.border,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: i <= index ? accent : scheme.outline,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  if (i < total - 1) const SizedBox(width: 4),
+                ],
+              ],
+            ),
+            const SizedBox(height: AppDimens.spacingSM),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < total; i++)
+                  Expanded(
+                    child: Text(
+                      stages[i],
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        fontWeight: i == index
+                            ? FontWeight.w700
+                            : FontWeight.w600,
+                        color: i == index
+                            ? scheme.onSurface
+                            : scheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
               ],
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(top: 2, bottom: isLast ? 0 : 12),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: current
-                    ? BoxDecoration(
-                        color: color.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(10),
-                      )
-                    : null,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (current)
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            context.p04StatusLabel(status),
-                            style: textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: context.colorScheme.onSurface,
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: color.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              context.tr('my_reports.current_status'),
-                              style: textTheme.labelMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: foreground,
-                              ),
-                            ),
-                          ),
-                        ],
-                      )
-                    else
-                      Text(
-                        context.p04StatusLabel(status),
-                        style: textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: current
-                              ? AppColors.textPrimary
-                              : AppColors.textSecondary,
-                        ),
-                      ),
-                    if (isLast && reached && completedAt != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        context.tr('my_reports.completed_step_date', {
-                          'date': P04Format.dateTime(
-                            completedAt!.toLocal(),
-                            languageCode,
-                          ),
-                        }),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodySmall?.copyWith(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: context.p04StatusForeground(
-                            ReportStatus.completed,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+            const SizedBox(height: AppDimens.spacingSM),
+            Text(
+              position,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurface,
               ),
             ),
-          ),
-        ],
+            if (completionLabel != null) ...[
+              const SizedBox(height: 2),
+              Text(
+                completionLabel,
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
 }
 
-class _StatusSummary extends StatelessWidget {
-  const _StatusSummary({required this.report});
+String _placeLabel(Report report) {
+  final place = [report.areaName, report.locationDetail]
+      .whereType<String>()
+      .map((value) => value.trim())
+      .where((value) => value.isNotEmpty)
+      .join(' · ');
+  return place.isEmpty
+      ? '${report.latitude.toStringAsFixed(4)}, '
+            '${report.longitude.toStringAsFixed(4)}'
+      : place;
+}
+
+class _ReportMasthead extends StatelessWidget {
+  const _ReportMasthead({required this.report});
 
   final Report report;
 
   @override
   Widget build(BuildContext context) {
     final lang = Localizations.localeOf(context).languageCode;
-    final latest = report.completionProof?.completedAt ?? report.reportedAt;
+    final updatedAt = report.completionProof?.completedAt;
     final completed = report.status == ReportStatus.completed;
-    final nextKey = switch (report.status) {
-      ReportStatus.submitted => 'my_reports.next_step_submitted',
-      ReportStatus.verified => 'my_reports.next_step_verified',
-      ReportStatus.followedUp => 'my_reports.next_step_followed_up',
-      ReportStatus.completed => 'my_reports.next_step_completed',
-    };
+    final nextKey = completed && !report.hasCompletionProof
+        ? 'my_reports.next_step_completed_no_proof'
+        : switch (report.status) {
+            ReportStatus.submitted => 'my_reports.next_step_submitted',
+            ReportStatus.verified => 'my_reports.next_step_verified',
+            ReportStatus.followedUp => 'my_reports.next_step_followed_up',
+            ReportStatus.completed => 'my_reports.next_step_completed',
+          };
     final scheme = context.colorScheme;
+    final statusColor = context.p04StatusColor(report.status);
+    final textTheme = Theme.of(context).textTheme;
+    final metrics = [
+      if (report.wasteKg != null)
+        '${context.tr('p04_detail_waste')}: '
+            '${P04Format.number(report.wasteKg!, lang)} kg',
+      if (report.areaM2 != null)
+        '${context.tr('p04_detail_area')}: '
+            '${P04Format.number(report.areaM2!, lang)} m²',
+    ].join(' · ');
 
     return Container(
-      padding: const EdgeInsets.all(AppDimens.spacingMD),
+      padding: const EdgeInsets.all(AppDimens.spacingLG),
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(AppDimens.cardRadius),
-        border: Border.all(color: scheme.outlineVariant),
+        border: Border.all(color: statusColor.withValues(alpha: 0.28)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -736,43 +744,147 @@ class _StatusSummary extends StatelessWidget {
               ReportMetadataChip(
                 icon: context.p04StatusIcon(report.status),
                 label: context.p04StatusLabel(report.status),
-                color: context.p04StatusColor(report.status),
+                color: statusColor,
                 foregroundColor: context.p04StatusForeground(report.status),
+                iconSize: 15,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
               ),
               Text(
-                context.tr('my_reports.last_updated', {
-                  'date': P04Format.dateTime(latest.toLocal(), lang),
+                context.tr('my_reports.reference', {
+                  'id': report.id.toUpperCase(),
                 }),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontWeight: FontWeight.w600,
+                style: textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.4,
                   color: scheme.onSurfaceVariant,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppDimens.spacingSM),
-          Text(
-            context.tr(nextKey),
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: scheme.onSurface,
+          const SizedBox(height: AppDimens.spacingMD),
+          Semantics(
+            header: true,
+            child: Text(
+              report.title,
+              style: textTheme.headlineSmall?.copyWith(
+                height: 1.2,
+                fontWeight: FontWeight.w800,
+                color: scheme.onSurface,
+              ),
             ),
           ),
-          if (!completed) ...[
-            const SizedBox(height: 2),
-            Text(
-              context.tr('my_reports.expected_window'),
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: scheme.onSurfaceVariant),
-            ),
+          const SizedBox(height: AppDimens.spacingSM),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ReportMetadataChip(
+                icon: context.p04CategoryIcon(report.category),
+                label: context.p04CategoryLabel(report.category),
+                color: scheme.onSurfaceVariant,
+                foregroundColor: scheme.onSurfaceVariant,
+                filled: false,
+                padding: EdgeInsets.zero,
+                iconSize: 14,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+              ReportMetadataChip(
+                icon: Icons.speed_outlined,
+                label: context.tr('my_reports.severity_chip', {
+                  'level': context.p04SeverityLabel(report.severity),
+                }),
+                color: scheme.onSurfaceVariant,
+                foregroundColor: scheme.onSurfaceVariant,
+                filled: false,
+                padding: EdgeInsets.zero,
+                iconSize: 14,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppDimens.spacingMD),
+          _FactRow(
+            icon: Icons.person_outline,
+            text:
+                '${context.tr('p04_detail_reporter')}: ${report.reporterName}',
+          ),
+          const SizedBox(height: 4),
+          _FactRow(
+            icon: Icons.place_outlined,
+            text:
+                '${context.tr('p04_detail_location')}: ${_placeLabel(report)}',
+            maxLines: 2,
+          ),
+          if (metrics.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            _FactRow(icon: Icons.straighten, text: metrics, maxLines: 2),
           ],
           const SizedBox(height: AppDimens.spacingSM),
           _DateRow(
             label: context.tr('my_reports.report_date'),
             value: P04Format.date(report.reportedAt.toLocal(), lang),
           ),
+          const SizedBox(height: AppDimens.spacingLG),
+          // A hairline separates identity from progress. The old tinted panel
+          // was a card inside the card; the dossier stays one surface.
+          Divider(height: 1, color: scheme.outlineVariant),
+          const SizedBox(height: AppDimens.spacingMD),
+          if (updatedAt != null) ...[
+            Text(
+              context.tr('my_reports.last_updated', {
+                'date': P04Format.dateTime(updatedAt.toLocal(), lang),
+              }),
+              style: textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppDimens.spacingXS),
+          ],
+          Text(
+            context.tr(nextKey),
+            style: textTheme.bodyLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: scheme.onSurface,
+            ),
+          ),
         ],
       ),
+    );
+  }
+}
+
+class _FactRow extends StatelessWidget {
+  const _FactRow({required this.icon, required this.text, this.maxLines = 1});
+
+  final IconData icon;
+  final String text;
+  final int maxLines;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Icon(icon, size: 14, color: scheme.onSurfaceVariant),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            text,
+            maxLines: maxLines,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -801,7 +913,6 @@ class _DateRow extends StatelessWidget {
                 TextSpan(
                   text: '$label: ',
                   style: textTheme.bodySmall?.copyWith(
-                    fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: AppColors.textSecondary,
                   ),
@@ -809,7 +920,6 @@ class _DateRow extends StatelessWidget {
                 TextSpan(
                   text: value,
                   style: textTheme.bodySmall?.copyWith(
-                    fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textPrimary,
                   ),
@@ -824,69 +934,98 @@ class _DateRow extends StatelessWidget {
 }
 
 class _VerifierNote extends StatelessWidget {
-  const _VerifierNote({required this.note, required this.status});
+  const _VerifierNote({required this.report});
 
-  final String? note;
-  final ReportStatus status;
+  final Report report;
 
   @override
   Widget build(BuildContext context) {
-    final trimmed = note?.trim();
-    final noNote = trimmed == null || trimmed.isEmpty;
-    final waiting = noNote && status == ReportStatus.submitted;
-    final message = !noNote
+    final scheme = context.colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final trimmed = report.verifierNote?.trim();
+    final hasNote = trimmed != null && trimmed.isNotEmpty;
+    final waiting = !hasNote && report.status == ReportStatus.submitted;
+    final message = hasNote
         ? trimmed
         : waiting
         ? context.tr('my_reports.waiting_verification')
-        : context.tr('my_reports.no_verifier_note');
-    final color = waiting
-        ? AppColors.warningDeep
-        : noNote
-        ? AppColors.textSecondary
-        : AppColors.ocean;
-    final textTheme = Theme.of(context).textTheme;
+        : context.tr('my_reports.verified_without_note');
+    final accent = hasNote
+        ? scheme.onSecondaryContainer
+        : scheme.onSurfaceVariant;
+    final verifiedAt = report.verifiedAt;
 
     return Container(
       key: const ValueKey('my-report-verifier-note'),
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppDimens.spacingMD),
       decoration: BoxDecoration(
-        color: waiting
-            ? AppColors.warning.withValues(alpha: 0.06)
-            : noNote
-            ? AppColors.background
-            : AppColors.ocean.withValues(alpha: 0.06),
+        color: hasNote
+            ? Color.alphaBlend(
+                scheme.secondary.withValues(alpha: 0.05),
+                scheme.surface,
+              )
+            : scheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.18)),
+        border: Border.all(
+          color: hasNote
+              ? accent.withValues(alpha: 0.18)
+              : scheme.outlineVariant,
+        ),
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            waiting
-                ? Icons.schedule
-                : noNote
-                ? Icons.info_outline
-                : Icons.verified_outlined,
-            size: 18,
-            color: color,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                hasNote
+                    ? Icons.verified_outlined
+                    : waiting
+                    ? Icons.schedule
+                    : Icons.check_circle_outline,
+                size: 18,
+                color: accent,
+              ),
+              const SizedBox(width: AppDimens.spacingSM),
+              Expanded(
+                child: Text(
+                  message,
+                  key: waiting
+                      ? const ValueKey('my-report-waiting-verification')
+                      : !hasNote
+                      ? const ValueKey('my-report-no-verifier-note')
+                      : null,
+                  style: textTheme.bodyMedium?.copyWith(
+                    height: 1.6,
+                    fontWeight: FontWeight.w400,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              message,
-              key: waiting
-                  ? const ValueKey('my-report-waiting-verification')
-                  : noNote
-                  ? const ValueKey('my-report-no-verifier-note')
-                  : null,
-              style: textTheme.bodyMedium?.copyWith(
-                height: 1.5,
+          if (hasNote && (report.verifiedBy != null || verifiedAt != null)) ...[
+            const SizedBox(height: AppDimens.spacingSM),
+            Text(
+              [
+                if (report.verifiedBy != null)
+                  context.tr('my_reports.verified_by', {
+                    'name': report.verifiedBy!,
+                  }),
+                if (verifiedAt != null)
+                  P04Format.dateTime(
+                    verifiedAt.toLocal(),
+                    Localizations.localeOf(context).languageCode,
+                  ),
+              ].join(' · '),
+              style: textTheme.bodySmall?.copyWith(
                 fontWeight: FontWeight.w600,
-                color: noNote ? AppColors.textSecondary : AppColors.textPrimary,
+                color: scheme.onSurfaceVariant,
               ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -901,21 +1040,19 @@ class _LocationBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final place = [report.areaName, report.locationDetail]
-        .whereType<String>()
-        .map((value) => value.trim())
-        .where((value) => value.isNotEmpty)
-        .join(' · ');
-    final label = place.isEmpty
-        ? '${report.latitude.toStringAsFixed(4)}, '
-              '${report.longitude.toStringAsFixed(4)}'
-        : place;
+    final label = _placeLabel(report);
+    final hasPlaceName =
+        (report.areaName?.trim().isNotEmpty ?? false) ||
+        (report.locationDetail?.trim().isNotEmpty ?? false);
+    final visibleLabel = hasPlaceName
+        ? label
+        : '${context.tr('my_reports.coordinates')}: $label';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          label,
+          visibleLabel,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             fontWeight: FontWeight.w600,
             color: context.colorScheme.onSurface,
@@ -1031,6 +1168,9 @@ class _OpenActionsRow extends StatelessWidget {
       child: InkWell(
         key: const ValueKey('my-report-open-actions'),
         borderRadius: borderRadius,
+        // `/actions` is a StatefulShellRoute branch, not a poppable page.
+        // Pushing it from this root-level detail route leaves the router with
+        // no valid page (red error screen), so switch to the Aksi tab instead.
         onTap: () => context.go(Routes.actionAgenda),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -1148,6 +1288,7 @@ class _CompletionProofDetails extends StatelessWidget {
           _ReportPhoto(
             photoPaths: proof.photoPaths,
             photoKey: const ValueKey('my-report-proof-photo'),
+            semanticLabel: context.tr('my_reports.photo_proof_semantics'),
           ),
         ],
         const SizedBox(height: 12),
@@ -1270,11 +1411,14 @@ class _SectionCard extends StatelessWidget {
             Icon(icon, size: 18, color: scheme.primary),
             const SizedBox(width: AppDimens.spacingSM),
             Expanded(
-              child: Text(
-                title,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: scheme.onSurface,
+              child: Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
                 ),
               ),
             ),

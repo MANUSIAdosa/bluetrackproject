@@ -66,6 +66,9 @@ abstract final class Routes {
 
   static String myReportDetailUrl(String reportId) => '/my-reports/$reportId';
 
+  static String myReportDetailProofUrl(String reportId) =>
+      '/my-reports/$reportId?proof=1';
+
   /// Whether [location] would resolve to a registered route. Segments match
   /// either literally or when the template segment is a `:param` slot. P13
   /// notification targets call this before pushing, so a mock row pointing at

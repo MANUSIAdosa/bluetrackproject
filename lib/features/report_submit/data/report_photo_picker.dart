@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/utils/report_photo_preview_cache.dart';
+
 /// Where the user wants to pick a photo from.
 enum ReportPhotoSource { camera, gallery }
 
@@ -75,14 +77,20 @@ class ImagePickerReportPhotoPicker implements ReportPhotoPicker {
         final file = await _picker.pickImage(source: ImageSource.camera);
         if (file == null) return const ReportPhotoPickResult();
         final path = file.path.trim();
-        return ReportPhotoPickResult(paths: path.isEmpty ? const [] : [path]);
+        if (path.isEmpty) return const ReportPhotoPickResult();
+        await _rememberPreview(file, path);
+        return ReportPhotoPickResult(paths: [path]);
       }
 
       final files = await _picker.pickMultiImage(limit: remaining);
-      final paths = files
-          .map((file) => file.path.trim())
-          .where((path) => path.isNotEmpty)
-          .toList();
+      final paths = <String>[
+        for (final file in files)
+          if (file.path.trim().isNotEmpty) file.path.trim(),
+      ];
+      for (final file in files) {
+        final path = file.path.trim();
+        if (path.isNotEmpty) await _rememberPreview(file, path);
+      }
       return ReportPhotoPickResult(
         paths: paths.take(remaining).toList(),
         truncated: paths.length > remaining,
@@ -94,6 +102,16 @@ class ImagePickerReportPhotoPicker implements ReportPhotoPicker {
       return const ReportPhotoPickResult.failure(
         ReportPhotoFailure.unavailable,
       );
+    }
+  }
+
+  /// Keeps the picked bytes for the preview. A read failure must not discard
+  /// the picked path; the platform image widget can still try the path.
+  Future<void> _rememberPreview(XFile file, String path) async {
+    try {
+      rememberReportPhotoPreview(path, await file.readAsBytes());
+    } catch (_) {
+      // Preview falls back to Image.file / Image.network.
     }
   }
 

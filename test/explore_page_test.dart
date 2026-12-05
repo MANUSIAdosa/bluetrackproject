@@ -393,6 +393,30 @@ void main() {
     expect(savedButton(tester).saved, isFalse);
   });
 
+  testWidgets('search hides the category rail and ignores its selection until '
+      'the query clears', (tester) async {
+    await pumpExplore(tester, projects: FakeProjectRepository(twoCategories()));
+
+    await tapCategory(tester, 'karang');
+    expect(categorySelector(tester).selectedId, 'karang');
+
+    await tester.enterText(find.byType(TextField), 'Penyu');
+    await pumpFrames(tester);
+
+    // Search is a temporary scope: the rail disappears and the query reaches
+    // projects outside the previously selected category.
+    expect(find.byType(CategorySelector), findsNothing);
+    expect(find.text('Penyu Hijau'), findsWidgets);
+
+    await tester.enterText(find.byType(TextField), '');
+    await pumpFrames(tester);
+
+    // Clearing the search brings the rail back with the original selection.
+    expect(categorySelector(tester).selectedId, 'karang');
+    expect(find.text('Penyu Hijau'), findsNothing);
+    expect(find.text('Pemulihan Karang Razak'), findsWidgets);
+  });
+
   testWidgets('the clearer empty copy fits a 320dp phone at large text', (
     tester,
   ) async {
@@ -695,12 +719,13 @@ void main() {
 
     await tapSavedScope(tester);
     await tapCategory(tester, 'karang');
-    await tester.enterText(find.byType(TextField), 'Penyu');
+    await tester.enterText(find.byType(TextField), 'tidak-ada-hasil');
     await pumpFrames(tester);
 
-    // The dead-end is gone: the count and the tokens stay.
+    // The dead-end is gone: the count stays, while the category rail is hidden
+    // during an active search.
     expect(find.byType(EmptyState), findsOneWidget);
-    expect(find.byType(CategorySelector), findsOneWidget);
+    expect(find.byType(CategorySelector), findsNothing);
     expect(find.byKey(const ValueKey('explore.resultsCount')), findsOneWidget);
     expect(
       find.text(

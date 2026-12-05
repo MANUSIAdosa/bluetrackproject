@@ -453,6 +453,27 @@ void main() {
       expect(find.text('Lebih lama'), findsOneWidget);
     });
 
+    testWidgets('back button returns to Explore on a cold entry', (
+      tester,
+    ) async {
+      await pumpNotifications(
+        tester,
+        extra: [
+          GoRoute(
+            path: Routes.explore,
+            builder: (context, state) =>
+                const Scaffold(body: Text('explore-page')),
+          ),
+        ],
+      );
+
+      expect(find.byTooltip('Kembali'), findsOneWidget);
+      await tester.tap(find.byTooltip('Kembali'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('explore-page'), findsOneWidget);
+    });
+
     testWidgets('items show title, body, time and blue dots for unread', (
       tester,
     ) async {

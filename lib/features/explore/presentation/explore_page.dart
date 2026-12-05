@@ -368,10 +368,13 @@ class _ExplorePageState extends State<ExplorePage> {
   }) {
     final saved = SavedProjectsController.instance.ids;
     final mapData = _mapData;
+    // Search is a temporary scope of its own: the category row is hidden while
+    // it is active and its selection is restored when the query clears.
+    final effectiveCategory = query.isEmpty ? selection.category : 'semua';
     return _all.where((p) {
       final matchesSaved = !savedScope || saved.contains(p.id);
       final matchesCategory =
-          selection.category == 'semua' || p.category == selection.category;
+          effectiveCategory == 'semua' || p.category == effectiveCategory;
       final matchesQuery =
           query.isEmpty ||
           p.title.toLowerCase().contains(query) ||
@@ -519,8 +522,8 @@ class _ExplorePageState extends State<ExplorePage> {
               count: visible.length,
               mapMode: true,
               onViewChanged: _setMapMode,
-              categoryId: _category,
-              onCategoryPressed: _pickCategory,
+              categoryId: _query.isEmpty ? _category : null,
+              onCategoryPressed: _query.isEmpty ? _pickCategory : null,
             ),
             if (_selection.activeCount > 0)
               ActiveFilterBar(
@@ -592,16 +595,11 @@ class _ExplorePageState extends State<ExplorePage> {
     return [
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppDimens.spacingLG),
-        child: Text(
-          context.tr('explore.forYou'),
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-            // 12/700 ocean is 4.10:1 on white; the deeper tone is AA.
-            color: context.colorScheme.onPrimaryContainer,
-          ),
-        ),
+        // The deck is a section like "Proyek lainnya"; sharing the heading role
+        // keeps the reading order legible instead of making it a small tag.
+        child: exploreSectionHeader(context, context.tr('explore.forYou')),
       ),
-      const SizedBox(height: AppDimens.spacingMD),
+      const SizedBox(height: AppDimens.spacingSM),
       ForYouList(projects: forYou, onSavedChanged: () => setState(() {})),
     ];
   }
@@ -712,7 +710,7 @@ class _ExplorePageState extends State<ExplorePage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   ..._listControls(context, visible.length),
-                  _categoryControls(),
+                  if (_query.isEmpty) _categoryControls(),
                 ],
               ),
             ),
@@ -794,8 +792,8 @@ class _ExplorePageState extends State<ExplorePage> {
           // The results line and the category rail come first, directly
           // under the Daftar/Peta switch; the personal deck follows.
           ..._listControls(context, visible.length),
-          _categoryControls(),
-          if (_interests.isNotEmpty && !_hasInterestMatch)
+          if (_query.isEmpty) _categoryControls(),
+          if (_query.isEmpty && _interests.isNotEmpty && !_hasInterestMatch)
             Padding(
               // A distinct notice group needs the same 16dp separation from
               // the interest deck that other section groups get from theirs.
@@ -866,14 +864,14 @@ class _ExplorePageState extends State<ExplorePage> {
             ..._interestDeck(context, forYou),
           ],
           if (others.isNotEmpty) ...[
-            const SizedBox(height: AppDimens.spacingMD),
+            const SizedBox(height: AppDimens.spacingLG),
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppDimens.spacingLG,
               ),
               child: exploreSectionHeader(context, sectionTitle),
             ),
-            const SizedBox(height: AppDimens.spacingMD),
+            const SizedBox(height: AppDimens.spacingSM),
             ...cardRows(page),
           ],
           // Small placeholder while the next page is appended.

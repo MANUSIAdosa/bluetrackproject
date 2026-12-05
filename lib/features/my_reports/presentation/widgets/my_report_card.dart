@@ -4,6 +4,7 @@ import 'package:flutter/semantics.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/report_metadata_chip.dart';
+import '../../../../shared/widgets/report_photo_image.dart';
 import '../../../project/domain/report.dart';
 import '../../../project/presentation/p04_format.dart';
 import '../../../project/presentation/p04_report_visuals.dart';
@@ -251,8 +252,8 @@ class _LeadingVisual extends StatelessWidget {
       image: true,
       label: context.tr('my_reports.card_photo_semantics'),
       child: ExcludeSemantics(
-        child: Image.asset(
-          report.photoPaths.first,
+        child: reportPhotoImage(
+          path: report.photoPaths.first,
           cacheWidth: (88 * MediaQuery.devicePixelRatioOf(context)).round(),
           fit: BoxFit.cover,
           errorBuilder: (_, _, _) => placeholder,
