@@ -1,0 +1,18 @@
+{
+  "_todo": "Partial mock profile for contribution badge development.",
+  "monthlyGoal": 15,
+  "months": [
+    { "month": "2025-11-01", "reports": 0, "actions": 0, "wasteKg": 0, "supportAmount": 0 },
+    { "month": "2025-12-01", "reports": 0, "actions": 0, "wasteKg": 0, "supportAmount": 0 },
+    { "month": "2026-01-01", "reports": 0, "actions": 0, "wasteKg": 0, "supportAmount": 0 },
+    { "month": "2026-02-01", "reports": 0, "actions": 0, "wasteKg": 0, "supportAmount": 0 },
+    { "month": "2026-03-01", "reports": 0, "actions": 0, "wasteKg": 0, "supportAmount": 0 },
+    { "month": "2026-04-01", "reports": 0, "actions": 0, "wasteKg": 0, "supportAmount": 0 },
+    { "month": "2026-05-01", "reports": 0, "actions": 0, "wasteKg": 0, "supportAmount": 0 },
+    { "month": "2026-06-01", "reports": 0, "actions": 0, "wasteKg": 0, "supportAmount": 0 },
+    { "month": "2026-07-01", "reports": 0, "actions": 0, "wasteKg": 0, "supportAmount": 0 },
+    { "month": "2026-08-01", "reports": 1, "actions": 0, "wasteKg": 4.0, "supportAmount": 250000 },
+    { "month": "2026-09-01", "reports": 1, "actions": 0, "wasteKg": 4.0, "supportAmount": 0 },
+    { "month": "2026-10-01", "reports": 1, "actions": 0, "wasteKg": 4.5, "supportAmount": 0 }
+  ]
+}
