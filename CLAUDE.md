@@ -14,6 +14,7 @@ flutter analyze                    # must be clean
 flutter test                       # full suite
 flutter test test/donation_trace_page_test.dart
 flutter test test/donation_trace_page_test.dart --plain-name "opens the project reports tab"
+flutter test test/my_reports_page_test.dart
 flutter test --update-goldens test/_p08_visual_check_test.dart
 flutter run                        # targets currently configured: Android, web
 flutter build apk
@@ -23,12 +24,14 @@ dart format lib test
 
 Asset directories must be registered under `flutter: assets:` in `pubspec.yaml`; when adding a new directory, run `flutter pub get` afterwards or asset loads fail.
 
+`dart format lib test` reformats the whole tree and can create unrelated diffs; format only the paths you touched when scope matters.
+
 ## Architecture
 
 ### Bootstrap
 
 - `lib/main.dart` initializes Hive (box `saved_projects`), loads `SavedProjectsController`, reads the onboarding flag from `shared_preferences`, initializes `AuthController`, starts `OfflineController` (real connectivity via `connectivity_plus`), then runs `ProviderScope(child: BlueTrackApp(...))`.
-- `lib/app/app.dart` builds `MaterialApp.router` with `buildAppTheme()`, `AppLocalizations`, and `createRouter(onboardingDone:)`. It pins `locale: const Locale('en')` as the current default; ID copy still exists in `AppLocalizations` and the mock JSON, but there is no runtime language switch in Settings yet.
+- `lib/app/app.dart` builds `MaterialApp.router` with `buildAppTheme()`, `AppLocalizations`, and `createRouter(onboardingDone:)`. It pins `locale: const Locale('id')` at runtime; English copy still exists in `AppLocalizations` and the mock JSON, but there is no runtime language switch in Settings. `AGENTS.md` still says English — trust the code here.
 - `lib/core/config/app_config.dart` is the single source for fixed values: Release 2 flag, storage keys, revised onboarding interest ids, mock OTP rules, donation amounts/presets, mock page size, report-wizard map centre and simulated submission values, and `TabConfig` (bottom-nav tab list and count). Never duplicate these values inside widgets.
 
 ### Routing and navigation
@@ -56,7 +59,7 @@ Asset directories must be registered under `flutter: assets:` in `pubspec.yaml`;
 
 ### Localization, theme, formatting
 
-- `lib/core/localization/app_localizations.dart` is a custom map-based ID/EN implementation, not ARB/intl. Access strings with `context.tr('key', {'n': '2'})`; never hardcode user-facing text. Every new key must be added to both `id` and `en` maps — `test/localization_test.dart` enforces key parity, non-empty values, and matching `{placeholders}`. The app currently ships with English as the pinned default locale (`lib/app/app.dart`); don't assume Indonesian is the runtime default.
+- `lib/core/localization/app_localizations.dart` is a custom map-based ID/EN implementation, not ARB/intl. Access strings with `context.tr('key', {'n': '2'})`; never hardcode user-facing text. Every new key must be added to both `id` and `en` maps — `test/localization_test.dart` enforces key parity, non-empty values, and matching `{placeholders}`. The app ships with Indonesian as the runtime default (`Locale('id')` in `lib/app/app.dart`), so tests and screenshots start in Indonesian.
 - `lib/core/theme/app_colors.dart` defines `AppColors` and `AppDimens` (16dp padding, 16dp card radius). `app_theme.dart` builds the Material 3 theme (Plus Jakarta Sans, ocean/teal/coral, component themes).
 - `Formatters` in `lib/core/utils/formatters.dart` formats currency, dates, numbers, and notification timestamps by active locale. Use it instead of formatting inline.
 
@@ -66,6 +69,7 @@ Asset directories must be registered under `flutter: assets:` in `pubspec.yaml`;
 - `lib/shared/widgets/` holds reusable widgets used across features (`PrimaryButton`, `ProjectCard`, `ProgressRing`, `FilterChipRow`, `ProgressBar`, `StepIndicator`, `VerifiedBadge`, `CategoryIcon`, `EmptyState`, `ErrorState`, `Skeleton`, `OfflineBanner`, `LoginPromptCard`, `NotificationBell`, `DonationTimeline`, …). Reuse them; never copy a widget into a feature folder.
 - Pages live under `lib/features/<feature>/presentation/`, with feature-only widgets in `presentation/widgets/`.
 - Pages handle loading, empty, error, offline, and login-required states through the shared widgets.
+- My Reports is a routed surface: the list (`my_reports_page.dart`) uses the image-left card in `widgets/my_report_card.dart` and a horizontal `ChoiceChip` status rail; tapping a card pushes `/my-reports/:reportId` (`my_report_detail_page.dart`), not a bottom sheet. `MyReportsStore` is the session source; deep links resolve one report through `ReportRepository.getReportById`. The old detail sheet and status filter sheet no longer exist.
 
 ### Testing
 
@@ -73,7 +77,7 @@ Asset directories must be registered under `flutter: assets:` in `pubspec.yaml`;
 - Widget tests assert rendered Indonesian/English copy and stable `ValueKey` names (for example `p08-view-reports`). Visual checks/goldens live in `test/goldens/`; regenerate intentionally after visual changes with `--update-goldens` and review the PNG. Failure diffs land in `test/failures/`.
 - `test/_tmp_explore_*_test.dart` are committed scratch visual/scale probes (goldens + small-phone overflow checks), not feature acceptance tests. Their failures are currently out of sync with the Explore UI — don't treat them as regressions in a feature change, and don't regenerate them casually.
 - Tests that touch Hive must initialize it against a temp directory first (see `test/routes_test.dart`). The app shell cannot always `pumpAndSettle` because Explore contains non-settling animation; fixed `pump(Duration)` calls are used there.
-- Known test state (2026-11-29): `test/notifications_test.dart` passes 35/35; the full suite hangs on an Explore saved-scope test and has stale golden/UI failures — see `AGENTS.md` §6 before claiming the suite is green.
+- Known test state (2026-12-05): My Reports + localization pass (25/25). `test/p04_reports_tab_test.dart` test "period chips refilter the metrics, chart and list" fails at HEAD (confirmed in a clean worktree) and is unrelated. The full suite still hangs/has stale goldens per `AGENTS.md` §6 (2026-11-29) — run targeted suites and don't claim the suite is green.
 
 ## Token Efficiency Rules
 
