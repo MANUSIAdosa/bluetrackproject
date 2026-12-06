@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/router/routes.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_page_bar.dart';
@@ -55,12 +56,12 @@ const String _countryCode = '+62';
 /// Compact country list for the identifier prefix. `+62` stays first because
 /// it is the default; the list is intentionally short instead of a full
 /// worldwide picker, which would need extra data or a dependency.
-const List<({String code, String label})> _dialCodes = [
-  (code: '+62', label: 'ID'),
-  (code: '+60', label: 'MY'),
-  (code: '+65', label: 'SG'),
-  (code: '+61', label: 'AU'),
-  (code: '+63', label: 'PH'),
+const List<({String code, String label, String flag})> _dialCodes = [
+  (code: '+62', label: 'ID', flag: '🇮🇩'),
+  (code: '+60', label: 'MY', flag: '🇲🇾'),
+  (code: '+65', label: 'SG', flag: '🇸🇬'),
+  (code: '+61', label: 'AU', flag: '🇦🇺'),
+  (code: '+63', label: 'PH', flag: '🇵🇭'),
 ];
 
 /// P02 — Login and account verification.
@@ -68,7 +69,8 @@ const List<({String code, String label})> _dialCodes = [
 /// Email and phone live on one page, separated by a thin "OR" rule: the user
 /// fills whichever channel they prefer and taps Continue. The mock 6-digit
 /// code (123456) is then entered on the OTP step, which replaces the form in
-/// place. On success the page returns to the origin via `redirect`.
+/// place. On success, Dampakku and Profil continue to Explore; every other
+/// origin returns via `redirect`.
 ///
 /// The page stays top-aligned and scrollable. A centred form is what the
 /// mobile keyboard covers, so the heading starts near the app bar and the
@@ -77,7 +79,8 @@ const List<({String code, String label})> _dialCodes = [
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key, this.redirect});
 
-  /// Original location to return to after sign-in (P02 behavior).
+  /// Origin to return to after sign-in. Dampakku and Profil are the exception:
+  /// they continue to Explore so the signed-in tabs start from the main feed.
   final String? redirect;
 
   @override
@@ -274,6 +277,19 @@ class _LoginPageState extends State<LoginPage> {
     _showCodeSentSnackBar();
   }
 
+  /// Dampakku and Profil are browse destinations, so a successful sign-in
+  /// continues to Explore. Other protected flows keep their return path.
+  String _postLoginLocation() {
+    final redirect = widget.redirect;
+    if (redirect == null || redirect.isEmpty) return Routes.explore;
+
+    final path = Uri.tryParse(redirect)?.path;
+    if (path == Routes.impact || path == Routes.profile) {
+      return Routes.explore;
+    }
+    return redirect;
+  }
+
   Future<void> _verify() async {
     if (_otpLocked || _loading || _otpCode.length != 6) return;
     final identifier = _identifier;
@@ -291,12 +307,7 @@ class _LoginPageState extends State<LoginPage> {
     if (_otpCode == AppConfig.mockOtp) {
       await AuthController.instance.signIn(identifier);
       if (!mounted) return;
-      final redirect = widget.redirect;
-      if (redirect != null && redirect.isNotEmpty) {
-        context.go(redirect);
-      } else {
-        context.go('/explore');
-      }
+      context.go(_postLoginLocation());
       return;
     }
 
@@ -628,6 +639,13 @@ class _DialCodePrefix extends StatelessWidget {
   final String code;
   final ValueChanged<String> onChanged;
 
+  String get _selectedFlag {
+    for (final entry in _dialCodes) {
+      if (entry.code == code) return entry.flag;
+    }
+    return '';
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedSize(
@@ -649,12 +667,29 @@ class _DialCodePrefix extends StatelessWidget {
                     for (final entry in _dialCodes)
                       PopupMenuItem<String>(
                         value: entry.code,
-                        child: Text('${entry.label}  ${entry.code}'),
+                        child: Row(
+                          children: [
+                            Text(
+                              entry.flag,
+                              semanticsLabel: entry.label,
+                              style: const TextStyle(fontSize: 18, height: 1),
+                            ),
+                            const SizedBox(width: 10),
+                            Text('${entry.label}  ${entry.code}'),
+                          ],
+                        ),
                       ),
                   ],
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      ExcludeSemantics(
+                        child: Text(
+                          _selectedFlag,
+                          style: const TextStyle(fontSize: 18, height: 1),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
                       Text(
                         code,
                         style: const TextStyle(

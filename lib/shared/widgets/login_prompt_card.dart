@@ -7,7 +7,8 @@ import 'primary_button.dart';
 
 /// Shared login prompt card (P02/P06 and protected tabs).
 ///
-/// Preserves the origin: after sign-in the user returns to [returnLocation].
+/// Uses [returnLocation] as the sign-in origin. Dampakku and Profil are the
+/// exception: their sign-in continues to Explore (handled by LoginPage).
 class LoginPromptCard extends StatelessWidget {
   const LoginPromptCard({
     super.key,

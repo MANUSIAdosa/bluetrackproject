@@ -190,7 +190,14 @@ class _DonateAmountPageState extends State<DonateAmountPage> {
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: InputDecoration(
-                  prefixText: 'Rp ',
+                  prefixIcon: const Padding(
+                    padding: EdgeInsetsDirectional.only(start: 16, end: 8),
+                    child: Text('Rp'),
+                  ),
+                  prefixIconConstraints: const BoxConstraints(
+                    minWidth: 0,
+                    minHeight: 0,
+                  ),
                   hintText: '0',
                   errorText: _showAmountError
                       ? context.tr('donate.amountInvalid')
