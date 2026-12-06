@@ -51,6 +51,10 @@ GoRouter buildLoginRouter({String initialLocation = '/auth'}) {
         path: '/impact',
         builder: (context, state) => const Scaffold(body: Text('IMPACT')),
       ),
+      GoRoute(
+        path: '/profile',
+        builder: (context, state) => const Scaffold(body: Text('PROFILE')),
+      ),
     ],
   );
 }
@@ -356,6 +360,7 @@ void main() {
     await tester.enterText(identifierField(), '8123456789');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('auth_dial_code')), findsOneWidget);
+    expect(find.text('🇮🇩'), findsOneWidget);
     expect(find.text('+62'), findsOneWidget);
   });
 
@@ -874,9 +879,27 @@ void main() {
     expect(find.text('IMPACT'), findsOneWidget);
   });
 
-  testWidgets('kode OTP yang benar menandai masuk dan kembali ke redirect', (
-    tester,
-  ) async {
+  testWidgets(
+    'kode OTP yang benar kembali ke redirect selain Dampakku/Profil',
+    (tester) async {
+      await tester.pumpWidget(
+        wrapRouter(buildLoginRouter(initialLocation: '/auth?redirect=/origin')),
+      );
+      await tester.pumpAndSettle();
+
+      await openOtpWithEmail(tester);
+      await enterOtp(tester, '123456');
+
+      expect(AuthController.instance.signedIn, isTrue);
+      expect(find.byType(LoginPage), findsNothing);
+      expect(find.text('MASUK'), findsOneWidget);
+
+      final token = await AuthRepository.instance.readToken();
+      expect(token, contains('penyayang@contoh.id'));
+    },
+  );
+
+  testWidgets('login dari Dampakku diteruskan ke Explore', (tester) async {
     await tester.pumpWidget(
       wrapRouter(buildLoginRouter(initialLocation: '/auth?redirect=/impact')),
     );
@@ -885,12 +908,23 @@ void main() {
     await openOtpWithEmail(tester);
     await enterOtp(tester, '123456');
 
-    expect(AuthController.instance.signedIn, isTrue);
     expect(find.byType(LoginPage), findsNothing);
-    expect(find.text('IMPACT'), findsOneWidget);
+    expect(find.text('EXPLORE'), findsOneWidget);
+    expect(find.text('IMPACT'), findsNothing);
+  });
 
-    final token = await AuthRepository.instance.readToken();
-    expect(token, contains('penyayang@contoh.id'));
+  testWidgets('login dari Profil diteruskan ke Explore', (tester) async {
+    await tester.pumpWidget(
+      wrapRouter(buildLoginRouter(initialLocation: '/auth?redirect=/profile')),
+    );
+    await tester.pumpAndSettle();
+
+    await openOtpWithEmail(tester);
+    await enterOtp(tester, '123456');
+
+    expect(find.byType(LoginPage), findsNothing);
+    expect(find.text('EXPLORE'), findsOneWidget);
+    expect(find.text('PROFILE'), findsNothing);
   });
 
   testWidgets(
