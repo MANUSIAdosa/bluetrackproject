@@ -15,8 +15,9 @@ import '../monitoring_format.dart';
 /// The chart only draws [monitoringWindow]: a line for continuous readings and
 /// a bar chart for density. Under it, [MonitoringFormat.summary] states the
 /// change inside the same window, so “dalam {n} bulan terakhir” always matches
-/// the points on screen. Changing the filter or card updates the chart in the
-/// same frame, with no page navigation and no scrolling.
+/// the points on screen. The chart is the direct neighbour of the indicator
+/// list: changing a row updates it in the same frame, with no page navigation
+/// and no scroll back to a separate card section.
 class MonitoringTrendChart extends StatelessWidget {
   const MonitoringTrendChart({
     super.key,
@@ -36,6 +37,7 @@ class MonitoringTrendChart extends StatelessWidget {
     final series = indicator.seriesFor(region.id);
     final window = monitoringWindow(series, range.months);
     final name = context.tr(indicator.nameKey);
+    final chartName = _sentenceCase(name);
     final change = monitoringChangeWithinWindow(
       series,
       months: range.months,
@@ -57,6 +59,12 @@ class MonitoringTrendChart extends StatelessWidget {
       months: range.months,
       regionName: region.name,
     );
+    final meta = [
+      if (indicator.unit.isNotEmpty)
+        context.tr('monitoring_chart_unit', {'unit': indicator.unit}),
+      if (indicator.type != MonitoringIndicatorType.bar)
+        context.tr('monitoring_chart_axisNote'),
+    ].join(' · ');
 
     return Card(
       child: Padding(
@@ -65,7 +73,7 @@ class MonitoringTrendChart extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              context.tr('monitoring_chart_title', {'indicator': name}),
+              context.tr('monitoring_chart_title', {'indicator': chartName}),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 4),
@@ -80,12 +88,13 @@ class MonitoringTrendChart extends StatelessWidget {
                 color: AppColors.textSecondary,
               ),
             ),
-            if (indicator.unit.isNotEmpty) ...[
+            if (meta.isNotEmpty) ...[
               const SizedBox(height: 2),
               Text(
-                context.tr('monitoring_chart_unit', {'unit': indicator.unit}),
+                meta,
+                key: const ValueKey('monitoring-chart-meta'),
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: 11,
                   height: 1.4,
                   color: AppColors.textSecondary,
                 ),
@@ -94,7 +103,7 @@ class MonitoringTrendChart extends StatelessWidget {
             const SizedBox(height: AppDimens.gap),
             if (window.length < 2)
               SizedBox(
-                height: 220,
+                height: _chartHeight(context),
                 child: EmptyState(
                   key: const ValueKey('monitoring-chart-empty'),
                   icon: Icons.show_chart,
@@ -110,10 +119,15 @@ class MonitoringTrendChart extends StatelessWidget {
                   regionName: region.name,
                   months: range.months,
                 ),
-                child: SizedBox(
+                child: RepaintBoundary(
                   key: const ValueKey('monitoring-chart'),
-                  height: 220,
-                  child: _chart(context, lang, window),
+                  child: SizedBox(
+                    height: _chartHeight(context),
+                    child: Padding(
+                      padding: _chartInsets(context),
+                      child: _chart(context, lang, window),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: AppDimens.gap),
@@ -135,6 +149,34 @@ class MonitoringTrendChart extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// Axis labels scale with the text setting; give the plot more room at
+  /// 200% so the numbers do not wrap into one glyph per line.
+  double _chartHeight(BuildContext context) {
+    final boost = _axisBoost(context);
+    return 220 + boost * 90;
+  }
+
+  /// fl_chart centres the extreme axis labels on the plot edge, so keep a
+  /// little breathing room or the top and last labels are half clipped.
+  EdgeInsets _chartInsets(BuildContext context) {
+    final boost = _axisBoost(context);
+    return EdgeInsets.only(top: 8 + boost * 8, right: 12 + boost * 12);
+  }
+
+  double _axisBoost(BuildContext context) {
+    return (MediaQuery.textScalerOf(context).scale(11) / 11 - 1)
+        .clamp(0.0, 1.0)
+        .toDouble();
+  }
+
+  /// Chart titles read as sentences: “Tren suhu permukaan laut”, not
+  /// “Tren Suhu permukaan laut”. The indicator label itself stays title-cased
+  /// wherever it names a control or a card.
+  static String _sentenceCase(String value) {
+    if (value.isEmpty) return value;
+    return value[0].toLowerCase() + value.substring(1);
   }
 
   Widget _chart(
@@ -234,7 +276,9 @@ class _ChartLayout {
 
   FlTitlesData _titles(BuildContext context) {
     // Twelve month labels collide on a 360dp screen, so keep every other one.
-    final labelInterval = window.length <= 6 ? 1 : 2;
+    // At 200% text the six-month row needs the same treatment.
+    final axisScale = MediaQuery.textScalerOf(context).scale(11) / 11;
+    final labelInterval = window.length <= 6 && axisScale < 1.4 ? 1 : 2;
     return FlTitlesData(
       topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
       rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
@@ -242,7 +286,7 @@ class _ChartLayout {
         sideTitles: SideTitles(
           showTitles: true,
           interval: _interval,
-          reservedSize: 40,
+          reservedSize: 40 + (axisScale - 1).clamp(0.0, 1.0).toDouble() * 32,
           getTitlesWidget: (value, meta) {
             return SideTitleWidget(
               meta: meta,
@@ -254,7 +298,7 @@ class _ChartLayout {
                   lang: lang,
                 ),
                 style: const TextStyle(
-                  fontSize: 10,
+                  fontSize: 11,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textSecondary,
                 ),
@@ -267,16 +311,20 @@ class _ChartLayout {
         sideTitles: SideTitles(
           showTitles: true,
           interval: 1,
-          reservedSize: 28,
+          reservedSize: 28 + (axisScale - 1).clamp(0.0, 1.0).toDouble() * 18,
           getTitlesWidget: (value, meta) {
             final index = value.round();
             if (index < 0 || index >= window.length) {
               return const SizedBox.shrink();
             }
             // Keep every label on short windows, every other one on twelve
-            // months, but never drop the newest month.
+            // months, but never drop the newest month. Drop the label before
+            // it when that would leave two labels on adjacent points.
+            final lastIndex = window.length - 1;
             final keep =
-                index % labelInterval == 0 || index == window.length - 1;
+                index == lastIndex ||
+                (index % labelInterval == 0 &&
+                    lastIndex - index >= labelInterval);
             if (labelInterval > 1 && !keep) {
               return const SizedBox.shrink();
             }
@@ -286,7 +334,7 @@ class _ChartLayout {
               child: Text(
                 MonitoringFormat.monthShort(window[index].month, lang),
                 style: const TextStyle(
-                  fontSize: 10,
+                  fontSize: 11,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textSecondary,
                 ),

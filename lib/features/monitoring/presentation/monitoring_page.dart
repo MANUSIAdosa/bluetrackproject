@@ -9,19 +9,25 @@ import '../../../shared/widgets/offline_banner.dart';
 import '../../../shared/widgets/skeleton.dart';
 import '../data/monitoring_repository.dart';
 import '../domain/monitoring.dart';
-import 'widgets/monitoring_filter_card.dart';
+import 'widgets/monitoring_filter_bar.dart';
 import 'widgets/monitoring_indicator_card.dart';
 import 'widgets/monitoring_info_sheet.dart';
 import 'widgets/monitoring_trend_chart.dart';
 
-/// P01 “Pemantauan Laut” — one scrollable screen with a filter, five indicator
-/// cards, a trend chart, and an information sheet.
+/// P01 “Pemantauan Laut” — a compact filter bar, five selectable indicator
+/// rows, and the selected trend chart in the same reading path.
 ///
-/// The page owns the whole selection state (region, period, selected card) and
-/// recomputes the window locally, so changing a filter or card updates the
-/// chart immediately without refetching or leaving the screen. The
-/// information sheet is a modal bottom sheet, not a new route, which keeps the
-/// filter and scroll position intact when it closes.
+/// The page owns the whole selection state (region, period, selected indicator)
+/// and recomputes the window locally, so changing a filter or row updates the
+/// chart immediately without refetching or leaving the screen. The chart sits
+/// directly below the list instead of after a two-column grid, so its title and
+/// first plot enter the initial 390×844 viewport and the full chart is one short
+/// scroll away. The filter is fixed at normal text sizes and scrolls above
+/// 140%, where it would otherwise cover most of the screen.
+///
+/// The page is a root-level detail screen: it has an app-bar back button and no
+/// bottom navigation. It is opened from the Explore app-bar quick access and
+/// from the Dampakku sea-data entry; closing it returns to that origin.
 class MonitoringPage extends StatefulWidget {
   const MonitoringPage({
     super.key,
@@ -112,32 +118,32 @@ class _MonitoringPageState extends State<MonitoringPage> {
     setState(() => _indicatorId = indicatorId);
   }
 
-  void _reset() {
-    final data = _data;
-
-    setState(() {
-      _range = MonitoringRange.defaultRange;
-      if (data != null && data.regions.isNotEmpty) {
-        _regionId = data.regions.first.id;
-      }
-      if (data != null && data.indicators.isNotEmpty) {
-        _indicatorId = data.indicators.first.id;
-      }
-    });
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(context.tr('monitoring_resetDone'))),
-      );
-  }
-
   @override
   Widget build(BuildContext context) {
     final lang = Localizations.localeOf(context).languageCode;
     final data = _data;
+    final largeText = MediaQuery.textScalerOf(context).scale(1) >= 1.4;
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('monitoring_title'))),
+      appBar: AppBar(
+        toolbarHeight: largeText ? 92 : null,
+        title: Text(
+          context.tr('monitoring_title'),
+          maxLines: largeText ? 2 : 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        actions: [
+          if (widget.showInfoAction)
+            IconButton(
+              key: const ValueKey('monitoring.openInfo'),
+              tooltip: context.tr('monitoring_openInfo'),
+              onPressed: data == null || _status != _MonitoringStatus.ready
+                  ? null
+                  : () => showMonitoringInfoSheet(context, data: data),
+              icon: const Icon(Icons.info_outline_rounded),
+            ),
+        ],
+      ),
       body: Column(
         children: [
           OfflineBanner(
@@ -173,8 +179,6 @@ class _MonitoringPageState extends State<MonitoringPage> {
             key: const ValueKey('monitoring-empty'),
             icon: Icons.waves_outlined,
             message: context.tr('monitoring_empty'),
-            actionLabel: context.tr('monitoring_reset'),
-            onAction: _reset,
           ),
         );
       case _MonitoringStatus.ready:
@@ -187,110 +191,115 @@ class _MonitoringPageState extends State<MonitoringPage> {
     final indicator =
         data.indicatorById(_indicatorId ?? '') ?? data.indicators.first;
 
-    return SingleChildScrollView(
-      key: const ValueKey('monitoring-ready'),
-      padding: const EdgeInsets.symmetric(vertical: AppDimens.padding),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppDimens.padding),
-            child: MonitoringFilterCard(
-              regions: data.regions,
-              regionId: region.id,
-              range: _range,
-              onRegionChanged: _onRegionSelected,
-              onRangeChanged: _onRangeSelected,
-              onReset: _reset,
-            ),
-          ),
-          const SizedBox(height: AppDimens.padding),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppDimens.padding),
-            child: _IndicatorHeader(
-              onOpenInfo: widget.showInfoAction
-                  ? () => showMonitoringInfoSheet(context, data: data)
-                  : null,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppDimens.padding),
-            child: _IndicatorGrid(
-              indicators: data.indicators,
-              region: region,
-              range: _range,
-              selectedId: indicator.id,
-              onSelected: _onIndicatorSelected,
-            ),
-          ),
-          if (widget.showTrendChart) ...[
-            const SizedBox(height: AppDimens.padding),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppDimens.padding,
-              ),
-              child: MonitoringTrendChart(
-                indicator: indicator,
-                region: region,
-                range: _range,
-              ),
-            ),
-          ],
-        ],
-      ),
+    final filterBar = MonitoringFilterBar(
+      regions: data.regions,
+      regionId: region.id,
+      range: _range,
+      updatedAt: data.updatedAt,
+      onRegionChanged: _onRegionSelected,
+      onRangeChanged: _onRangeSelected,
     );
-  }
-}
-
-class _IndicatorHeader extends StatelessWidget {
-  const _IndicatorHeader({required this.onOpenInfo});
-
-  final VoidCallback? onOpenInfo;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const _IndicatorHeader(),
+        const SizedBox(height: AppDimens.spacingSM),
+        _IndicatorList(
+          indicators: data.indicators,
+          region: region,
+          range: _range,
+          selectedId: indicator.id,
+          onSelected: _onIndicatorSelected,
+        ),
+        if (widget.showTrendChart) ...[
+          const SizedBox(height: AppDimens.padding),
+          MonitoringTrendChart(
+            indicator: indicator,
+            region: region,
+            range: _range,
+          ),
+        ],
+      ],
+    );
+    const contentPadding = EdgeInsets.fromLTRB(
+      AppDimens.padding,
+      AppDimens.spacingMD,
+      AppDimens.padding,
+      AppDimens.spacingXL,
+    );
+
+    // At 200% text the filter is over a third of the screen. Let it scroll with
+    // the content there instead of permanently covering the rows and chart; at
+    // normal sizes it stays fixed so the period can change while reading.
+    if (MediaQuery.textScalerOf(context).scale(1) >= 1.4) {
+      return ListView(
+        key: const ValueKey('monitoring-ready'),
+        padding: EdgeInsets.zero,
+        children: [
+          filterBar,
+          Padding(padding: contentPadding, child: content),
+        ],
+      );
+    }
+
+    return Column(
+      children: [
+        filterBar,
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                context.tr('monitoring_indicatorsTitle'),
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                context.tr('monitoring_indicatorsSubtitle'),
-                style: const TextStyle(
-                  fontSize: 12,
-                  height: 1.4,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
+          child: SingleChildScrollView(
+            key: const ValueKey('monitoring-ready'),
+            padding: contentPadding,
+            child: content,
           ),
         ),
-        if (onOpenInfo != null)
-          IconButton(
-            key: const ValueKey('monitoring.openInfo'),
-            tooltip: context.tr('monitoring_openInfo'),
-            onPressed: onOpenInfo,
-            icon: const Icon(Icons.info_outline_rounded),
-          ),
       ],
     );
   }
 }
 
-/// Two fixed columns built from rows, so the cards in one row share a height.
-class _IndicatorGrid extends StatelessWidget {
-  const _IndicatorGrid({
+class _IndicatorHeader extends StatelessWidget {
+  const _IndicatorHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final title = Text(
+      context.tr('monitoring_indicatorsTitle'),
+      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+    );
+    final hint = Text(
+      context.tr('monitoring_indicatorsSubtitle'),
+      textAlign: TextAlign.end,
+      style: const TextStyle(
+        fontSize: 11,
+        height: 1.4,
+        color: AppColors.textSecondary,
+      ),
+    );
+
+    if (MediaQuery.textScalerOf(context).scale(1) >= 1.4) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [title, const SizedBox(height: 2), hint],
+      );
+    }
+    return Row(
+      children: [
+        title,
+        const SizedBox(width: AppDimens.spacingSM),
+        Expanded(child: hint),
+      ],
+    );
+  }
+}
+
+/// The five indicators in one card, separated by inset dividers.
+///
+/// A list keeps long Indonesian names legible, removes the orphan fifth tile,
+/// and gives the trend chart a fixed close neighbour: one tap changes a row and
+/// the chart directly below animates in the same viewport. Individual rows do
+/// not carry their own card borders, so the surface hierarchy stays flat.
+class _IndicatorList extends StatelessWidget {
+  const _IndicatorList({
     required this.indicators,
     required this.region,
     required this.range,
@@ -306,50 +315,35 @@ class _IndicatorGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rows = <Widget>[];
-    for (var i = 0; i < indicators.length; i += 2) {
-      final first = indicators[i];
-      final second = i + 1 < indicators.length ? indicators[i + 1] : null;
-      rows.add(
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: _card(context, first)),
-              const SizedBox(width: AppDimens.gap),
-              Expanded(
-                child: second == null
-                    ? const SizedBox.shrink()
-                    : _card(context, second),
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var i = 0; i < indicators.length; i++) ...[
+            MonitoringIndicatorCard(
+              key: ValueKey('monitoring.indicator.${indicators[i].id}'),
+              indicator: indicators[i],
+              region: region,
+              range: range,
+              selected: indicators[i].id == selectedId,
+              onTap: () => onSelected(indicators[i].id),
+            ),
+            if (i < indicators.length - 1)
+              const Divider(
+                height: 1,
+                thickness: 1,
+                indent: 60,
+                color: AppColors.border,
               ),
-            ],
-          ),
-        ),
-      );
-      if (i + 2 < indicators.length) {
-        rows.add(const SizedBox(height: AppDimens.gap));
-      }
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: rows,
-    );
-  }
-
-  Widget _card(BuildContext context, MonitoringIndicator indicator) {
-    return MonitoringIndicatorCard(
-      key: ValueKey('monitoring.indicator.${indicator.id}'),
-      indicator: indicator,
-      region: region,
-      range: range,
-      selected: indicator.id == selectedId,
-      onTap: () => onSelected(indicator.id),
+          ],
+        ],
+      ),
     );
   }
 }
 
-/// Card-shaped placeholders so the loading state keeps the final layout.
+/// Placeholders in the final fixed-bar + list + chart rhythm.
 class _MonitoringLoadingView extends StatelessWidget {
   const _MonitoringLoadingView();
 
@@ -357,81 +351,101 @@ class _MonitoringLoadingView extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       key: const ValueKey('monitoring-loading'),
-      padding: const EdgeInsets.symmetric(vertical: AppDimens.padding),
+      padding: const EdgeInsets.fromLTRB(
+        AppDimens.padding,
+        10,
+        AppDimens.padding,
+        AppDimens.spacingXL,
+      ),
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppDimens.padding),
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AppDimens.padding),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Skeleton(width: 120, height: 16),
-                  const SizedBox(height: AppDimens.gap),
-                  const Skeleton(height: 48, radius: 12),
-                  const SizedBox(height: AppDimens.gap),
-                  const Skeleton(width: 80, height: 12),
-                  const SizedBox(height: 8),
-                  const Skeleton(width: 240, height: 32, radius: 16),
-                ],
-              ),
-            ),
-          ),
+        const Row(
+          children: [
+            Skeleton(width: 54, height: 14),
+            SizedBox(width: AppDimens.spacingSM),
+            Expanded(child: Skeleton(height: 48, radius: 12)),
+          ],
         ),
-        const SizedBox(height: AppDimens.padding),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppDimens.padding),
+        const SizedBox(height: AppDimens.spacingSM),
+        const Row(
+          children: [
+            Skeleton(width: 54, height: 14),
+            SizedBox(width: AppDimens.spacingSM),
+            Expanded(child: Skeleton(height: 40, radius: 20)),
+          ],
+        ),
+        const SizedBox(height: AppDimens.spacingMD),
+        const Row(
+          children: [
+            Skeleton(width: 150, height: 14),
+            Spacer(),
+            Skeleton(width: 76, height: 22, radius: 8),
+          ],
+        ),
+        const SizedBox(height: AppDimens.spacingMD),
+        const Row(
+          children: [
+            Skeleton(width: 90, height: 16),
+            Spacer(),
+            Skeleton(width: 140, height: 12),
+          ],
+        ),
+        const SizedBox(height: AppDimens.spacingSM),
+        Card(
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Skeleton(width: 120, height: 16),
-              const SizedBox(height: 8),
-              const Skeleton(width: 200, height: 12),
+              for (var row = 0; row < 5; row++) ...[
+                const _SkeletonRow(),
+                if (row < 4)
+                  const Divider(
+                    height: 1,
+                    thickness: 1,
+                    indent: 60,
+                    color: AppColors.border,
+                  ),
+              ],
             ],
           ),
         ),
-        const SizedBox(height: AppDimens.gap),
-        for (var row = 0; row < 3; row++) ...[
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppDimens.padding),
-            child: Row(
-              children: const [
-                Expanded(child: _SkeletonCard()),
-                SizedBox(width: AppDimens.gap),
-                Expanded(child: _SkeletonCard()),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppDimens.gap),
-        ],
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: AppDimens.padding),
-          child: Skeleton(height: 220, radius: 16),
-        ),
+        const SizedBox(height: AppDimens.padding),
+        const Skeleton(height: 300, radius: 16),
       ],
     );
   }
 }
 
-class _SkeletonCard extends StatelessWidget {
-  const _SkeletonCard();
+class _SkeletonRow extends StatelessWidget {
+  const _SkeletonRow();
 
   @override
   Widget build(BuildContext context) {
-    return const Card(
-      child: Padding(
-        padding: EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Skeleton(width: 32, height: 32, radius: 16),
-            SizedBox(height: 12),
-            Skeleton(width: 100, height: 14),
-            SizedBox(height: 8),
-            Skeleton(width: 70, height: 22),
-          ],
-        ),
+    return const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: Row(
+        children: [
+          Skeleton(width: 36, height: 36, radius: 18),
+          SizedBox(width: AppDimens.spacingMD),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Skeleton(width: 120, height: 13),
+                SizedBox(height: 6),
+                Skeleton(width: 76, height: 10),
+              ],
+            ),
+          ),
+          SizedBox(width: AppDimens.spacingSM),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Skeleton(width: 72, height: 20),
+              SizedBox(height: 6),
+              Skeleton(width: 60, height: 18, radius: 9),
+            ],
+          ),
+        ],
       ),
     );
   }

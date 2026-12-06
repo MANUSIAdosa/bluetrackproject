@@ -79,7 +79,6 @@ void main() {
       ),
       findsNothing,
     );
-    expect(find.text('Filter'), findsOneWidget);
     expect(find.text('Wilayah'), findsOneWidget);
     expect(find.text('Periode'), findsOneWidget);
     expect(find.text('3 bln'), findsOneWidget);
@@ -87,10 +86,10 @@ void main() {
     expect(find.text('12 bln'), findsOneWidget);
     expect(find.byKey(const ValueKey('monitoring.region')), findsOneWidget);
     expect(find.byKey(const ValueKey('monitoring.range')), findsOneWidget);
-    expect(find.byKey(const ValueKey('monitoring.reset')), findsOneWidget);
+    expect(find.byKey(const ValueKey('monitoring.reset')), findsNothing);
 
     expect(find.text('Indikator'), findsOneWidget);
-    expect(find.text('Ketuk kartu untuk melihat trennya.'), findsOneWidget);
+    expect(find.text('Pilih untuk melihat tren'), findsOneWidget);
     for (final id in _indicatorIds) {
       expect(
         find.byKey(ValueKey('monitoring.indicator.$id')),
@@ -103,18 +102,22 @@ void main() {
     // The first indicator and the default 6-month window are selected.
     expect(_selectedCheckInside('sea_surface_temperature'), findsOneWidget);
     expect(find.byIcon(Icons.check_circle), findsOneWidget);
-    expect(find.text('Tren Suhu permukaan laut'), findsOneWidget);
+    expect(find.text('Tren suhu permukaan laut'), findsOneWidget);
+    expect(find.text('6 bulan terakhir · Wilayah A'), findsOneWidget);
+    expect(find.text('Data contoh'), findsOneWidget);
+    expect(find.textContaining('Diperbarui'), findsOneWidget);
+    expect(find.textContaining('Satuan: °C'), findsOneWidget);
     expect(
-      find.text('6 bulan terakhir · Wilayah A · Data contoh'),
+      find.textContaining('Skala sumbu mengikuti rentang data.'),
       findsOneWidget,
     );
-    expect(find.text('Satuan: °C'), findsOneWidget);
     expect(find.byKey(const ValueKey('monitoring-chart')), findsOneWidget);
     expect(find.byKey(const ValueKey('monitoring-summary')), findsOneWidget);
     expect(
       find.textContaining('dalam 6 bulan terakhir di Wilayah A.'),
       findsOneWidget,
     );
+    expect(find.text('Naik 0,2 °C'), findsOneWidget);
 
     // Region A is “Waspada” for every indicator: status is never colour-only.
     expect(find.text('Waspada'), findsNWidgets(5));
@@ -131,7 +134,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Tren Risiko pemutihan karang'), findsOneWidget);
+    expect(find.text('Tren risiko pemutihan karang'), findsOneWidget);
     expect(_selectedCheckInside('coral_bleaching_risk'), findsOneWidget);
     expect(_selectedCheckInside('sea_surface_temperature'), findsNothing);
     expect(find.byIcon(Icons.check_circle), findsOneWidget);
@@ -162,10 +165,7 @@ void main() {
     expect(find.text('Waspada'), findsNothing);
     expect(find.byIcon(Icons.error_outline), findsNWidgets(5));
     expect(find.text('29,2 °C'), findsOneWidget);
-    expect(
-      find.text('6 bulan terakhir · Wilayah C · Data contoh'),
-      findsOneWidget,
-    );
+    expect(find.text('6 bulan terakhir · Wilayah C'), findsOneWidget);
     expect(
       find.textContaining('dalam 6 bulan terakhir di Wilayah C.'),
       findsOneWidget,
@@ -176,9 +176,9 @@ void main() {
     await tester.tap(find.text('Wilayah D').last);
     await tester.pumpAndSettle();
 
-    // Wilayah D is flat in the fixtures: status stays visible and the trend
-    // sentence says “datar” instead of inventing a direction.
-    expect(find.text('datar dibanding periode sebelumnya'), findsNWidgets(5));
+    // Wilayah D is flat in the fixtures: status stays visible and each row
+    // says “Datar” instead of inventing a direction.
+    expect(find.text('Datar'), findsNWidgets(5));
     expect(
       find.textContaining('relatif datar dalam 6 bulan terakhir di Wilayah D.'),
       findsOneWidget,
@@ -193,10 +193,7 @@ void main() {
     await tester.tap(find.text('12 bln'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('12 bulan terakhir · Wilayah A · Data contoh'),
-      findsOneWidget,
-    );
+    expect(find.text('12 bulan terakhir · Wilayah A'), findsOneWidget);
     expect(
       find.textContaining('dalam 12 bulan terakhir di Wilayah A.'),
       findsOneWidget,
@@ -206,44 +203,14 @@ void main() {
     await tester.tap(find.text('3 bln'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('3 bulan terakhir · Wilayah A · Data contoh'),
-      findsOneWidget,
-    );
+    expect(find.text('3 bulan terakhir · Wilayah A'), findsOneWidget);
     expect(
       find.textContaining('dalam 3 bulan terakhir di Wilayah A.'),
       findsOneWidget,
     );
   });
 
-  testWidgets('reset restores defaults and gives feedback', (tester) async {
-    await _pumpMonitoring(tester);
-
-    await tester.tap(find.byKey(const ValueKey('monitoring.region')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Wilayah C').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('12 bln'));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const ValueKey('monitoring.indicator.sea_water_ph')),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const ValueKey('monitoring.reset')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Wilayah A'), findsOneWidget);
-    expect(
-      find.text('6 bulan terakhir · Wilayah A · Data contoh'),
-      findsOneWidget,
-    );
-    expect(find.text('Tren Suhu permukaan laut'), findsOneWidget);
-    expect(_selectedCheckInside('sea_surface_temperature'), findsOneWidget);
-    expect(find.text('Filter pemantauan diatur ulang.'), findsOneWidget);
-  });
-
-  testWidgets('empty dataset shows the empty state and its reset action', (
+  testWidgets('empty dataset shows the empty state without a reset action', (
     tester,
   ) async {
     await _pumpMonitoring(
@@ -260,10 +227,8 @@ void main() {
     );
     expect(find.byKey(const ValueKey('monitoring-ready')), findsNothing);
 
-    await tester.tap(find.text('Atur ulang'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Filter pemantauan diatur ulang.'), findsOneWidget);
+    expect(find.text('Atur ulang'), findsNothing);
+    expect(find.byKey(const ValueKey('monitoring.reset')), findsNothing);
     expect(find.byKey(const ValueKey('monitoring-empty')), findsOneWidget);
   });
 
@@ -314,11 +279,8 @@ void main() {
     expect(find.text('Sea surface temperature'), findsOneWidget);
     expect(find.text('Watch'), findsNWidgets(5));
     expect(find.text('Wilayah A'), findsOneWidget);
-    expect(find.text('Trend for Sea surface temperature'), findsOneWidget);
-    expect(
-      find.text('Last 6 months · Wilayah A · Sample data'),
-      findsOneWidget,
-    );
+    expect(find.text('Trend for sea surface temperature'), findsOneWidget);
+    expect(find.text('Last 6 months · Wilayah A'), findsOneWidget);
     expect(
       find.textContaining('over the last 6 months in Wilayah A.'),
       findsOneWidget,
@@ -330,6 +292,18 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byKey(const ValueKey('monitoring-ready')), findsOneWidget);
+    expect(find.byType(ChoiceChip), findsNWidgets(3));
+    expect(find.byKey(const ValueKey('monitoring-chart')), findsOneWidget);
+  });
+
+  testWidgets('320dp at 160% text scale keeps the filter usable', (
+    tester,
+  ) async {
+    await _pumpMonitoring(tester, size: const Size(320, 3200), textScale: 1.6);
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(ChoiceChip), findsNWidgets(3));
+    expect(find.text('Pilih untuk melihat tren'), findsOneWidget);
     expect(find.byKey(const ValueKey('monitoring-chart')), findsOneWidget);
   });
 

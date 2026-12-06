@@ -93,8 +93,9 @@ GoRouter createRouter({required bool onboardingDone}) {
         builder: (context, state) => const SettingsPage(),
       ),
       GoRoute(
-        // P01 Pemantauan Laut: one scroll screen, pushed above the shell so the
-        // back button returns to Dampakku.
+        // P01 Pemantauan Laut: a root-level detail screen, pushed above the
+        // shell so back returns to the page that opened it (Explore quick access
+        // or the Dampakku sea-data entry) without a competing bottom nav.
         path: Routes.monitoring,
         parentNavigatorKey: rootKey,
         builder: (context, state) => const MonitoringPage(),

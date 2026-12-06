@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/router/routes.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/empty_state.dart';
@@ -506,6 +507,8 @@ class _ExplorePageState extends State<ExplorePage> {
             },
             filterActiveCount: _selection.activeCount,
             onFilterPressed: _openFilterSheet,
+            onMonitoringPressed: () => context.push(Routes.monitoring),
+            onNotificationsPressed: () => context.push(Routes.notifications),
             saved: _savedScope,
             savedCount: savedCount,
             onSavedChanged: (saved) {

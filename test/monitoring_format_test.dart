@@ -80,20 +80,20 @@ void main() {
     );
 
     expect(
-      MonitoringFormat.trendLabel(id, up, valueWithUnit: '0,4 °C'),
-      'naik 0,4 °C dibanding periode sebelumnya',
+      MonitoringFormat.trendLabel(id, up, valueWithUnit: '0,4 °C', months: 6),
+      'naik 0,4 °C dalam 6 bulan terakhir',
     );
     expect(
-      MonitoringFormat.trendLabel(id, down, valueWithUnit: '0,05'),
-      'turun 0,05 dibanding periode sebelumnya',
+      MonitoringFormat.trendLabel(id, down, valueWithUnit: '0,05', months: 6),
+      'turun 0,05 dalam 6 bulan terakhir',
     );
     expect(
-      MonitoringFormat.trendLabel(id, flat, valueWithUnit: ''),
-      'datar dibanding periode sebelumnya',
+      MonitoringFormat.trendLabel(id, flat, valueWithUnit: '', months: 6),
+      'datar dalam 6 bulan terakhir',
     );
     expect(
-      MonitoringFormat.trendLabel(en, up, valueWithUnit: '0.4 °C'),
-      'up 0.4 °C versus the previous period',
+      MonitoringFormat.trendLabel(en, up, valueWithUnit: '0.4 °C', months: 6),
+      'up 0.4 °C over the last 6 months',
     );
   });
 

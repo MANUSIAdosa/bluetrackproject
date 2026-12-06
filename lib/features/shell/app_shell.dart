@@ -57,12 +57,12 @@ class AppShell extends ConsumerWidget {
                       destinations: [
                         for (final tab in tabs)
                           NavigationRailDestination(
-                            icon: _destinationIcon(
+                            icon: _shellDestinationIcon(
                               tab,
                               unreadCount,
                               scheme: scheme,
                             ),
-                            selectedIcon: _destinationIcon(
+                            selectedIcon: _shellDestinationIcon(
                               tab,
                               unreadCount,
                               scheme: scheme,
@@ -94,45 +94,72 @@ class AppShell extends ConsumerWidget {
           Expanded(child: shell),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: AppBottomNavigationBar(
         selectedIndex: shell.currentIndex,
         onDestinationSelected: goBranch,
-        destinations: [
-          for (final tab in tabs)
-            NavigationDestination(
-              icon: _destinationIcon(tab, unreadCount, scheme: scheme),
-              selectedIcon: _destinationIcon(
-                tab,
-                unreadCount,
-                scheme: scheme,
-                selected: true,
-              ),
-              label: tab.label(context),
-            ),
-        ],
       ),
     );
   }
+}
 
-  /// Wraps the tab icon in the unread badge when the tab opts in
-  /// ([ShellTab.showsUnreadBadge]) and the count is above zero.
-  Widget _destinationIcon(
-    ShellTab tab,
-    int unreadCount, {
-    required ColorScheme scheme,
-    bool selected = false,
-  }) {
-    final icon = Icon(selected ? tab.activeIcon : tab.icon);
-    if (!tab.showsUnreadBadge || unreadCount <= 0) return icon;
+/// Bottom navigation bar shared by the shell and the monitoring detail page.
+///
+/// Reusing this widget keeps the tab count, labels, icons, and badge treatment
+/// identical wherever the navigation is visible.
+class AppBottomNavigationBar extends ConsumerWidget {
+  const AppBottomNavigationBar({
+    super.key,
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+  });
 
-    // The header bell owns the count; the tab carries only a status dot so
-    // the same number never appears twice in one viewport.
-    return Badge(
-      smallSize: 8,
-      backgroundColor: scheme.onPrimaryContainer,
-      child: icon,
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tabs = ShellTabs.active;
+    final unreadCount = ref.watch(unreadCountProvider);
+    final scheme = Theme.of(context).colorScheme;
+
+    return NavigationBar(
+      selectedIndex: selectedIndex,
+      onDestinationSelected: onDestinationSelected,
+      destinations: [
+        for (final tab in tabs)
+          NavigationDestination(
+            icon: _shellDestinationIcon(tab, unreadCount, scheme: scheme),
+            selectedIcon: _shellDestinationIcon(
+              tab,
+              unreadCount,
+              scheme: scheme,
+              selected: true,
+            ),
+            label: tab.label(context),
+          ),
+      ],
     );
   }
+}
+
+/// Wraps the tab icon in the unread badge when the tab opts in
+/// ([ShellTab.showsUnreadBadge]) and the count is above zero.
+Widget _shellDestinationIcon(
+  ShellTab tab,
+  int unreadCount, {
+  required ColorScheme scheme,
+  bool selected = false,
+}) {
+  final icon = Icon(selected ? tab.activeIcon : tab.icon);
+  if (!tab.showsUnreadBadge || unreadCount <= 0) return icon;
+
+  // The header bell owns the count; the tab carries only a status dot so
+  // the same number never appears twice in one viewport.
+  return Badge(
+    smallSize: 8,
+    backgroundColor: scheme.onPrimaryContainer,
+    child: icon,
+  );
 }
 
 /// Configuration of one bottom-navigation tab.
