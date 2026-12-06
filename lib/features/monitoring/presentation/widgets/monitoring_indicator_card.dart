@@ -7,13 +7,19 @@ import '../../domain/monitoring_math.dart';
 import '../monitoring_format.dart';
 import 'monitoring_status_badge.dart';
 
-/// One of the five indicator cards in the 2-column grid.
+/// One selectable indicator row in the monitoring summary list.
 ///
-/// The card owns its own window maths through [monitoringTrendAgainstPrevious]
-/// so the number, trend sentence, and status always describe the same window.
-/// Selection is a thick border plus a [Icons.check_circle] marker (never colour
-/// alone), and the whole card is one semantics node that reads name, latest
-/// value, trend, and status.
+/// The row owns its own window maths through [monitoringChangeWithinWindow]
+/// so the number, trend, and status always describe the same window. Selection
+/// is a tint, a fixed check on the leading icon, and a semantics selected flag;
+/// none of those changes the row height or the position of its neighbours.
+///
+/// A two-line layout keeps the five long Indonesian names readable while the
+/// chart directly below stays in the same viewport. The compact trend is
+/// intentionally short; the full sentence lives in the chart summary and in
+/// the spoken label. At 140% text scale and above the row drops the compact
+/// trend and moves value + status under the name, so neither the name nor the
+/// status ellipsizes.
 class MonitoringIndicatorCard extends StatelessWidget {
   const MonitoringIndicatorCard({
     super.key,
@@ -45,7 +51,7 @@ class MonitoringIndicatorCard extends StatelessWidget {
     final series = indicator.seriesFor(region.id);
     final window = monitoringWindow(series, range.months);
     final latest = window.isEmpty ? null : window.last;
-    final trend = monitoringTrendAgainstPrevious(
+    final trend = monitoringChangeWithinWindow(
       series,
       months: range.months,
       decimals: indicator.decimals,
@@ -60,22 +66,42 @@ class MonitoringIndicatorCard extends StatelessWidget {
             unit: indicator.unit,
             lang: lang,
           );
+    final trendValue = trend == null
+        ? null
+        : MonitoringFormat.valueWithUnit(
+            trend.delta,
+            decimals: indicator.decimals,
+            unit: indicator.unit,
+            lang: lang,
+          );
     final trendText = trend == null
         ? null
         : MonitoringFormat.trendLabel(
             AppLocalizations.of(context),
             trend,
-            valueWithUnit: MonitoringFormat.valueWithUnit(
-              trend.delta,
-              decimals: indicator.decimals,
-              unit: indicator.unit,
-              lang: lang,
-            ),
+            valueWithUnit: trendValue!,
+            months: range.months,
           );
+    final compactTrend = trend == null
+        ? null
+        : switch (trend.direction) {
+            MonitoringTrendDirection.up => context.tr(
+              'monitoring_trendShortUp',
+              {'value': trendValue!},
+            ),
+            MonitoringTrendDirection.down => context.tr(
+              'monitoring_trendShortDown',
+              {'value': trendValue!},
+            ),
+            MonitoringTrendDirection.flat => context.tr(
+              'monitoring_trendShortFlat',
+            ),
+          };
     final statusLabel = status == null
         ? null
         : MonitoringStatusBadge.labelFor(context, status);
     final selectedLabel = context.tr('monitoring_selected');
+    final largeText = MediaQuery.textScalerOf(context).scale(1) >= 1.4;
 
     final semanticsLabel = [
       name,
@@ -86,110 +112,192 @@ class MonitoringIndicatorCard extends StatelessWidget {
       if (selected) selectedLabel,
     ].join('. ');
 
-    final borderRadius = BorderRadius.circular(AppDimens.cardRadius);
-
     return Semantics(
       container: true,
       button: true,
       selected: selected,
       label: semanticsLabel,
+      onTap: onTap,
       excludeSemantics: true,
       child: Material(
         color: selected
             ? AppColors.ocean.withValues(alpha: 0.06)
             : AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: borderRadius,
-          side: BorderSide(
-            color: selected ? AppColors.ocean : AppColors.border,
-            width: selected ? 2 : 1,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: AppColors.ocean.withValues(alpha: 0.12),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        iconFor(indicator.id),
-                        size: 18,
-                        color: AppColors.ocean,
-                      ),
-                    ),
-                    if (status != null) MonitoringStatusBadge(status: status),
-                    if (selected)
-                      Semantics(
-                        label: selectedLabel,
-                        child: const Icon(
-                          Icons.check_circle,
-                          size: 20,
-                          color: AppColors.ocean,
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  name,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    height: 1.3,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  valueText,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    height: 1.1,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                if (trendText != null) ...[
-                  const SizedBox(height: 4),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 64),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppDimens.spacingMD,
+                vertical: 10,
+              ),
+              child: Row(
+                crossAxisAlignment: largeText
+                    ? CrossAxisAlignment.start
+                    : CrossAxisAlignment.center,
+                children: [
+                  Stack(
+                    clipBehavior: Clip.none,
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: AppColors.ocean.withValues(alpha: 0.12),
+                          shape: BoxShape.circle,
+                        ),
                         child: Icon(
-                          _trendIcon(trend!.direction),
-                          size: 14,
-                          color: AppColors.textSecondary,
+                          iconFor(indicator.id),
+                          size: 19,
+                          color: AppColors.oceanDeep,
                         ),
                       ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          trendText,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            height: 1.35,
-                            color: AppColors.textSecondary,
+                      if (selected)
+                        Positioned(
+                          right: -3,
+                          bottom: -3,
+                          child: Container(
+                            width: 18,
+                            height: 18,
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.ocean,
+                                width: 1.5,
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.check_circle,
+                              size: 12,
+                              color: AppColors.oceanDeep,
+                            ),
                           ),
                         ),
-                      ),
                     ],
                   ),
+                  const SizedBox(width: AppDimens.spacingMD),
+                  Expanded(
+                    child: largeText
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  height: 1.3,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 200,
+                                  ),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerRight,
+                                    child: Text(
+                                      valueText,
+                                      maxLines: 1,
+                                      style: const TextStyle(
+                                        fontSize: 20,
+                                        height: 1.1,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              if (status != null) ...[
+                                const SizedBox(height: 4),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: MonitoringStatusBadge(status: status),
+                                ),
+                              ],
+                            ],
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  height: 1.3,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              if (compactTrend != null) ...[
+                                const SizedBox(height: 3),
+                                Row(
+                                  children: [
+                                    Icon(
+                                      _trendIcon(trend!.direction),
+                                      size: 13,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                    const SizedBox(width: 3),
+                                    Expanded(
+                                      child: Text(
+                                        compactTrend,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          height: 1.3,
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ],
+                          ),
+                  ),
+                  if (!largeText) ...[
+                    const SizedBox(width: AppDimens.spacingSM),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 112),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              valueText,
+                              maxLines: 1,
+                              style: const TextStyle(
+                                fontSize: 20,
+                                height: 1.1,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (status != null) ...[
+                          const SizedBox(height: 3),
+                          MonitoringStatusBadge(status: status),
+                        ],
+                      ],
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

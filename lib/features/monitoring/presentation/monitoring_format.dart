@@ -57,20 +57,28 @@ abstract final class MonitoringFormat {
       l10n.text('monitoring_status_${status.name}');
 
   /// Trend sentence under the card value, e.g.
-  /// “naik 0,4 °C dibanding periode sebelumnya”.
+  /// “naik 0,4 °C dalam 6 bulan terakhir”.
+  ///
+  /// [months] must match the window used to compute [trend] so the copy and the
+  /// chart describe the same span.
   static String trendLabel(
     AppLocalizations l10n,
     MonitoringTrend trend, {
     required String valueWithUnit,
+    required int months,
   }) {
     return switch (trend.direction) {
       MonitoringTrendDirection.up => l10n.text('monitoring_trend_up', {
         'value': valueWithUnit,
+        'months': '$months',
       }),
       MonitoringTrendDirection.down => l10n.text('monitoring_trend_down', {
         'value': valueWithUnit,
+        'months': '$months',
       }),
-      MonitoringTrendDirection.flat => l10n.text('monitoring_trend_flat'),
+      MonitoringTrendDirection.flat => l10n.text('monitoring_trend_flat', {
+        'months': '$months',
+      }),
     };
   }
 

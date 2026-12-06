@@ -1,8 +1,8 @@
 import 'package:blue_track/features/explore/domain/explore_map_data.dart';
 import 'package:blue_track/features/explore/presentation/widgets/explore_header.dart';
 import 'package:blue_track/features/explore/presentation/widgets/filter_sheet.dart';
+import 'package:blue_track/features/notification/domain/app_notification.dart';
 import 'package:blue_track/shared/widgets/category_icon.dart';
-import 'package:blue_track/shared/widgets/notification_bell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -10,11 +10,53 @@ import 'support/test_harness.dart';
 
 void main() {
   group('ExploreHeader', () {
-    testWidgets('carries the title, search, bell, filter and saved action', (
-      tester,
-    ) async {
+    testWidgets(
+      'carries the title, search, filter and collapsed quick access',
+      (tester) async {
+        final controller = TextEditingController();
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(
+          wrapPage(
+            ExploreHeader(
+              searchController: controller,
+              query: '',
+              onQueryChanged: (_) {},
+              onClearQuery: () {},
+              filterActiveCount: 0,
+              onFilterPressed: () {},
+              onMonitoringPressed: () {},
+              onNotificationsPressed: () {},
+              saved: false,
+              savedCount: 2,
+              onSavedChanged: (_) {},
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.byKey(const ValueKey('explore.header')), findsOneWidget);
+        expect(find.text('Jelajahi'), findsOneWidget);
+        expect(find.byType(TextField), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('explore.quickAccess')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('explore.filterButton')),
+          findsOneWidget,
+        );
+        // Quick actions stay collapsed until the overflow opens.
+        expect(find.byKey(const ValueKey('explore.scope.saved')), findsNothing);
+        // The view switch belongs to the results line, not the title row.
+        expect(find.byKey(const ValueKey('explore.view.map')), findsNothing);
+      },
+    );
+
+    testWidgets('quick access opens Pemantauan Laut', (tester) async {
       final controller = TextEditingController();
       addTearDown(controller.dispose);
+      var opened = 0;
 
       await tester.pumpWidget(
         wrapPage(
@@ -25,28 +67,34 @@ void main() {
             onClearQuery: () {},
             filterActiveCount: 0,
             onFilterPressed: () {},
+            onMonitoringPressed: () => opened++,
+            onNotificationsPressed: () {},
             saved: false,
-            savedCount: 2,
+            savedCount: 0,
             onSavedChanged: (_) {},
           ),
         ),
       );
       await tester.pump();
 
-      expect(find.byKey(const ValueKey('explore.header')), findsOneWidget);
-      expect(find.text('Jelajahi'), findsOneWidget);
-      expect(find.byType(TextField), findsOneWidget);
-      expect(find.byType(NotificationBell), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('explore.quickAccess')));
+      await tester.pumpAndSettle();
+
+      final quickAccess = find.byKey(const ValueKey('explore.monitoring'));
+      expect(quickAccess, findsOneWidget);
       expect(
-        find.byKey(const ValueKey('explore.filterButton')),
+        find.descendant(
+          of: quickAccess,
+          matching: find.byIcon(Icons.monitor_heart_outlined),
+        ),
         findsOneWidget,
       );
-      expect(find.byKey(const ValueKey('explore.scope.saved')), findsOneWidget);
-      // The view switch belongs to the results line, not the title row.
-      expect(find.byKey(const ValueKey('explore.view.map')), findsNothing);
+      await tester.tap(quickAccess);
+      await tester.pumpAndSettle();
+      expect(opened, 1);
     });
 
-    testWidgets('wires the saved action in the title row', (tester) async {
+    testWidgets('wires the saved action from the overflow', (tester) async {
       final controller = TextEditingController();
       addTearDown(controller.dispose);
       bool? picked;
@@ -60,6 +108,8 @@ void main() {
             onClearQuery: () {},
             filterActiveCount: 0,
             onFilterPressed: () {},
+            onMonitoringPressed: () {},
+            onNotificationsPressed: () {},
             saved: false,
             savedCount: 2,
             onSavedChanged: (value) => picked = value,
@@ -68,8 +118,125 @@ void main() {
       );
       await tester.pump();
 
+      await tester.tap(find.byKey(const ValueKey('explore.quickAccess')));
+      await tester.pumpAndSettle();
+      expect(find.text('Proyek tersimpan'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+
       await tester.tap(find.byKey(const ValueKey('explore.scope.saved')));
+      await tester.pumpAndSettle();
       expect(picked, isTrue);
+    });
+
+    testWidgets('saved menu item reflects the active scope', (tester) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        wrapPage(
+          ExploreHeader(
+            searchController: controller,
+            query: '',
+            onQueryChanged: (_) {},
+            onClearQuery: () {},
+            filterActiveCount: 0,
+            onFilterPressed: () {},
+            onMonitoringPressed: () {},
+            onNotificationsPressed: () {},
+            saved: true,
+            savedCount: 3,
+            onSavedChanged: (_) {},
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.byKey(const ValueKey('explore.quickAccess')));
+      await tester.pumpAndSettle();
+      expect(find.text('Proyek tersimpan'), findsOneWidget);
+      expect(find.text('3'), findsOneWidget);
+      expect(find.byIcon(Icons.check), findsOneWidget);
+    });
+
+    testWidgets('notification menu item carries the unread count', (
+      tester,
+    ) async {
+      fakeNotificationSeed = [
+        AppNotification(
+          id: 'n1',
+          type: NotificationType.reportStatus,
+          title: 'Laporan diverifikasi',
+          body: 'Laporanmu sudah diverifikasi.',
+          time: DateTime(2026, 11, 29),
+          read: false,
+          route: '/notifications',
+        ),
+      ];
+      addTearDown(() => fakeNotificationSeed = []);
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        wrapPage(
+          ExploreHeader(
+            searchController: controller,
+            query: '',
+            onQueryChanged: (_) {},
+            onClearQuery: () {},
+            filterActiveCount: 0,
+            onFilterPressed: () {},
+            onMonitoringPressed: () {},
+            onNotificationsPressed: () {},
+            saved: false,
+            savedCount: 0,
+            onSavedChanged: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('explore.quickAccess')));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('explore.notifications')),
+          matching: find.text('1'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('overflow access opens notifications', (tester) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      var opened = 0;
+
+      await tester.pumpWidget(
+        wrapPage(
+          ExploreHeader(
+            searchController: controller,
+            query: '',
+            onQueryChanged: (_) {},
+            onClearQuery: () {},
+            filterActiveCount: 0,
+            onFilterPressed: () {},
+            onMonitoringPressed: () {},
+            onNotificationsPressed: () => opened++,
+            saved: false,
+            savedCount: 0,
+            onSavedChanged: (_) {},
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.byKey(const ValueKey('explore.quickAccess')));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('explore.notifications')));
+      await tester.pumpAndSettle();
+      expect(opened, 1);
     });
 
     testWidgets('reports search changes and clears the query', (tester) async {
@@ -87,6 +254,8 @@ void main() {
             onClearQuery: () => cleared++,
             filterActiveCount: 0,
             onFilterPressed: () {},
+            onMonitoringPressed: () {},
+            onNotificationsPressed: () {},
             saved: false,
             savedCount: 0,
             onSavedChanged: (_) {},
@@ -109,6 +278,8 @@ void main() {
             onClearQuery: () => cleared++,
             filterActiveCount: 0,
             onFilterPressed: () {},
+            onMonitoringPressed: () {},
+            onNotificationsPressed: () {},
             saved: false,
             savedCount: 0,
             onSavedChanged: (_) {},
@@ -135,6 +306,8 @@ void main() {
             onClearQuery: () {},
             filterActiveCount: 2,
             onFilterPressed: () {},
+            onMonitoringPressed: () {},
+            onNotificationsPressed: () {},
             saved: false,
             savedCount: 0,
             onSavedChanged: (_) {},
@@ -145,98 +318,6 @@ void main() {
 
       expect(find.byKey(const ValueKey('explore.filterCount')), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
-    });
-  });
-
-  group('SavedScopeButton', () {
-    testWidgets('shows the saved count and toggles the scope', (tester) async {
-      bool? picked;
-
-      await tester.pumpWidget(
-        wrapPage(
-          SavedScopeButton(
-            saved: false,
-            savedCount: 3,
-            onChanged: (value) => picked = value,
-          ),
-        ),
-      );
-      await tester.pump();
-
-      expect(find.byKey(const ValueKey('explore.scope.saved')), findsOneWidget);
-      // The page is already Explore, so a second tab for it was redundant.
-      expect(find.byKey(const ValueKey('explore.scope.explore')), findsNothing);
-      // The saved count is information about the collection, not a filter.
-      expect(find.text('3'), findsOneWidget);
-
-      await tester.tap(find.byKey(const ValueKey('explore.scope.saved')));
-      expect(picked, isTrue);
-
-      // Same button, now active: pressing it again leaves the saved scope.
-      picked = null;
-      await tester.pumpWidget(
-        wrapPage(
-          SavedScopeButton(
-            saved: true,
-            savedCount: 3,
-            onChanged: (value) => picked = value,
-          ),
-        ),
-      );
-      await tester.pump();
-
-      // The active scope is carried by the filled bookmark and its badge;
-      // the visible text label was removed to keep the header clean.
-      expect(find.text('3'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('explore.scope.saved')));
-      expect(picked, isFalse);
-    });
-
-    testWidgets('keeps a comfortable touch target', (tester) async {
-      await tester.pumpWidget(
-        wrapPage(
-          SavedScopeButton(saved: false, savedCount: 0, onChanged: (_) {}),
-        ),
-      );
-      await tester.pump();
-
-      final size = tester.getSize(
-        find.byKey(const ValueKey('explore.scope.saved')),
-      );
-      expect(size.height, greaterThanOrEqualTo(44));
-      expect(size.width, greaterThanOrEqualTo(44));
-    });
-
-    testWidgets('rests flat and fills with ocean tonal when active', (
-      tester,
-    ) async {
-      Future<IconButton> buttonOf(bool saved) async {
-        await tester.pumpWidget(
-          wrapPage(
-            SavedScopeButton(saved: saved, savedCount: 2, onChanged: (_) {}),
-          ),
-        );
-        await tester.pump();
-
-        return tester.widget<IconButton>(
-          find.byKey(const ValueKey('explore.scope.saved')),
-        );
-      }
-
-      // The toggle is an IconButton, the same 48dp control language as the
-      // notification bell; selected uses the primary container.
-      final rest = await buttonOf(false);
-      final scheme = Theme.of(tester.element(find.byType(SavedScopeButton)))
-          .colorScheme;
-      expect(rest.isSelected, isFalse);
-      expect(rest.style?.backgroundColor?.resolve({}), scheme.surface);
-
-      final active = await buttonOf(true);
-      expect(active.isSelected, isTrue);
-      expect(
-        active.style?.backgroundColor?.resolve({}),
-        scheme.primaryContainer,
-      );
     });
   });
 

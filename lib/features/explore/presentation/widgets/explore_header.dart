@@ -1,23 +1,25 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_segmented_button_style.dart';
 import '../../../../shared/widgets/category_icon.dart';
-import '../../../../shared/widgets/notification_bell.dart';
 import '../../../../shared/widgets/skeleton.dart';
+import '../../../notification/application/notification_providers.dart';
 import '../../domain/explore_map_data.dart';
 import 'condition_label.dart';
 import 'filter_sheet.dart';
 
-/// Compact gradient header of Jelajahi: identity, saved scope, search and
-/// filter.
+/// Compact gradient header of Jelajahi: identity, one quick-access overflow
+/// menu, search and filter.
 ///
-/// The header is intentionally short: saved, search and filter are primary
-/// actions and stay reachable, while the view switch, category rail and active
-/// filter tokens live below it so they never eat the viewport.
+/// The header is intentionally short: monitoring, saved projects and
+/// notifications share one overflow menu, while search and filter stay visible.
+/// The view switch, category rail and active filter tokens live below it so
+/// they never eat the viewport.
 class ExploreHeader extends StatelessWidget {
   const ExploreHeader({
     super.key,
@@ -27,6 +29,8 @@ class ExploreHeader extends StatelessWidget {
     required this.onClearQuery,
     required this.filterActiveCount,
     required this.onFilterPressed,
+    required this.onMonitoringPressed,
+    required this.onNotificationsPressed,
     required this.saved,
     required this.savedCount,
     required this.onSavedChanged,
@@ -38,6 +42,12 @@ class ExploreHeader extends StatelessWidget {
   final VoidCallback onClearQuery;
   final int filterActiveCount;
   final VoidCallback onFilterPressed;
+
+  /// Quick-access actions grouped under one overflow menu. Keeping them
+  /// explicit (rather than deriving them inside the header) lets the page own
+  /// routing and keeps the header testable without a GoRouter.
+  final VoidCallback onMonitoringPressed;
+  final VoidCallback onNotificationsPressed;
   final bool saved;
   final int savedCount;
   final ValueChanged<bool> onSavedChanged;
@@ -89,13 +99,13 @@ class ExploreHeader extends StatelessWidget {
                               ),
                         ),
                       ),
-                      SavedScopeButton(
+                      _ExploreQuickAccess(
+                        onMonitoringPressed: onMonitoringPressed,
+                        onNotificationsPressed: onNotificationsPressed,
                         saved: saved,
                         savedCount: savedCount,
-                        onChanged: onSavedChanged,
+                        onSavedChanged: onSavedChanged,
                       ),
-                      const SizedBox(width: 8),
-                      const NotificationBell(),
                     ],
                   ),
                   const SizedBox(height: AppDimens.spacingSM),
@@ -178,6 +188,183 @@ class ExploreHeader extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+enum _ExploreQuickAction { monitoring, saved, notifications }
+
+/// One 48dp overflow trigger replaces three separate header buttons. The menu
+/// keeps the same destinations, state and counts; only the presentation is
+/// grouped, so the title row no longer competes with three icons.
+class _ExploreQuickAccess extends ConsumerWidget {
+  const _ExploreQuickAccess({
+    required this.onMonitoringPressed,
+    required this.onNotificationsPressed,
+    required this.saved,
+    required this.savedCount,
+    required this.onSavedChanged,
+  });
+
+  final VoidCallback onMonitoringPressed;
+  final VoidCallback onNotificationsPressed;
+  final bool saved;
+  final int savedCount;
+  final ValueChanged<bool> onSavedChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = context.colorScheme;
+    final unread = ref.watch(unreadCountProvider);
+
+    return PopupMenuButton<_ExploreQuickAction>(
+      key: const ValueKey('explore.quickAccess'),
+      tooltip: context.tr('explore.moreActions'),
+      position: PopupMenuPosition.under,
+      icon: const Icon(Icons.more_vert, size: 20),
+      style: IconButton.styleFrom(
+        backgroundColor: scheme.surface,
+        foregroundColor: scheme.primary,
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+      onSelected: (action) {
+        switch (action) {
+          case _ExploreQuickAction.monitoring:
+            onMonitoringPressed();
+          case _ExploreQuickAction.saved:
+            onSavedChanged(!saved);
+          case _ExploreQuickAction.notifications:
+            onNotificationsPressed();
+        }
+      },
+      itemBuilder: (context) => [
+        PopupMenuItem(
+          key: const ValueKey('explore.monitoring'),
+          value: _ExploreQuickAction.monitoring,
+          child: _QuickAccessRow(
+            icon: Icons.monitor_heart_outlined,
+            label: context.tr('monitoring_title'),
+          ),
+        ),
+        PopupMenuItem(
+          key: const ValueKey('explore.scope.saved'),
+          value: _ExploreQuickAction.saved,
+          child: _QuickAccessRow(
+            icon: saved ? Icons.bookmark : Icons.bookmark_outline,
+            label: context.tr('explore.savedProjects'),
+            selected: saved,
+            toggled: saved,
+            hint: context.tr(
+              saved ? 'explore.savedFilter.off' : 'explore.savedFilter.on',
+            ),
+            trailing: savedCount > 0
+                ? _QuickAccessCount(
+                    count: savedCount,
+                    background: scheme.primaryContainer,
+                    foreground: scheme.onPrimaryContainer,
+                  )
+                : null,
+          ),
+        ),
+        PopupMenuItem(
+          key: const ValueKey('explore.notifications'),
+          value: _ExploreQuickAction.notifications,
+          child: _QuickAccessRow(
+            icon: Icons.notifications_outlined,
+            label: context.tr('shell.notifications'),
+            trailing: unread > 0
+                ? _QuickAccessCount(
+                    count: unread,
+                    background: scheme.tertiary,
+                    foreground: scheme.onTertiary,
+                  )
+                : null,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _QuickAccessRow extends StatelessWidget {
+  const _QuickAccessRow({
+    required this.icon,
+    required this.label,
+    this.selected = false,
+    this.toggled,
+    this.hint,
+    this.trailing,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final bool? toggled;
+  final String? hint;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    return Semantics(
+      toggled: toggled,
+      hint: hint,
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: 20,
+            color: selected ? scheme.primary : scheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: selected ? scheme.primary : scheme.onSurface,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+              ),
+            ),
+          ),
+          if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+          if (selected) ...[
+            const SizedBox(width: 6),
+            Icon(Icons.check, size: 18, color: scheme.primary),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickAccessCount extends StatelessWidget {
+  const _QuickAccessCount({
+    required this.count,
+    required this.background,
+    required this.foreground,
+  });
+
+  final int count;
+  final Color background;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minWidth: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        '$count',
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: foreground, fontWeight: FontWeight.w700),
       ),
     );
   }
@@ -409,58 +596,6 @@ class FilterButton extends StatelessWidget {
       textColor: Colors.white,
       label: Text('$activeCount'),
       child: button,
-    );
-  }
-}
-
-/// Saved scope as a compact header action: an icon-only 48dp bookmark with a
-/// count badge when the collection is not empty. The icon fills and takes the
-/// primary container while active; no text label is drawn.
-class SavedScopeButton extends StatelessWidget {
-  const SavedScopeButton({
-    super.key,
-    required this.saved,
-    required this.savedCount,
-    required this.onChanged,
-  });
-
-  final bool saved;
-  final int savedCount;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
-    final button = IconButton(
-      key: const ValueKey('explore.scope.saved'),
-      tooltip: context.tr(
-        saved ? 'explore.savedFilter.off' : 'explore.savedFilter.on',
-      ),
-      isSelected: saved,
-      icon: Icon(saved ? Icons.bookmark : Icons.bookmark_outline, size: 20),
-      style: IconButton.styleFrom(
-        backgroundColor: saved ? scheme.primaryContainer : scheme.surface,
-        foregroundColor: scheme.primary,
-        side: BorderSide(color: saved ? scheme.primary : scheme.outlineVariant),
-      ),
-      onPressed: () => onChanged(!saved),
-    );
-
-    // Icon-only scope toggle, sized exactly like the notification bell. The
-    // saved count is a small badge, so the header never carries a text label.
-    return Semantics(
-      button: true,
-      toggled: saved,
-      label: context.tr('explore.savedProjects'),
-      onTap: () => onChanged(!saved),
-      child: savedCount > 0
-          ? Badge(
-              backgroundColor: scheme.onPrimaryContainer,
-              textColor: scheme.onPrimary,
-              label: Text('$savedCount'),
-              child: button,
-            )
-          : button,
     );
   }
 }

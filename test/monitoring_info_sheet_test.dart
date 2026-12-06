@@ -155,11 +155,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Wilayah C'), findsOneWidget);
-    expect(
-      find.text('12 bulan terakhir · Wilayah C · Data contoh'),
-      findsOneWidget,
-    );
-    expect(find.text('Tren Kepadatan sampah'), findsOneWidget);
+    expect(find.text('12 bulan terakhir · Wilayah C'), findsOneWidget);
+    expect(find.text('Tren kepadatan sampah'), findsOneWidget);
     expect(find.byKey(const ValueKey('monitoring-chart')), findsOneWidget);
   });
 }

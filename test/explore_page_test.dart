@@ -13,6 +13,7 @@ import 'package:blue_track/shared/widgets/error_state.dart';
 import 'package:blue_track/shared/widgets/project_card.dart';
 import 'package:blue_track/shared/widgets/skeleton.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -157,8 +158,8 @@ Future<void> pullToRefresh(WidgetTester tester) async {
 CategorySelector categorySelector(WidgetTester tester) =>
     tester.widget<CategorySelector>(find.byType(CategorySelector));
 
-SavedScopeButton savedButton(WidgetTester tester) =>
-    tester.widget<SavedScopeButton>(find.byType(SavedScopeButton));
+Finder quickAccessTrigger() =>
+    find.byKey(const ValueKey('explore.quickAccess'));
 
 Future<void> tapCategory(WidgetTester tester, String id) async {
   // The rail lives at the top of the list and is disposed once it scrolls
@@ -202,13 +203,36 @@ Future<void> seedSavedProjects(WidgetTester tester, List<String> ids) async {
   });
 }
 
-/// The saved collection is a scope toggle, not a filter button.
+/// Monitoring, saved projects and notifications share one overflow menu.
 Finder savedScope() => find.byKey(const ValueKey('explore.scope.saved'));
 
+Future<void> openQuickAccess(WidgetTester tester) async {
+  await tester.tap(quickAccessTrigger());
+  await pumpFrames(tester);
+}
+
+Future<void> closeQuickAccess(WidgetTester tester) async {
+  await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+  await pumpFrames(tester);
+}
+
 Future<void> tapSavedScope(WidgetTester tester) async {
+  await openQuickAccess(tester);
   expect(savedScope(), findsOneWidget);
   await tester.tap(savedScope());
   await pumpFrames(tester);
+}
+
+/// Reads the saved-scope state from the menu's bookmark and check mark, then
+/// closes the menu so the page is usable again.
+Future<bool> savedScopeIsActive(WidgetTester tester) async {
+  await openQuickAccess(tester);
+  final active = find
+      .descendant(of: savedScope(), matching: find.byIcon(Icons.check))
+      .evaluate()
+      .isNotEmpty;
+  await closeQuickAccess(tester);
+  return active;
 }
 
 /// Two projects in different categories, so a category chip can separate them.
@@ -390,7 +414,7 @@ void main() {
     final search = tester.widget<TextField>(find.byType(TextField));
     expect(search.controller?.text, isEmpty);
     expect(categorySelector(tester).selectedId, 'semua');
-    expect(savedButton(tester).saved, isFalse);
+    expect(await savedScopeIsActive(tester), isFalse);
   });
 
   testWidgets('search hides the category rail and ignores its selection until '
@@ -463,11 +487,11 @@ void main() {
     );
     expect(find.byKey(const ValueKey('explore.view.list')), findsOneWidget);
     expect(find.byKey(const ValueKey('explore.view.map')), findsOneWidget);
-    // The saved scope is a header action; the view switch is not.
+    // Quick access is a header action; the view switch is not.
     expect(
       find.descendant(
         of: find.byType(ExploreHeader),
-        matching: find.byType(SavedScopeButton),
+        matching: quickAccessTrigger(),
       ),
       findsOneWidget,
     );
@@ -501,10 +525,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(
-        of: projectList(),
-        matching: find.byType(SavedScopeButton),
-      ),
+      find.descendant(of: projectList(), matching: quickAccessTrigger()),
       findsNothing,
     );
     expect(
@@ -602,14 +623,24 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await pumpExplore(tester, projects: FakeProjectRepository(twoCategories()));
 
-    expect(savedButton(tester).savedCount, 0);
+    await openQuickAccess(tester);
+    expect(
+      find.descendant(of: savedScope(), matching: find.text('0')),
+      findsNothing,
+    );
+    await closeQuickAccess(tester);
 
     await tester.runAsync(() async {
       await toggleSavedProject(twoCategories().first);
     });
     await pumpFrames(tester);
 
-    expect(savedButton(tester).savedCount, 1);
+    await openQuickAccess(tester);
+    expect(
+      find.descendant(of: savedScope(), matching: find.text('1')),
+      findsOneWidget,
+    );
+    await closeQuickAccess(tester);
   });
 
   testWidgets('the saved scope invites saving a project from Project Detail '
@@ -634,7 +665,7 @@ void main() {
 
     expect(find.byType(EmptyState), findsNothing);
     expect(find.byType(ProjectCard), findsAtLeastNWidgets(1));
-    expect(savedButton(tester).saved, isFalse);
+    expect(await savedScopeIsActive(tester), isFalse);
   });
 
   testWidgets('the saved scope lists only saved projects and hides '
@@ -746,7 +777,7 @@ void main() {
     await pumpFrames(tester);
 
     expect(find.byType(EmptyState), findsNothing);
-    expect(savedButton(tester).saved, isTrue);
+    expect(await savedScopeIsActive(tester), isTrue);
     expect(categorySelector(tester).selectedId, 'semua');
     expect(find.widgetWithText(ProjectCard, 'Penyu Hijau'), findsOneWidget);
     expect(find.text('1 proyek'), findsOneWidget);
@@ -765,7 +796,7 @@ void main() {
     await pumpFrames(tester);
 
     expect(find.byType(EmptyState), findsNothing);
-    expect(savedButton(tester).saved, isFalse);
+    expect(await savedScopeIsActive(tester), isFalse);
     expect(categorySelector(tester).selectedId, 'karang');
     expect(
       find.widgetWithText(ProjectCard, 'Pemulihan Karang Razak'),
@@ -773,7 +804,7 @@ void main() {
     );
   });
 
-  testWidgets('the saved scope keeps a comfortable touch target', (
+  testWidgets('the quick access trigger keeps a comfortable touch target', (
     tester,
   ) async {
     await pumpExplore(
@@ -781,7 +812,7 @@ void main() {
       projects: FakeProjectRepository([buildProject()]),
     );
 
-    final size = tester.getSize(savedScope());
+    final size = tester.getSize(quickAccessTrigger());
     expect(size.width, greaterThanOrEqualTo(48));
     expect(size.height, greaterThanOrEqualTo(44));
   });

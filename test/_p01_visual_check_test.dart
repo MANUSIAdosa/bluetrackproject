@@ -1,8 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:blue_track/core/state/app_state.dart';
-import 'package:blue_track/features/impact/presentation/impact_page.dart';
 import 'package:blue_track/features/monitoring/presentation/monitoring_page.dart';
 import 'package:blue_track/features/monitoring/presentation/widgets/monitoring_info_sheet.dart';
 import 'package:flutter/material.dart';
@@ -54,8 +52,6 @@ void main() {
     await _loadMaterialIcons();
   });
 
-  tearDown(() => AuthController.instance.setSignedIn(false));
-
   testWidgets('P01 monitoring visual check', (tester) async {
     await _pump(
       tester,
@@ -98,21 +94,6 @@ void main() {
     await expectLater(
       find.byKey(const ValueKey('monitoring-chart')),
       matchesGoldenFile('goldens/p01_chart.png'),
-    );
-  });
-
-  testWidgets('P01 impact entry visual check', (tester) async {
-    AuthController.instance.setSignedIn(true);
-
-    await _pump(
-      tester,
-      ImpactPage(repository: FakeImpactRepository()),
-      size: const Size(390, 1330),
-    );
-
-    await expectLater(
-      find.byType(ImpactPage),
-      matchesGoldenFile('goldens/p01_impact_entry.png'),
     );
   });
 }

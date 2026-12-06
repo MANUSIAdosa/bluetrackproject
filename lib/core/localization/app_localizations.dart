@@ -250,6 +250,7 @@ class AppLocalizations {
 
       // --- Explore (P03) ---
       'explore.title': 'Jelajahi',
+      'explore.moreActions': 'Menu lainnya',
       'explore.forYou': 'Untuk minatmu',
       'explore.noInterestMatch':
           'Belum ada proyek untuk minat yang kamu pilih. '
@@ -1164,13 +1165,13 @@ class AppLocalizations {
       'monitoring_filterTitle': 'Filter',
       'monitoring_filterRegion': 'Wilayah',
       'monitoring_filterPeriod': 'Periode',
-      'monitoring_reset': 'Atur ulang',
-      'monitoring_resetDone': 'Filter pemantauan diatur ulang.',
+      'monitoring_freshness': 'Diperbarui {date}',
+      'monitoring_sampleData': 'Data contoh',
       'monitoring_range_3m': '3 bln',
       'monitoring_range_6m': '6 bln',
       'monitoring_range_12m': '12 bln',
       'monitoring_indicatorsTitle': 'Indikator',
-      'monitoring_indicatorsSubtitle': 'Ketuk kartu untuk melihat trennya.',
+      'monitoring_indicatorsSubtitle': 'Pilih untuk melihat tren',
       'monitoring_openInfo': 'Buka informasi pemantauan',
       'monitoring_selected': 'Terpilih',
       'monitoring_selectedSemantic': '{name} terpilih',
@@ -1178,13 +1179,16 @@ class AppLocalizations {
       'monitoring_status_waspada': 'Waspada',
       'monitoring_status_kritis': 'Kritis',
       'monitoring_statusSemantic': 'Status {status}',
-      'monitoring_trend_up': 'naik {value} dibanding periode sebelumnya',
-      'monitoring_trend_down': 'turun {value} dibanding periode sebelumnya',
-      'monitoring_trend_flat': 'datar dibanding periode sebelumnya',
+      'monitoring_trend_up': 'naik {value} dalam {months} bulan terakhir',
+      'monitoring_trend_down': 'turun {value} dalam {months} bulan terakhir',
+      'monitoring_trend_flat': 'datar dalam {months} bulan terakhir',
+      'monitoring_trendShortUp': 'Naik {value}',
+      'monitoring_trendShortDown': 'Turun {value}',
+      'monitoring_trendShortFlat': 'Datar',
       'monitoring_chart_title': 'Tren {indicator}',
-      'monitoring_chart_subtitle':
-          '{months} bulan terakhir · {region} · Data contoh',
+      'monitoring_chart_subtitle': '{months} bulan terakhir · {region}',
       'monitoring_chart_unit': 'Satuan: {unit}',
+      'monitoring_chart_axisNote': 'Skala sumbu mengikuti rentang data.',
       'monitoring_chart_empty': 'Belum ada cukup data untuk grafik.',
       'monitoring_chart_semantics': 'Grafik tren {indicator} di {region}, {months} bulan terakhir. Data contoh.',
       'monitoring_chart_tooltip': '{month}: {value}',
@@ -1214,14 +1218,6 @@ class AppLocalizations {
       'monitoring_indicator_waste': 'Kepadatan sampah',
       'monitoring_indicator_coral': 'Tutupan karang',
       'monitoring_valueUnknown': 'Belum tersedia',
-
-      // --- Data laut di Dampakku (P01 entry point) ---
-      'impact.seaData.title': 'Data laut',
-      'impact.seaData.body':
-          'Lihat kondisi laut lewat lima indikator pemantauan dan trennya.',
-      'impact.seaData.cardTitle': 'Pemantauan Laut',
-      'impact.seaData.cardMeta': '5 indikator · 8 stasiun · Data contoh',
-      'impact.seaData.open': 'Buka Pemantauan Laut',
     },
     'en': {
       // --- Common ---
@@ -1439,6 +1435,7 @@ class AppLocalizations {
 
       // --- Explore (P03) ---
       'explore.title': 'Explore',
+      'explore.moreActions': 'More options',
       'explore.forYou': 'For you',
       'explore.noInterestMatch':
           'No projects match the interests you picked. '
@@ -2350,13 +2347,13 @@ class AppLocalizations {
       'monitoring_filterTitle': 'Filter',
       'monitoring_filterRegion': 'Region',
       'monitoring_filterPeriod': 'Period',
-      'monitoring_reset': 'Reset',
-      'monitoring_resetDone': 'Monitoring filters reset.',
+      'monitoring_freshness': 'Updated {date}',
+      'monitoring_sampleData': 'Sample data',
       'monitoring_range_3m': '3 mo',
       'monitoring_range_6m': '6 mo',
       'monitoring_range_12m': '12 mo',
       'monitoring_indicatorsTitle': 'Indicators',
-      'monitoring_indicatorsSubtitle': 'Tap a card to see its trend.',
+      'monitoring_indicatorsSubtitle': 'Select to see trend',
       'monitoring_openInfo': 'Open monitoring information',
       'monitoring_selected': 'Selected',
       'monitoring_selectedSemantic': '{name} selected',
@@ -2364,13 +2361,16 @@ class AppLocalizations {
       'monitoring_status_waspada': 'Watch',
       'monitoring_status_kritis': 'Critical',
       'monitoring_statusSemantic': 'Status {status}',
-      'monitoring_trend_up': 'up {value} versus the previous period',
-      'monitoring_trend_down': 'down {value} versus the previous period',
-      'monitoring_trend_flat': 'flat versus the previous period',
+      'monitoring_trend_up': 'up {value} over the last {months} months',
+      'monitoring_trend_down': 'down {value} over the last {months} months',
+      'monitoring_trend_flat': 'flat over the last {months} months',
+      'monitoring_trendShortUp': 'Up {value}',
+      'monitoring_trendShortDown': 'Down {value}',
+      'monitoring_trendShortFlat': 'Flat',
       'monitoring_chart_title': 'Trend for {indicator}',
-      'monitoring_chart_subtitle':
-          'Last {months} months · {region} · Sample data',
+      'monitoring_chart_subtitle': 'Last {months} months · {region}',
       'monitoring_chart_unit': 'Unit: {unit}',
+      'monitoring_chart_axisNote': 'Axis scale follows the data range.',
       'monitoring_chart_empty': 'Not enough data for a chart yet.',
       'monitoring_chart_semantics': 'Trend chart for {indicator} in {region}, last {months} months. Sample data.',
       'monitoring_chart_tooltip': '{month}: {value}',
@@ -2400,13 +2400,6 @@ class AppLocalizations {
       'monitoring_indicator_waste': 'Waste density',
       'monitoring_indicator_coral': 'Coral cover',
       'monitoring_valueUnknown': 'Not available',
-
-      // --- Sea data entry point on My Impact (P01) ---
-      'impact.seaData.title': 'Sea data',
-      'impact.seaData.body': 'See ocean conditions through five monitoring indicators and their trends.',
-      'impact.seaData.cardTitle': 'Marine Monitoring',
-      'impact.seaData.cardMeta': '5 indicators · 8 stations · Sample data',
-      'impact.seaData.open': 'Open Marine Monitoring',
     },
   };
 }
