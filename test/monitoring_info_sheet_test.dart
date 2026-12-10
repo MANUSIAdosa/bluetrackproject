@@ -23,6 +23,18 @@ Future<void> _openSheet(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Finder get _sheetScrollable => find
+    .descendant(
+      of: find.byType(MonitoringInfoSheet),
+      matching: find.byType(Scrollable),
+    )
+    .first;
+
+Future<void> _scrollTo(WidgetTester tester, Finder target) async {
+  await tester.scrollUntilVisible(target, 200, scrollable: _sheetScrollable);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('the info icon opens a 90% sheet with a drag handle', (
     tester,
@@ -38,7 +50,7 @@ void main() {
     expect(bottomSheet.showDragHandle, isTrue);
   });
 
-  testWidgets('the sheet starts with the stations behind the shown region', (
+  testWidgets('the sheet lists every station grouped under its region', (
     tester,
   ) async {
     await _pumpMonitoring(tester);
@@ -46,58 +58,92 @@ void main() {
 
     expect(find.text('Informasi pemantauan'), findsOneWidget);
     expect(find.text('Stasiun pemantauan'), findsOneWidget);
-
-    // The sheet is read next to one region's numbers, so it opens on that
-    // region only; the other three stay one tap away. The station list sits
-    // below the method paragraph, so scroll it into the built viewport.
-    final sheetScrollable = find
-        .descendant(
-          of: find.byType(MonitoringInfoSheet),
-          matching: find.byType(Scrollable),
-        )
-        .first;
-    final showAllToggle = find.byKey(
-      const ValueKey('monitoring.sheet.showAllStations'),
+    expect(
+      find.text(
+        'Setiap wilayah punya satu stasiun. Angka di halaman berasal dari '
+        'stasiun di bawahnya.',
+      ),
+      findsOneWidget,
     );
-    await tester.scrollUntilVisible(
-      showAllToggle,
-      140,
-      scrollable: sheetScrollable,
-    );
-    await tester.pumpAndSettle();
 
-    expect(find.text('Wilayah A · semua stasiun'), findsOneWidget);
-    expect(find.text('Stasiun Bahari Utara'), findsOneWidget);
-    // The fixture gives each region two stations, alternating regions.
-    expect(find.text('Stasiun Muara Cemara'), findsOneWidget);
-    expect(find.text('Stasiun Karang Timur'), findsNothing);
-
-    await tester.tap(showAllToggle);
-    await tester.pumpAndSettle();
-
+    // All eight stations are listed in one pass: four region headings and the
+    // two stations behind each of them.
+    for (final id in ['wilayah-a', 'wilayah-b', 'wilayah-c', 'wilayah-d']) {
+      final group = find.byKey(ValueKey('monitoring.sheet.region.$id'));
+      await _scrollTo(tester, group);
+      expect(group, findsOneWidget);
+    }
     for (final name in [
+      'Stasiun Bahari Utara',
       'Stasiun Bahari Selatan',
       'Stasiun Karang Timur',
       'Stasiun Karang Barat',
+      'Stasiun Muara Cemara',
       'Stasiun Muara Bakau',
       'Stasiun Pulau Kecil',
       'Stasiun Teluk Dalam',
     ]) {
-      await tester.scrollUntilVisible(
-        find.text(name),
-        140,
-        scrollable: find
+      await _scrollTo(tester, find.text(name));
+      expect(find.text(name), findsOneWidget, reason: 'station $name missing');
+    }
+
+    // Nothing is hidden behind a filter: the region picker does not touch the
+    // sheet, so there is no scope toggle left in it.
+    expect(
+      find.ancestor(
+        of: find.textContaining('Wilayah A'),
+        matching: find.byKey(
+          const ValueKey('monitoring.sheet.region.wilayah-a'),
+        ),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('each region heading says it stands for three monitors', (
+    tester,
+  ) async {
+    await _pumpMonitoring(tester);
+    await _openSheet(tester);
+
+    // The station is only a representative: its reading covers the region's
+    // other monitors, which the heading states right where the group starts.
+    for (final id in ['wilayah-a', 'wilayah-b', 'wilayah-c', 'wilayah-d']) {
+      final heading = tester.widget<Text>(
+        find
             .descendant(
-              of: find.byType(MonitoringInfoSheet),
-              matching: find.byType(Scrollable),
+              of: find.byKey(ValueKey('monitoring.sheet.region.$id')),
+              matching: find.byType(Text),
             )
             .first,
       );
-      await tester.pumpAndSettle();
-      expect(find.text(name), findsOneWidget, reason: 'station $name missing');
+      final text = heading.textSpan!.toPlainText();
+      expect(text, contains('3 perwakilan'), reason: id);
     }
-    // The heading follows the toggle instead of repeating every region.
-    expect(find.textContaining('Semua wilayah'), findsOneWidget);
+  });
+
+  testWidgets('the station section keeps one hierarchy with the terms', (
+    tester,
+  ) async {
+    await _pumpMonitoring(tester);
+    await _openSheet(tester);
+
+    // Section headings only; region names are labels inside the station
+    // section, not a second level of headings.
+    for (final heading in [
+      'Cara data dikumpulkan',
+      'Stasiun pemantauan',
+      'Istilah',
+    ]) {
+      final header = tester.widget<Text>(
+        find.descendant(
+          of: find.byType(MonitoringInfoSheet),
+          matching: find.text(heading),
+        ),
+      );
+      expect(header.style?.fontSize, 15, reason: heading);
+      expect(header.style?.fontWeight, FontWeight.w800, reason: heading);
+    }
   });
 
   testWidgets('the sheet explains collection and defines all four terms', (
@@ -107,27 +153,18 @@ void main() {
     await _openSheet(tester);
 
     expect(find.text('Cara data dikumpulkan'), findsOneWidget);
-    expect(
-      find.textContaining('Tim pemantauan mencatat lima indikator'),
-      findsOneWidget,
-    );
     final method = tester.widget<Text>(
-      find.textContaining('Tim pemantauan mencatat lima indikator'),
+      find.textContaining('Tim lapangan mencatat lima indikator'),
     );
     expect(method.data, contains('delapan stasiun'));
+    // The paragraph covers how data is measured; the definitions below say
+    // what each number means.
+    expect(method.data, isNot(contains('mengukur tingkat keasaman')));
 
-    // The sheet scrolls; bring the definitions into the built viewport.
-    await tester.scrollUntilVisible(
+    await _scrollTo(
+      tester,
       find.byKey(const ValueKey('monitoring.sheet.term.waste')),
-      300,
-      scrollable: find
-          .descendant(
-            of: find.byType(MonitoringInfoSheet),
-            matching: find.byType(Scrollable),
-          )
-          .first,
     );
-    await tester.pumpAndSettle();
 
     expect(find.text('Istilah'), findsOneWidget);
     expect(

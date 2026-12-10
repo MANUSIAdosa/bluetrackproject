@@ -12,7 +12,6 @@ import '../../domain/monitoring.dart';
 Future<void> showMonitoringInfoSheet(
   BuildContext context, {
   required MonitoringData data,
-  required String regionId,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -22,7 +21,7 @@ Future<void> showMonitoringInfoSheet(
     builder: (sheetContext) {
       return SizedBox(
         height: MediaQuery.sizeOf(sheetContext).height * 0.9,
-        child: MonitoringInfoSheet(data: data, regionId: regionId),
+        child: MonitoringInfoSheet(data: data),
       );
     },
   );
@@ -30,55 +29,24 @@ Future<void> showMonitoringInfoSheet(
 
 /// Three-part information sheet: stations, collection method, and terms.
 ///
-/// The sheet is read next to one region's numbers, so the station list opens
-/// on that region and the other regions stay one tap away.
-class MonitoringInfoSheet extends StatefulWidget {
-  const MonitoringInfoSheet({
-    super.key,
-    required this.data,
-    required this.regionId,
-  });
+/// Every station is listed, grouped by region, so the reader can see where a
+/// number comes from without leaving the sheet.
+class MonitoringInfoSheet extends StatelessWidget {
+  const MonitoringInfoSheet({super.key, required this.data});
 
   final MonitoringData data;
 
-  /// Region selected on the page the sheet was opened from.
-  final String regionId;
-
-  @override
-  State<MonitoringInfoSheet> createState() => _MonitoringInfoSheetState();
-}
-
-class _MonitoringInfoSheetState extends State<MonitoringInfoSheet> {
-  bool _showAllStations = false;
-
-  MonitoringData get data => widget.data;
-
-  /// Stations of the region shown on the page, or of every region once
-  /// “Show all regions” is tapped. Data can be split by station rather than by
-  /// region, so this never assumes one region owns one station.
-  List<Station> get _stationsInScope {
-    final scope = _showAllStations
-        ? data.regions
-        : data.regions.where((region) => region.id == widget.regionId);
-    final regionIds = {for (final region in scope) region.id};
-    return data.stations
-        .where((station) => regionIds.contains(station.regionId))
-        .toList(growable: false);
-  }
-
-  /// Heading above the rows: which region they cover.
-  String _scopeLabel(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    if (!_showAllStations) {
-      final region = data.regionById(widget.regionId);
-      return l10n.text('monitoring_sheet_stationScope', {
-        'region': region?.name ?? widget.regionId,
-      });
-    }
-    return l10n.text('monitoring_sheet_stationScopeAll', {
-      'count': '${data.regions.length}',
-    });
-  }
+  /// Every region in data order with its stations, skipping regions that have
+  /// none so no empty heading is printed.
+  List<({Region region, List<Station> stations})> get _regionsWithStations => [
+    for (final region in data.regions)
+      (
+        region: region,
+        stations: data.stations
+            .where((station) => station.regionId == region.id)
+            .toList(growable: false),
+      ),
+  ].where((group) => group.stations.isNotEmpty).toList(growable: false);
 
   @override
   Widget build(BuildContext context) {
@@ -116,6 +84,9 @@ class _MonitoringInfoSheetState extends State<MonitoringInfoSheet> {
             ],
           ),
         ),
+        // Title is the sheet's only level-0 heading; sections and regions nest
+        // under it, so a rule marks where the body starts.
+        const Divider(height: 1, color: AppColors.border),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(
@@ -152,36 +123,14 @@ class _MonitoringInfoSheetState extends State<MonitoringInfoSheet> {
                   color: AppColors.textSecondary,
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                key: const ValueKey('monitoring.sheet.stationScope'),
-                _scopeLabel(context),
-                style: const TextStyle(
-                  fontSize: 12,
-                  height: 1.3,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.2,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 2),
-              for (final station in _stationsInScope)
-                _StationRow(station: station, lang: lang),
-              if (data.regions.length > 1)
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton(
-                    key: const ValueKey('monitoring.sheet.showAllStations'),
-                    onPressed: () =>
-                        setState(() => _showAllStations = !_showAllStations),
-                    child: Text(
-                      context.tr(
-                        _showAllStations
-                            ? 'monitoring_sheet_showRegionStations'
-                            : 'monitoring_sheet_showAllStations',
-                      ),
-                    ),
-                  ),
+              const SizedBox(height: 8),
+              for (final group in _regionsWithStations)
+                _RegionGroup(
+                  key: ValueKey('monitoring.sheet.region.${group.region.id}'),
+                  regionName: group.region.name,
+                  stations: group.stations,
+                  lang: lang,
+                  subtitle: context.tr('monitoring_sheet_stationSubtitle'),
                 ),
               const SizedBox(height: AppDimens.padding),
               _SectionHeader(
@@ -191,7 +140,7 @@ class _MonitoringInfoSheetState extends State<MonitoringInfoSheet> {
               const SizedBox(height: 8),
               _TermRow(
                 key: const ValueKey('monitoring.sheet.term.ph'),
-                icon: Icons.science_outlined,
+                icon: Icons.water_drop_outlined,
                 title: context.tr('monitoring_indicator_ph'),
                 body: context.tr('monitoring_term_ph'),
               ),
@@ -203,7 +152,7 @@ class _MonitoringInfoSheetState extends State<MonitoringInfoSheet> {
               ),
               _TermRow(
                 key: const ValueKey('monitoring.sheet.term.coral'),
-                icon: Icons.eco_outlined,
+                icon: Icons.filter_hdr_outlined,
                 title: context.tr('monitoring_indicator_coral'),
                 body: context.tr('monitoring_term_coralCover'),
               ),
@@ -278,40 +227,121 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-/// One place row: station name on the left, last update on the right.
-class _StationRow extends StatelessWidget {
-  const _StationRow({required this.station, required this.lang});
+/// One region's stations under a quiet region heading, so the eight places
+/// read as four groups the same way the page groups its numbers.
+class _RegionGroup extends StatelessWidget {
+  const _RegionGroup({
+    super.key,
+    required this.regionName,
+    required this.stations,
+    required this.lang,
+    required this.subtitle,
+  });
 
-  final Station station;
+  final String regionName;
+  final List<Station> stations;
   final String lang;
+
+  /// Monitor count for the region heading, or an empty string when the data
+  /// does not carry it.
+  final String subtitle;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.place_outlined,
-            size: 16,
-            color: AppColors.textSecondary,
+          Row(
+            children: [
+              const Icon(
+                Icons.place_outlined,
+                size: 16,
+                color: AppColors.oceanDeep,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      // Data has one station per region today; listing more
+                      // under a heading needs no copy change.
+                      TextSpan(text: regionName),
+                      TextSpan(
+                        text: subtitle.isEmpty ? '' : '  ·  $subtitle',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 0,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    height: 1.3,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.2,
+                    color: AppColors.oceanDeep,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              station.name,
-              style: const TextStyle(fontSize: 13, height: 1.35),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            Formatters.date(station.lastUpdated, lang),
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppColors.textSecondary,
-            ),
-          ),
+          for (final station in stations)
+            _StationRow(station: station, lang: lang, subtitle: subtitle),
         ],
+      ),
+    );
+  }
+}
+
+/// One station line: its name, with the last update reading as a short note
+/// underneath. The name gets the full width because a long name next to a
+/// date shatters into slivers once the text is scaled up.
+class _StationRow extends StatelessWidget {
+  const _StationRow({
+    required this.station,
+    required this.lang,
+    required this.subtitle,
+  });
+
+  final Station station;
+  final String lang;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 22, top: 3),
+      // A list child is not width-bounded, so the name would lay out on one
+      // endless line instead of wrapping to the group's width.
+      child: SizedBox(
+        width: double.infinity,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              station.name,
+              style: const TextStyle(
+                fontSize: 13,
+                height: 1.35,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            Text(
+              context.tr('monitoring_sheet_stationMeta', {
+                'date': Formatters.date(station.lastUpdated, lang),
+              }),
+              style: const TextStyle(
+                fontSize: 12,
+                height: 1.35,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
