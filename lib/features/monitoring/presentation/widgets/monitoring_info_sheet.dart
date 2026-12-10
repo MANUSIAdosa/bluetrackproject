@@ -114,15 +114,6 @@ class MonitoringInfoSheet extends StatelessWidget {
                 icon: Icons.sensors_rounded,
                 title: context.tr('monitoring_sheet_stations'),
               ),
-              const SizedBox(height: 4),
-              Text(
-                context.tr('monitoring_sheet_stationsIntro'),
-                style: const TextStyle(
-                  fontSize: 12,
-                  height: 1.45,
-                  color: AppColors.textSecondary,
-                ),
-              ),
               const SizedBox(height: 8),
               for (final group in _regionsWithStations)
                 _RegionGroup(
@@ -130,7 +121,7 @@ class MonitoringInfoSheet extends StatelessWidget {
                   regionName: group.region.name,
                   stations: group.stations,
                   lang: lang,
-                  subtitle: context.tr('monitoring_sheet_stationSubtitle'),
+                  showCount: true,
                 ),
               const SizedBox(height: AppDimens.padding),
               _SectionHeader(
@@ -235,114 +226,174 @@ class _RegionGroup extends StatelessWidget {
     required this.regionName,
     required this.stations,
     required this.lang,
-    required this.subtitle,
+    required this.showCount,
   });
 
   final String regionName;
   final List<Station> stations;
   final String lang;
 
-  /// Monitor count for the region heading, or an empty string when the data
-  /// does not carry it.
-  final String subtitle;
+  /// Whether the heading states how many monitors back the region.
+  final bool showCount;
 
   @override
   Widget build(BuildContext context) {
+    final count = stations.length;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.place_outlined,
-                size: 16,
-                color: AppColors.oceanDeep,
-              ),
+              const Icon(Icons.place_rounded, size: 15, color: AppColors.ocean),
               const SizedBox(width: 6),
               Expanded(
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      // Data has one station per region today; listing more
-                      // under a heading needs no copy change.
-                      TextSpan(text: regionName),
-                      TextSpan(
-                        text: subtitle.isEmpty ? '' : '  ·  $subtitle',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: 0,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
+                child: Text(
+                  regionName,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 13,
                     height: 1.3,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.2,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.1,
                     color: AppColors.oceanDeep,
                   ),
                 ),
               ),
+              // How many monitors the region's reading stands for.
+              Text(
+                showCount
+                    ? context.tr('monitoring_sheet_stationCount', {
+                        'count': '$count',
+                      })
+                    : '',
+                style: const TextStyle(
+                  fontSize: 12,
+                  height: 1.3,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondary,
+                ),
+              ),
             ],
           ),
-          for (final station in stations)
-            _StationRow(station: station, lang: lang, subtitle: subtitle),
+          // Stations hang off one vertical rail that starts at the region's
+          // pin, so the region owns its rows instead of just captioning them.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    start: 22,
+                    top: 5,
+                    bottom: 6,
+                  ),
+                  child: _RailSegment(),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final station in stations)
+                        _StationRow(station: station, lang: lang),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-/// One station line: its name, with the last update reading as a short note
-/// underneath. The name gets the full width because a long name next to a
-/// date shatters into slivers once the text is scaled up.
+/// One station line under its region: a marker sitting on the name's line,
+/// the name, and the refresh date as a quieter line beneath. The name gets
+/// the full width because a long name next to a date shatters into slivers
+/// once the text is scaled up.
 class _StationRow extends StatelessWidget {
-  const _StationRow({
-    required this.station,
-    required this.lang,
-    required this.subtitle,
-  });
+  const _StationRow({required this.station, required this.lang});
 
   final Station station;
   final String lang;
-  final String subtitle;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsetsDirectional.only(start: 22, top: 3),
-      // A list child is not width-bounded, so the name would lay out on one
-      // endless line instead of wrapping to the group's width.
-      child: SizedBox(
-        width: double.infinity,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              station.name,
-              style: const TextStyle(
-                fontSize: 13,
-                height: 1.35,
-                fontWeight: FontWeight.w600,
+      padding: const EdgeInsetsDirectional.only(top: 8, bottom: 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Dot overlaps the rail, level with the name's first line.
+          Transform.translate(
+            offset: const Offset(-2, 6),
+            child: Container(
+              width: 5,
+              height: 5,
+              decoration: const BoxDecoration(
+                color: AppColors.ocean,
+                shape: BoxShape.circle,
+                // Ringed in the sheet colour so the dot cuts the rail
+                // instead of merging into it.
+                boxShadow: [
+                  BoxShadow(color: AppColors.surface, spreadRadius: 2),
+                ],
               ),
             ),
-            Text(
-              context.tr('monitoring_sheet_stationMeta', {
-                'date': Formatters.date(station.lastUpdated, lang),
-              }),
-              style: const TextStyle(
-                fontSize: 12,
-                height: 1.35,
-                color: AppColors.textSecondary,
-              ),
+          ),
+          const SizedBox(width: 7),
+          // A list child is not width-bounded, so the block would lay out on
+          // one endless line instead of wrapping inside the region group.
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  station.name,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    height: 1.35,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  context.tr('monitoring_sheet_stationMeta', {
+                    'date': Formatters.date(station.lastUpdated, lang),
+                  }),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    height: 1.35,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The 1dp line that runs from a region's pin down past its stations.
+class _RailSegment extends StatelessWidget {
+  const _RailSegment();
+
+  @override
+  Widget build(BuildContext context) {
+    return const DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFB8D8EA), AppColors.border],
+          // Starts as a short tail under the pin, then settles into the quiet
+          // rail colour the station dots sit on.
+          stops: [0, 0.3],
         ),
       ),
+      child: SizedBox(width: 1),
     );
   }
 }

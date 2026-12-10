@@ -1,3 +1,4 @@
+import 'package:blue_track/core/theme/app_colors.dart';
 import 'package:blue_track/features/monitoring/presentation/monitoring_page.dart';
 import 'package:blue_track/features/monitoring/presentation/widgets/monitoring_info_sheet.dart';
 import 'package:flutter/material.dart';
@@ -58,13 +59,8 @@ void main() {
 
     expect(find.text('Informasi pemantauan'), findsOneWidget);
     expect(find.text('Stasiun pemantauan'), findsOneWidget);
-    expect(
-      find.text(
-        'Setiap wilayah punya satu stasiun. Angka di halaman berasal dari '
-        'stasiun di bawahnya.',
-      ),
-      findsOneWidget,
-    );
+    // The groups speak for themselves: region name, its monitors, and when
+    // each was last refreshed.
 
     // All eight stations are listed in one pass: four region headings and the
     // two stations behind each of them.
@@ -106,20 +102,56 @@ void main() {
     await _pumpMonitoring(tester);
     await _openSheet(tester);
 
-    // The station is only a representative: its reading covers the region's
-    // other monitors, which the heading states right where the group starts.
+    // A station stands for its region, so the heading says how many monitors
+    // sit behind the region's numbers.
     for (final id in ['wilayah-a', 'wilayah-b', 'wilayah-c', 'wilayah-d']) {
-      final heading = tester.widget<Text>(
-        find
-            .descendant(
-              of: find.byKey(ValueKey('monitoring.sheet.region.$id')),
-              matching: find.byType(Text),
-            )
-            .first,
+      final group = find.byKey(ValueKey('monitoring.sheet.region.$id'));
+      expect(
+        find.descendant(of: group, matching: find.text('2 perwakilan')),
+        findsOneWidget,
+        reason: id,
       );
-      final text = heading.textSpan!.toPlainText();
-      expect(text, contains('3 perwakilan'), reason: id);
     }
+  });
+
+  testWidgets('region, station, and refresh date read at three levels', (
+    tester,
+  ) async {
+    await _pumpMonitoring(tester);
+    await _openSheet(tester);
+
+    // Region heading is the group's strongest text, the station name sits
+    // under it, and the refresh date is the quietest line of the three.
+    final region = tester.widget<Text>(
+      find.descendant(
+        of: find.byKey(const ValueKey('monitoring.sheet.region.wilayah-a')),
+        matching: find.text('Wilayah A'),
+      ),
+    );
+    final station = tester.widget<Text>(
+      find
+          .descendant(
+            of: find.byKey(const ValueKey('monitoring.sheet.region.wilayah-a')),
+            matching: find.text('Stasiun Bahari Utara'),
+          )
+          .first,
+    );
+    final date = tester.widget<Text>(
+      find
+          .descendant(
+            of: find.byKey(const ValueKey('monitoring.sheet.region.wilayah-a')),
+            matching: find.textContaining('Diperbarui'),
+          )
+          .first,
+    );
+
+    expect(region.style!.fontSize, 13);
+    expect(region.style!.fontWeight, FontWeight.w800);
+    expect(station.style!.fontSize, 13);
+    expect(station.style!.fontWeight, FontWeight.w600);
+    expect(date.style!.fontSize, 12);
+    expect(date.style!.fontWeight, isNot(FontWeight.w800));
+    expect(date.style!.color, AppColors.textSecondary);
   });
 
   testWidgets('the station section keeps one hierarchy with the terms', (
