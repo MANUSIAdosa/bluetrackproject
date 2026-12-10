@@ -47,7 +47,9 @@ MonitoringData buildMonitoringData({
             Station(
               id: 'st-0${i + 1}',
               name: _stationNames[i],
-              regionId: _regionIds[i % _regionIds.length],
+              // Same pairing as assets/mock/monitoring.json: two stations
+              // per region, in order.
+              regionId: _regionIds[(i ~/ 2) % _regionIds.length],
               lastUpdated: DateTime(2026, 11, 10 - i),
             ),
         ]

@@ -100,7 +100,7 @@ void main() {
     );
   });
 
-  testWidgets('each region heading says it stands for three monitors', (
+  testWidgets('each region heading counts the monitors it stands for', (
     tester,
   ) async {
     await _pumpMonitoring(tester);
