@@ -179,8 +179,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // Wilayah D is flat in the fixtures: status stays visible and each row
-    // says “Datar sejak …” instead of inventing a direction.
-    expect(find.textContaining('Datar sejak '), findsNWidgets(5));
+    // says “Stabil sejak …” instead of inventing a direction.
+    expect(find.textContaining('Stabil sejak '), findsNWidgets(5));
     expect(
       find.textContaining('relatif datar dalam 6 bulan terakhir di Wilayah D.'),
       findsOneWidget,
