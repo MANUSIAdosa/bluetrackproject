@@ -34,9 +34,9 @@ Map<String, dynamic> _rawData() => {
       'type': 'line',
       'decimals': 1,
       'statusByRegion': {'r1': 'waspada', 'r2': 'baik'},
-      'seriesByRegion': {
-        'r1': [27.8, 27.9, 28.0],
-        'r2': [26.5, 26.6, 26.7],
+      'seriesByStation': {
+        'st-01': [27.8, 27.9, 28.0],
+        'st-02': [26.5, 26.6, 26.7],
       },
     },
     {
@@ -46,9 +46,9 @@ Map<String, dynamic> _rawData() => {
       'type': 'bar',
       'decimals': 2,
       'statusByRegion': {'r1': 'kritis', 'r2': 'baik'},
-      'seriesByRegion': {
-        'r1': [1.2, 1.35, 1.5],
-        'r2': [0.4, 0.35, 0.3],
+      'seriesByStation': {
+        'st-01': [1.2, 1.35, 1.5],
+        'st-02': [0.4, 0.35, 0.3],
       },
     },
   ],
@@ -93,9 +93,9 @@ void main() {
     final raw = _rawData();
     final indicators = raw['indicators'] as List<dynamic>;
     final sst = indicators.first as Map<String, dynamic>;
-    sst['seriesByRegion'] = {
-      'r1': [27.8, 27.9],
-      'r2': [26.5],
+    sst['seriesByStation'] = {
+      'st-01': [27.8, 27.9],
+      'st-02': [26.5],
     };
 
     final data = parseMonitoringData(raw);
@@ -108,6 +108,62 @@ void main() {
     expect(data.indicators.first.seriesFor('r2'), hasLength(1));
   });
 
+  test('a region reads as the mean of its stations', () {
+    final raw = _rawData();
+    final stations = raw['stations'] as List<dynamic>;
+    stations.add({
+      'id': 'st-03',
+      'name': 'Stasiun Tiga',
+      'regionId': 'r1',
+      'lastUpdated': '2026-11-12T10:00:00',
+    });
+    final sst =
+        (raw['indicators'] as List<dynamic>).first as Map<String, dynamic>;
+    sst['seriesByStation'] = {
+      'st-01': [27.8, 27.9, 28.0],
+      'st-02': [26.5, 26.6, 26.7],
+      // Second station in r1: the pair must average, not overwrite.
+      'st-03': [28.2, 28.1, 28.0],
+    };
+
+    final data = parseMonitoringData(raw);
+    final series = data.indicators.first.seriesFor('r1');
+
+    expect(series.map((point) => point.value), [28.0, 28.0, 28.0]);
+    // r2 keeps its own station, untouched by the neighbour's average.
+    expect(
+      data.indicators.first.seriesFor('r2').last.value,
+      closeTo(26.7, 1e-9),
+    );
+  });
+
+  test('a silent station does not drag a month down', () {
+    final raw = _rawData();
+    final stations = raw['stations'] as List<dynamic>;
+    stations.add({
+      'id': 'st-03',
+      'name': 'Stasiun Tiga',
+      'regionId': 'r1',
+      'lastUpdated': '2026-11-12T10:00:00',
+    });
+    final sst =
+        (raw['indicators'] as List<dynamic>).first as Map<String, dynamic>;
+    sst['seriesByStation'] = {
+      'st-01': [27.8, 27.9, 28.0],
+      'st-02': [26.5, 26.6, 26.7],
+      // Reported one month only, so the months after it average st-01 alone
+      // instead of counting a missing reading as zero.
+      'st-03': [28.4],
+    };
+
+    final data = parseMonitoringData(raw);
+    final series = data.indicators.first.seriesFor('r1');
+
+    expect(series, hasLength(3));
+    expect(series[0].value, closeTo((27.8 + 28.4) / 2, 1e-9));
+    expect(series[1].value, closeTo(27.9, 1e-9));
+    expect(series[2].value, closeTo(28.0, 1e-9));
+  });
   test('parseMonitoringData rejects unknown statuses and types', () {
     final badStatus = _rawData();
     final statusIndicator =
@@ -171,6 +227,48 @@ void main() {
     },
   );
 
+  test('the asset region series is the mean of its stations', () async {
+    final raw = await rootBundle.loadString('assets/mock/monitoring.json');
+    final data = parseMonitoringData(jsonDecode(raw));
+    final asset = jsonDecode(raw) as Map<String, dynamic>;
+    final stationIds = {
+      for (final item in asset['stations'] as List<dynamic>)
+        (item as Map<String, dynamic>)['id'] as String:
+            item['regionId'] as String,
+    };
+
+    for (final item in asset['indicators'] as List<dynamic>) {
+      final indicator = item as Map<String, dynamic>;
+      final perStation = indicator['seriesByStation'] as Map<String, dynamic>;
+      final id = indicator['id'] as String;
+      final parsed = data.indicatorById(id)!;
+
+      for (final region in data.regions) {
+        final ids = stationIds.entries
+            .where((entry) => entry.value == region.id)
+            .map((entry) => entry.key)
+            .toList();
+        expect(ids, isNotEmpty, reason: '$id/${region.id} has no stations');
+
+        final series = parsed.seriesFor(region.id);
+        expect(series, hasLength(24), reason: '$id/${region.id} window');
+        for (var month = 0; month < 24; month++) {
+          final values = [
+            for (final station in ids)
+              (perStation[station] as List<dynamic>)[month] as num,
+          ];
+          final mean =
+              values.fold<double>(0, (sum, value) => sum + value) /
+              values.length;
+          expect(
+            series[month].value,
+            closeTo(mean, 1e-9),
+            reason: '$id/${region.id} m$month',
+          );
+        }
+      }
+    }
+  });
   test('MockMonitoringRepository can simulate a load failure', () async {
     expect(
       () => const MockMonitoringRepository(

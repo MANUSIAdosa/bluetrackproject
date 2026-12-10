@@ -87,9 +87,16 @@ MonitoringData parseMonitoringData(Object? raw) {
       ),
   ];
 
+  // Region series are aggregated from the stations, so the groups in the
+  // information sheet and the numbers above them can never disagree.
+  final stationsByRegion = <String, List<String>>{};
+  for (final station in stations) {
+    stationsByRegion.putIfAbsent(station.regionId, () => []).add(station.id);
+  }
+
   final indicators = [
     for (final item in _list(raw, 'indicators'))
-      _indicator(_map(item, 'indicators'), months),
+      _indicator(_map(item, 'indicators'), months, stationsByRegion),
   ];
 
   return MonitoringData(
@@ -103,6 +110,7 @@ MonitoringData parseMonitoringData(Object? raw) {
 MonitoringIndicator _indicator(
   Map<String, dynamic> raw,
   List<DateTime> months,
+  Map<String, List<String>> stationsByRegion,
 ) {
   final id = _string(raw['id'], 'indicators.id');
 
@@ -114,10 +122,17 @@ MonitoringIndicator _indicator(
     );
   });
 
+  final perStation = <String, List<double>>{};
+  final seriesByStation = _map(raw['seriesByStation'], '$id.seriesByStation');
+  seriesByStation.forEach((stationId, values) {
+    perStation[stationId] = _values(values);
+  });
+
   final series = <String, List<MonitoringPoint>>{};
-  final seriesByRegion = _map(raw['seriesByRegion'], '$id.seriesByRegion');
-  seriesByRegion.forEach((regionId, values) {
-    series[regionId] = _series(id, regionId, months, _values(values));
+  stationsByRegion.forEach((regionId, stationIds) {
+    final averaged = _average(perStation, stationIds);
+    if (averaged.isEmpty) return;
+    series[regionId] = _series(id, regionId, months, averaged);
   });
 
   return MonitoringIndicator(
@@ -129,6 +144,44 @@ MonitoringIndicator _indicator(
     seriesByRegion: Map.unmodifiable(series),
     statusByRegion: Map.unmodifiable(statuses),
   );
+}
+
+/// A region reads as the mean of its stations' readings.
+///
+/// Stations that did not report a month are left out of that month's mean, so
+/// one silent station lowers nobody's average. Accepts negative numbers because
+/// a real indicator could carry one; validation is left to the API.
+List<double> _average(Map<String, List<double>> perStation, List<String> ids) {
+  var months = 0;
+  for (final id in ids) {
+    final values = perStation[id];
+    if (values != null && values.length > months) months = values.length;
+  }
+
+  final readings = <double>[];
+  for (var month = 0; month < months; month++) {
+    final mean = _meanAt(perStation, ids, month);
+    if (mean != null) readings.add(mean);
+  }
+  return List.unmodifiable(readings);
+}
+
+/// The stations that reported [month] averaged together, or null when none
+/// did.
+double? _meanAt(
+  Map<String, List<double>> perStation,
+  List<String> ids,
+  int month,
+) {
+  var sum = 0.0;
+  var count = 0;
+  for (final id in ids) {
+    final values = perStation[id];
+    if (values == null || month >= values.length) continue;
+    sum += values[month];
+    count++;
+  }
+  return count == 0 ? null : sum / count;
 }
 
 /// Pairs each month with its reading, oldest first.
