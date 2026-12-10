@@ -85,8 +85,10 @@ class MonitoringPoint {
 
 /// One of the five monitoring indicators.
 ///
-/// The mock asset stores 24 monthly readings per region; [seriesFor] returns
-/// only the selected region's series and the page slices the window itself.
+/// The mock asset stores 24 monthly readings per region, not per station, so a
+/// region's series is what its stations measured together. If the API later
+/// reports per station, the repository has to aggregate before the UI so the
+/// sheet's "average of the region's stations" copy stays true.
 @immutable
 class MonitoringIndicator {
   const MonitoringIndicator({
@@ -113,7 +115,8 @@ class MonitoringIndicator {
   /// Decimal places used by the value, trend, and summary copy.
   final int decimals;
 
-  /// Monthly readings per region id, oldest month first.
+  /// Monthly readings per region id, oldest month first. Already the region's
+  /// own series: nothing in the UI averages stations together.
   final Map<String, List<MonitoringPoint>> seriesByRegion;
 
   /// Status per region id.

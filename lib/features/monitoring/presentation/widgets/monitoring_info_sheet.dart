@@ -114,6 +114,17 @@ class MonitoringInfoSheet extends StatelessWidget {
                 icon: Icons.sensors_rounded,
                 title: context.tr('monitoring_sheet_stations'),
               ),
+              const SizedBox(height: 4),
+              Text(
+                context.tr('monitoring_sheet_stationSource', {
+                  'count': '${_regionsWithStations.first.stations.length}',
+                }),
+                style: const TextStyle(
+                  fontSize: 12,
+                  height: 1.45,
+                  color: AppColors.textSecondary,
+                ),
+              ),
               const SizedBox(height: 8),
               for (final group in _regionsWithStations)
                 _RegionGroup(

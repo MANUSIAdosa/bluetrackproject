@@ -102,8 +102,14 @@ void main() {
     await _pumpMonitoring(tester);
     await _openSheet(tester);
 
-    // A station stands for its region, so the heading says how many monitors
-    // sit behind the region's numbers.
+    // The section opens by saying where a region's numbers come from, so the
+    // stations below read as inputs rather than as separate readings.
+    expect(
+      find.text('Angka tiap wilayah adalah rata-rata 2 stasiunnya.'),
+      findsOneWidget,
+    );
+
+    // Each heading repeats the count beside its region name.
     for (final id in ['wilayah-a', 'wilayah-b', 'wilayah-c', 'wilayah-d']) {
       final group = find.byKey(ValueKey('monitoring.sheet.region.$id'));
       expect(
