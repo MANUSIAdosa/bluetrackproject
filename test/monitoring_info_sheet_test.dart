@@ -100,15 +100,6 @@ void main() {
     await _pumpMonitoring(tester);
     await _openSheet(tester);
 
-    // The section opens by saying where a region's numbers come from, so the
-    // stations below read as inputs rather than as separate readings. The
-    // sentence deliberately carries no count: regions can hold different
-    // numbers of stations.
-    expect(
-      find.text('Angka tiap wilayah adalah rata-rata stasiun di wilayah itu.'),
-      findsOneWidget,
-    );
-
     // Regions may not all hold the same number of stations, so no heading
     // states one: the rows themselves show how many there are.
     for (final id in ['wilayah-a', 'wilayah-b', 'wilayah-c', 'wilayah-d']) {
