@@ -82,19 +82,27 @@ class MonitoringIndicatorCard extends StatelessWidget {
             valueWithUnit: trendValue!,
             months: range.months,
           );
-    final compactTrend = trend == null
+    // The change runs from the first month of the selected period, so the row
+    // names that month: “Naik 0,2 °C sejak Jun 2026” cannot be read as an
+    // average over the period.
+    final baseline = monitoringBaseline(series, months: range.months);
+    final baselineMonth = baseline == null
+        ? null
+        : MonitoringFormat.monthYear(baseline.month, lang);
+    final compactTrend = trend == null || baselineMonth == null
         ? null
         : switch (trend.direction) {
             MonitoringTrendDirection.up => context.tr(
               'monitoring_trendShortUp',
-              {'value': trendValue!},
+              {'value': trendValue!, 'month': baselineMonth},
             ),
             MonitoringTrendDirection.down => context.tr(
               'monitoring_trendShortDown',
-              {'value': trendValue!},
+              {'value': trendValue!, 'month': baselineMonth},
             ),
             MonitoringTrendDirection.flat => context.tr(
               'monitoring_trendShortFlat',
+              {'month': baselineMonth},
             ),
           };
     final statusLabel = status == null

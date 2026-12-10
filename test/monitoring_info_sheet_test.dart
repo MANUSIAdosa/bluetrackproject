@@ -61,21 +61,31 @@ void main() {
     expect(find.textContaining('Terakhir diperbarui'), findsNWidgets(8));
   });
 
-  testWidgets('the sheet explains collection and defines all four terms', (
+  testWidgets('the sheet answers what the numbers on the page mean', (
     tester,
   ) async {
     await _pumpMonitoring(tester);
     await _openSheet(tester);
 
-    expect(find.text('Cara data dikumpulkan'), findsOneWidget);
+    // The list can only show a label and a value, so the sheet states what
+    // that value is, where the status comes from, and what a change compares.
+    expect(find.text('Arti angka di halaman ini'), findsOneWidget);
     expect(
-      find.textContaining('Tim pemantauan mencatat lima indikator'),
+      find.textContaining('pembacaan terbaru untuk wilayah dan periode'),
       findsOneWidget,
     );
+    expect(find.textContaining('mengikuti ambang baku mutu'), findsOneWidget);
+    expect(
+      find.textContaining('membandingkan pembacaan pertama dan terakhir'),
+      findsOneWidget,
+    );
+
+    expect(find.text('Cara data dikumpulkan'), findsOneWidget);
     final method = tester.widget<Text>(
-      find.textContaining('Tim pemantauan mencatat lima indikator'),
+      find.byKey(const ValueKey('monitoring.sheet.methodBody')),
     );
     expect(method.data, contains('delapan stasiun'));
+    expect(method.data, contains('transek bawah laut'));
 
     // The sheet scrolls; bring the definitions into the built viewport.
     await tester.scrollUntilVisible(
@@ -90,7 +100,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Istilah'), findsOneWidget);
+    expect(find.text('Arti indikator'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('monitoring.sheet.term.ph')),
       findsOneWidget,
@@ -106,6 +116,15 @@ void main() {
     expect(
       find.byKey(const ValueKey('monitoring.sheet.term.waste')),
       findsOneWidget,
+    );
+    // The glossary defines the terms; it does not repeat the indicator labels
+    // the cards above already show.
+    expect(
+      find.descendant(
+        of: find.byType(MonitoringInfoSheet),
+        matching: find.text('Kepadatan sampah'),
+      ),
+      findsNothing,
     );
     expect(
       find.textContaining('pH air laut mengukur tingkat keasaman air'),

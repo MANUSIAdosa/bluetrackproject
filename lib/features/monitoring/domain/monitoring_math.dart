@@ -31,6 +31,17 @@ MonitoringTrend? monitoringChangeWithinWindow(
   return _trend(window.last.value - window.first.value, decimals);
 }
 
+/// The first point of the selected window: the reading a change is measured
+/// from, so the card can name the month instead of leaving “Naik 0,2 °C”
+/// open to being read as a period average.
+MonitoringPoint? monitoringBaseline(
+  List<MonitoringPoint> series, {
+  required int months,
+}) {
+  final window = monitoringWindow(series, months);
+  return window.isEmpty ? null : window.first;
+}
+
 /// The newest reading of the selected window, or null when it is empty.
 MonitoringPoint? monitoringLatestPoint(
   List<MonitoringPoint> series, {

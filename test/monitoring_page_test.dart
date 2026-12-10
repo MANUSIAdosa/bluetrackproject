@@ -117,7 +117,9 @@ void main() {
       find.textContaining('dalam 6 bulan terakhir di Wilayah A.'),
       findsOneWidget,
     );
-    expect(find.text('Naik 0,2 °C'), findsOneWidget);
+    // The row names the month the change starts from, so a delta can never be
+    // read as an average over the period.
+    expect(find.text('Naik 0,2 °C sejak Jun 2026'), findsOneWidget);
 
     // Region A is “Waspada” for every indicator: status is never colour-only.
     expect(find.text('Waspada'), findsNWidgets(5));
@@ -177,8 +179,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // Wilayah D is flat in the fixtures: status stays visible and each row
-    // says “Datar” instead of inventing a direction.
-    expect(find.text('Datar'), findsNWidgets(5));
+    // says “Datar sejak …” instead of inventing a direction.
+    expect(find.textContaining('Datar sejak '), findsNWidgets(5));
     expect(
       find.textContaining('relatif datar dalam 6 bulan terakhir di Wilayah D.'),
       findsOneWidget,
