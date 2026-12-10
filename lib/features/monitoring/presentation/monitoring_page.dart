@@ -139,7 +139,11 @@ class _MonitoringPageState extends State<MonitoringPage> {
               tooltip: context.tr('monitoring_openInfo'),
               onPressed: data == null || _status != _MonitoringStatus.ready
                   ? null
-                  : () => showMonitoringInfoSheet(context, data: data),
+                  : () => showMonitoringInfoSheet(
+                      context,
+                      data: data,
+                      regionId: _regionId ?? data.regions.first.id,
+                    ),
               icon: const Icon(Icons.info_outline_rounded),
             ),
         ],

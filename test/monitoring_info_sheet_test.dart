@@ -38,7 +38,7 @@ void main() {
     expect(bottomSheet.showDragHandle, isTrue);
   });
 
-  testWidgets('the sheet names every station and its last update date', (
+  testWidgets('the sheet starts with the stations behind the shown region', (
     tester,
   ) async {
     await _pumpMonitoring(tester);
@@ -46,19 +46,58 @@ void main() {
 
     expect(find.text('Informasi pemantauan'), findsOneWidget);
     expect(find.text('Stasiun pemantauan'), findsOneWidget);
+
+    // The sheet is read next to one region's numbers, so it opens on that
+    // region only; the other three stay one tap away. The station list sits
+    // below the method paragraph, so scroll it into the built viewport.
+    final sheetScrollable = find
+        .descendant(
+          of: find.byType(MonitoringInfoSheet),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    final showAllToggle = find.byKey(
+      const ValueKey('monitoring.sheet.showAllStations'),
+    );
+    await tester.scrollUntilVisible(
+      showAllToggle,
+      140,
+      scrollable: sheetScrollable,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Wilayah A · semua stasiun'), findsOneWidget);
+    expect(find.text('Stasiun Bahari Utara'), findsOneWidget);
+    // The fixture gives each region two stations, alternating regions.
+    expect(find.text('Stasiun Muara Cemara'), findsOneWidget);
+    expect(find.text('Stasiun Karang Timur'), findsNothing);
+
+    await tester.tap(showAllToggle);
+    await tester.pumpAndSettle();
+
     for (final name in [
-      'Stasiun Bahari Utara',
       'Stasiun Bahari Selatan',
       'Stasiun Karang Timur',
       'Stasiun Karang Barat',
-      'Stasiun Muara Cemara',
       'Stasiun Muara Bakau',
       'Stasiun Pulau Kecil',
       'Stasiun Teluk Dalam',
     ]) {
+      await tester.scrollUntilVisible(
+        find.text(name),
+        140,
+        scrollable: find
+            .descendant(
+              of: find.byType(MonitoringInfoSheet),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
       expect(find.text(name), findsOneWidget, reason: 'station $name missing');
     }
-    expect(find.textContaining('Terakhir diperbarui'), findsNWidgets(8));
+    // The heading follows the toggle instead of repeating every region.
+    expect(find.textContaining('Semua wilayah'), findsOneWidget);
   });
 
   testWidgets('the sheet explains collection and defines all four terms', (
