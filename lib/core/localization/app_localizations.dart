@@ -1202,8 +1202,8 @@ class AppLocalizations {
       'monitoring_sheet_title': 'Informasi pemantauan',
       'monitoring_sheet_close': 'Tutup',
       'monitoring_sheet_stations': 'Stasiun pemantauan',
-      'monitoring_sheet_stationCount': '{count} perwakilan',
-      'monitoring_sheet_stationSource': 'Angka tiap wilayah adalah rata-rata {count} stasiunnya.',
+      'monitoring_sheet_stationSource':
+          'Angka tiap wilayah adalah rata-rata stasiun di wilayah itu.',
       'monitoring_sheet_stationMeta': 'Diperbarui {date}',
       'monitoring_sheet_method': 'Cara data dikumpulkan',
       'monitoring_sheet_methodBody': 'Tim lapangan mencatat lima indikator dari delapan stasiun setiap bulan. Suhu diukur dengan sensor permukaan dan pH dengan sampel air, sedangkan tutupan karang serta pemutihan diperiksa lewat transek bawah laut. Kepadatan sampah dihitung dari berat sampah di plot pantai tetap. Angka di halaman ini adalah data contoh untuk simulasi, bukan hasil pemantauan lapangan.',
@@ -1990,8 +1990,7 @@ class AppLocalizations {
       'settings.logout': 'Sign out',
       'settings.logout.description': 'End the session on this device.',
       'settings.logout.confirmTitle': 'Sign out of your account?',
-      'settings.logout.confirmBody':
-          'You will be signed out of this account. You can sign in again anytime.',
+      'settings.logout.confirmBody': 'You will be signed out of this account. You can sign in again anytime.',
       'settings.logout.confirm': 'Sign out',
       'settings.logout.failed': 'Could not sign out. Try again.',
       'notifications.title': 'Notifications',
@@ -2385,8 +2384,8 @@ class AppLocalizations {
       'monitoring_sheet_title': 'Monitoring information',
       'monitoring_sheet_close': 'Close',
       'monitoring_sheet_stations': 'Monitoring stations',
-      'monitoring_sheet_stationCount': '{count} representatives',
-      'monitoring_sheet_stationSource': 'Each region’s numbers are the average of its {count} stations.',
+      'monitoring_sheet_stationSource':
+          'Each region’s numbers average the stations in that region.',
       'monitoring_sheet_stationMeta': 'Updated {date}',
       'monitoring_sheet_method': 'How the data is collected',
       'monitoring_sheet_methodBody': 'The field team records five indicators from eight stations every month. Temperature comes from surface sensors and pH from water samples, while coral cover and bleaching are checked with underwater transects. Waste density is counted from debris in fixed beach plots. Every number on this page is sample data for the demo, not a field monitoring result.',

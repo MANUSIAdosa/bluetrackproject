@@ -96,25 +96,26 @@ void main() {
     );
   });
 
-  testWidgets('each region heading counts the monitors it stands for', (
-    tester,
-  ) async {
+  testWidgets('no region heading commits to a station count', (tester) async {
     await _pumpMonitoring(tester);
     await _openSheet(tester);
 
     // The section opens by saying where a region's numbers come from, so the
-    // stations below read as inputs rather than as separate readings.
+    // stations below read as inputs rather than as separate readings. The
+    // sentence deliberately carries no count: regions can hold different
+    // numbers of stations.
     expect(
-      find.text('Angka tiap wilayah adalah rata-rata 2 stasiunnya.'),
+      find.text('Angka tiap wilayah adalah rata-rata stasiun di wilayah itu.'),
       findsOneWidget,
     );
 
-    // Each heading repeats the count beside its region name.
+    // Regions may not all hold the same number of stations, so no heading
+    // states one: the rows themselves show how many there are.
     for (final id in ['wilayah-a', 'wilayah-b', 'wilayah-c', 'wilayah-d']) {
       final group = find.byKey(ValueKey('monitoring.sheet.region.$id'));
       expect(
-        find.descendant(of: group, matching: find.text('2 perwakilan')),
-        findsOneWidget,
+        find.descendant(of: group, matching: find.textContaining('perwakilan')),
+        findsNothing,
         reason: id,
       );
     }

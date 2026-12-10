@@ -116,9 +116,7 @@ class MonitoringInfoSheet extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                context.tr('monitoring_sheet_stationSource', {
-                  'count': '${_regionsWithStations.first.stations.length}',
-                }),
+                context.tr('monitoring_sheet_stationSource'),
                 style: const TextStyle(
                   fontSize: 12,
                   height: 1.45,
@@ -132,7 +130,6 @@ class MonitoringInfoSheet extends StatelessWidget {
                   regionName: group.region.name,
                   stations: group.stations,
                   lang: lang,
-                  showCount: true,
                 ),
               const SizedBox(height: AppDimens.padding),
               _SectionHeader(
@@ -237,19 +234,14 @@ class _RegionGroup extends StatelessWidget {
     required this.regionName,
     required this.stations,
     required this.lang,
-    required this.showCount,
   });
 
   final String regionName;
   final List<Station> stations;
   final String lang;
 
-  /// Whether the heading states how many monitors back the region.
-  final bool showCount;
-
   @override
   Widget build(BuildContext context) {
-    final count = stations.length;
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(
@@ -259,6 +251,8 @@ class _RegionGroup extends StatelessWidget {
             children: [
               const Icon(Icons.place_rounded, size: 15, color: AppColors.ocean),
               const SizedBox(width: 6),
+              // Name only: regions may not all hold the same number of
+              // stations, so how many rows follow is left to the rows.
               Expanded(
                 child: Text(
                   regionName,
@@ -269,20 +263,6 @@ class _RegionGroup extends StatelessWidget {
                     letterSpacing: 0.1,
                     color: AppColors.oceanDeep,
                   ),
-                ),
-              ),
-              // How many monitors the region's reading stands for.
-              Text(
-                showCount
-                    ? context.tr('monitoring_sheet_stationCount', {
-                        'count': '$count',
-                      })
-                    : '',
-                style: const TextStyle(
-                  fontSize: 12,
-                  height: 1.3,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
                 ),
               ),
             ],
