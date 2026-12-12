@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../shared/widgets/coral_icon.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/monitoring.dart';
 
@@ -28,10 +29,25 @@ Future<void> showMonitoringInfoSheet(
 }
 
 /// Three-part information sheet: stations, collection method, and terms.
+///
+/// Every station is listed, grouped by region, so the reader can see where a
+/// number comes from without leaving the sheet.
 class MonitoringInfoSheet extends StatelessWidget {
   const MonitoringInfoSheet({super.key, required this.data});
 
   final MonitoringData data;
+
+  /// Every region in data order with its stations, skipping regions that have
+  /// none so no empty heading is printed.
+  List<({Region region, List<Station> stations})> get _regionsWithStations => [
+    for (final region in data.regions)
+      (
+        region: region,
+        stations: data.stations
+            .where((station) => station.regionId == region.id)
+            .toList(growable: false),
+      ),
+  ].where((group) => group.stations.isNotEmpty).toList(growable: false);
 
   @override
   Widget build(BuildContext context) {
@@ -69,6 +85,9 @@ class MonitoringInfoSheet extends StatelessWidget {
             ],
           ),
         ),
+        // Title is the sheet's only level-0 heading; sections and regions nest
+        // under it, so a rule marks where the body starts.
+        const Divider(height: 1, color: AppColors.border),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(
@@ -96,13 +115,12 @@ class MonitoringInfoSheet extends StatelessWidget {
                 icon: Icons.sensors_rounded,
                 title: context.tr('monitoring_sheet_stations'),
               ),
-              const SizedBox(height: 4),
-              for (final station in data.stations)
-                _StationRow(
-                  station: station,
-                  regionName:
-                      data.regionById(station.regionId)?.name ??
-                      station.regionId,
+              const SizedBox(height: 8),
+              for (final group in _regionsWithStations)
+                _RegionGroup(
+                  key: ValueKey('monitoring.sheet.region.${group.region.id}'),
+                  regionName: group.region.name,
+                  stations: group.stations,
                   lang: lang,
                 ),
               const SizedBox(height: AppDimens.padding),
@@ -113,57 +131,39 @@ class MonitoringInfoSheet extends StatelessWidget {
               const SizedBox(height: 8),
               _TermRow(
                 key: const ValueKey('monitoring.sheet.term.ph'),
-                icon: Icons.science_outlined,
+                icon: const Icon(
+                  Icons.water_drop_outlined,
+                  size: 18,
+                  color: AppColors.oceanDeep,
+                ),
                 title: context.tr('monitoring_indicator_ph'),
                 body: context.tr('monitoring_term_ph'),
               ),
               _TermRow(
                 key: const ValueKey('monitoring.sheet.term.bleaching'),
-                icon: Icons.wb_sunny_outlined,
+                icon: const Icon(
+                  Icons.wb_sunny_outlined,
+                  size: 18,
+                  color: AppColors.oceanDeep,
+                ),
                 title: context.tr('monitoring_indicator_bleaching'),
                 body: context.tr('monitoring_term_bleaching'),
               ),
               _TermRow(
                 key: const ValueKey('monitoring.sheet.term.coral'),
-                icon: Icons.eco_outlined,
+                icon: const CoralIcon(size: 15),
                 title: context.tr('monitoring_indicator_coral'),
                 body: context.tr('monitoring_term_coralCover'),
               ),
               _TermRow(
                 key: const ValueKey('monitoring.sheet.term.waste'),
-                icon: Icons.delete_outline,
+                icon: const Icon(
+                  Icons.delete_outline,
+                  size: 18,
+                  color: AppColors.oceanDeep,
+                ),
                 title: context.tr('monitoring_indicator_waste'),
                 body: context.tr('monitoring_term_wasteDensity'),
-              ),
-              const SizedBox(height: AppDimens.gap),
-              Container(
-                padding: const EdgeInsets.all(AppDimens.gap),
-                decoration: BoxDecoration(
-                  color: AppColors.ocean.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(AppDimens.cardRadius),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(
-                      Icons.info_outline_rounded,
-                      size: 18,
-                      color: AppColors.oceanDeep,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        context.tr('monitoring_sheet_sample'),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          height: 1.4,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.oceanDeep,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
               ),
             ],
           ),
@@ -200,33 +200,116 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-class _StationRow extends StatelessWidget {
-  const _StationRow({
-    required this.station,
+/// One region's stations under a quiet region heading, so the eight places
+/// read as four groups the same way the page groups its numbers.
+class _RegionGroup extends StatelessWidget {
+  const _RegionGroup({
+    super.key,
     required this.regionName,
+    required this.stations,
     required this.lang,
   });
 
-  final Station station;
   final String regionName;
+  final List<Station> stations;
   final String lang;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.place_rounded, size: 15, color: AppColors.ocean),
+              const SizedBox(width: 6),
+              // Name only: regions may not all hold the same number of
+              // stations, so how many rows follow is left to the rows.
+              Expanded(
+                child: Text(
+                  regionName,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    height: 1.3,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.1,
+                    color: AppColors.oceanDeep,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          // Stations hang off one vertical rail that starts at the region's
+          // pin, so the region owns its rows instead of just captioning them.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    start: 22,
+                    top: 5,
+                    bottom: 6,
+                  ),
+                  child: _RailSegment(),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final station in stations)
+                        _StationRow(station: station, lang: lang),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One station line under its region: a marker sitting on the name's line,
+/// the name, and the refresh date as a quieter line beneath. The name gets
+/// the full width because a long name next to a date shatters into slivers
+/// once the text is scaled up.
+class _StationRow extends StatelessWidget {
+  const _StationRow({required this.station, required this.lang});
+
+  final Station station;
+  final String lang;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: 8, bottom: 2),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 2),
-            child: Icon(
-              Icons.place_outlined,
-              size: 18,
-              color: AppColors.textSecondary,
+          // Dot overlaps the rail, level with the name's first line.
+          Transform.translate(
+            offset: const Offset(-2, 6),
+            child: Container(
+              width: 5,
+              height: 5,
+              decoration: const BoxDecoration(
+                color: AppColors.ocean,
+                shape: BoxShape.circle,
+                // Ringed in the sheet colour so the dot cuts the rail
+                // instead of merging into it.
+                boxShadow: [
+                  BoxShadow(color: AppColors.surface, spreadRadius: 2),
+                ],
+              ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 7),
+          // A list child is not width-bounded, so the block would lay out on
+          // one endless line instead of wrapping inside the region group.
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -236,13 +319,11 @@ class _StationRow extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 13,
                     height: 1.35,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 2),
                 Text(
                   context.tr('monitoring_sheet_stationMeta', {
-                    'region': regionName,
                     'date': Formatters.date(station.lastUpdated, lang),
                   }),
                   style: const TextStyle(
@@ -260,6 +341,28 @@ class _StationRow extends StatelessWidget {
   }
 }
 
+/// The 1dp line that runs from a region's pin down past its stations.
+class _RailSegment extends StatelessWidget {
+  const _RailSegment();
+
+  @override
+  Widget build(BuildContext context) {
+    return const DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFB8D8EA), AppColors.border],
+          // Starts as a short tail under the pin, then settles into the quiet
+          // rail colour the station dots sit on.
+          stops: [0, 0.3],
+        ),
+      ),
+      child: SizedBox(width: 1),
+    );
+  }
+}
+
 class _TermRow extends StatelessWidget {
   const _TermRow({
     super.key,
@@ -268,7 +371,7 @@ class _TermRow extends StatelessWidget {
     required this.body,
   });
 
-  final IconData icon;
+  final Widget icon;
   final String title;
   final String body;
 
@@ -279,10 +382,7 @@ class _TermRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Icon(icon, size: 18, color: AppColors.oceanDeep),
-          ),
+          Padding(padding: const EdgeInsets.only(top: 2), child: icon),
           const SizedBox(width: 8),
           Expanded(
             child: Column(

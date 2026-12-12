@@ -112,71 +112,10 @@ class MonitoringFilterBar extends StatelessWidget {
   }
 
   Widget _regionButton(BuildContext context, Region region) {
-    return MenuAnchor(
-      alignmentOffset: const Offset(0, 6),
-      menuChildren: [
-        for (final option in regions)
-          MenuItemButton(
-            onPressed: () => onRegionChanged(option.id),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(option.name),
-                if (option.id == region.id) ...[
-                  const SizedBox(width: 12),
-                  const Icon(
-                    Icons.check_rounded,
-                    size: 16,
-                    color: AppColors.oceanDeep,
-                  ),
-                ],
-              ],
-            ),
-          ),
-      ],
-      builder: (context, controller, child) {
-        return OutlinedButton(
-          key: const ValueKey('monitoring.region'),
-          onPressed: () =>
-              controller.isOpen ? controller.close() : controller.open(),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(0, 48),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            backgroundColor: AppColors.surface,
-            foregroundColor: AppColors.textPrimary,
-            side: const BorderSide(color: AppColors.border),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.location_on_outlined,
-                size: 18,
-                color: AppColors.oceanDeep,
-              ),
-              const SizedBox(width: AppDimens.spacingSM),
-              Expanded(
-                child: Text(
-                  region.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const Icon(
-                Icons.arrow_drop_down_rounded,
-                size: 20,
-                color: AppColors.textSecondary,
-              ),
-            ],
-          ),
-        );
-      },
+    return _RegionDropdown(
+      regions: regions,
+      regionId: region.id,
+      onChanged: onRegionChanged,
     );
   }
 
@@ -298,6 +237,146 @@ class _SampleDataBadge extends StatelessWidget {
           color: AppColors.textPrimary,
         ),
       ),
+    );
+  }
+}
+
+/// Region picker drawn as a single bordered field.
+///
+/// The location icon, the region name, and the arrow share one row inside the
+/// border so the control never reads as a box inside a box. The menu opens
+/// below the field at the field width and marks the region in use.
+class _RegionDropdown extends StatefulWidget {
+  const _RegionDropdown({
+    required this.regions,
+    required this.regionId,
+    required this.onChanged,
+  });
+
+  final List<Region> regions;
+  final String regionId;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_RegionDropdown> createState() => _RegionDropdownState();
+}
+
+class _RegionDropdownState extends State<_RegionDropdown> {
+  final MenuController _menu = MenuController();
+
+  static const double _arrowWidth = 30;
+
+  String get _label {
+    return widget.regions
+        .firstWhere(
+          (item) => item.id == widget.regionId,
+          orElse: () => widget.regions.first,
+        )
+        .name;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodyMedium?.copyWith(
+      fontSize: 14,
+      fontWeight: FontWeight.w700,
+      color: AppColors.textPrimary,
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final fieldWidth = constraints.maxWidth - _arrowWidth;
+        return MenuAnchor(
+          controller: _menu,
+          alignmentOffset: const Offset(0, 6),
+          style: MenuStyle(
+            elevation: const WidgetStatePropertyAll(0),
+            minimumSize: WidgetStatePropertyAll(Size(fieldWidth, 0)),
+            backgroundColor: const WidgetStatePropertyAll(AppColors.surface),
+            side: const WidgetStatePropertyAll(
+              BorderSide(color: AppColors.border),
+            ),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            padding: const WidgetStatePropertyAll(
+              EdgeInsets.symmetric(vertical: 6),
+            ),
+          ),
+          menuChildren: [
+            for (final option in widget.regions)
+              SizedBox(
+                width: fieldWidth,
+                child: MenuItemButton(
+                  onPressed: () => widget.onChanged(option.id),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          option.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: style,
+                        ),
+                      ),
+                      if (option.id == widget.regionId)
+                        const Icon(
+                          Icons.check_rounded,
+                          size: 16,
+                          color: AppColors.oceanDeep,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+          builder: (context, controller, child) {
+            return InkWell(
+              key: const ValueKey('monitoring.region'),
+              borderRadius: BorderRadius.circular(12),
+              onTap: () =>
+                  controller.isOpen ? controller.close() : controller.open(),
+              child: SizedBox(
+                width: fieldWidth,
+                height: 48,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    border: Border.all(color: AppColors.border),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 12, right: 6),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on_outlined,
+                          size: 18,
+                          color: AppColors.oceanDeep,
+                        ),
+                        const SizedBox(width: AppDimens.spacingSM),
+                        Expanded(
+                          child: Text(
+                            _label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: style,
+                          ),
+                        ),
+                        const Icon(
+                          Icons.arrow_drop_down_rounded,
+                          size: 22,
+                          color: AppColors.textSecondary,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }

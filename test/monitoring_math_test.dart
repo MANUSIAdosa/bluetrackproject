@@ -72,4 +72,20 @@ void main() {
     expect(monitoringFlatEpsilon(1), closeTo(0.05, 1e-12));
     expect(monitoringFlatEpsilon(2), closeTo(0.005, 1e-12));
   });
+  test('monitoringBaseline names the month the change starts from', () {
+    final series = [
+      MonitoringPoint(month: DateTime(2025, 1), value: 1),
+      MonitoringPoint(month: DateTime(2025, 3), value: 4),
+      MonitoringPoint(month: DateTime(2025, 6), value: 7),
+      MonitoringPoint(month: DateTime(2025, 8), value: 9),
+    ];
+
+    // Three months means March, June, and August: the first of those is the
+    // baseline the card compares against.
+    expect(monitoringBaseline(series, months: 3)?.month, DateTime(2025, 3));
+    expect(monitoringBaseline(series, months: 3)?.value, 4);
+    // A window longer than the series starts at the oldest point.
+    expect(monitoringBaseline(series, months: 99)?.month, DateTime(2025, 1));
+    expect(monitoringBaseline(const [], months: 6), isNull);
+  });
 }
