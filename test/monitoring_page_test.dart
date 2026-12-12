@@ -105,7 +105,7 @@ void main() {
     expect(find.text('Tren suhu permukaan laut'), findsOneWidget);
     expect(find.text('6 bulan terakhir · Wilayah A'), findsOneWidget);
     expect(find.text('Data contoh'), findsOneWidget);
-    expect(find.textContaining('Diperbarui'), findsOneWidget);
+    expect(find.textContaining('Data diperbarui'), findsOneWidget);
     expect(find.textContaining('Satuan: °C'), findsOneWidget);
     expect(
       find.textContaining('Skala sumbu mengikuti rentang data.'),

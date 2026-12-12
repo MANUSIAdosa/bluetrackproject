@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../shared/widgets/coral_icon.dart';
 import '../../domain/monitoring.dart';
 import '../../domain/monitoring_math.dart';
 import '../monitoring_format.dart';
@@ -41,9 +42,22 @@ class MonitoringIndicatorCard extends StatelessWidget {
     'coral_bleaching_risk' => Icons.wb_sunny_outlined,
     'sea_water_ph' => Icons.science_outlined,
     'waste_density' => Icons.delete_outline,
-    'coral_cover' => Icons.eco_outlined,
     _ => Icons.waves_rounded,
   };
+
+  /// Coral cover uses a branching coral instead of a foliage glyph, because a
+  /// leaf reads as "plants" rather than the reef surface this indicator
+  /// measures.
+  ///
+  /// The coral artwork fills its canvas edge to edge, while Material glyphs
+  /// keep a margin inside theirs, so it is drawn a touch smaller to sit at the
+  /// same optical weight as the icons around it.
+  static const double _coralOpticalScale = 0.95;
+
+  static Widget glyphFor(String indicatorId, double size, Color color) =>
+      indicatorId == 'coral_cover'
+      ? CoralIcon(size: size * _coralOpticalScale, color: color)
+      : Icon(iconFor(indicatorId), size: size, color: color);
 
   @override
   Widget build(BuildContext context) {
@@ -155,11 +169,7 @@ class MonitoringIndicatorCard extends StatelessWidget {
                           color: AppColors.ocean.withValues(alpha: 0.12),
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(
-                          iconFor(indicator.id),
-                          size: 19,
-                          color: AppColors.oceanDeep,
-                        ),
+                        child: glyphFor(indicator.id, 19, AppColors.oceanDeep),
                       ),
                       if (selected)
                         Positioned(
@@ -260,7 +270,9 @@ class MonitoringIndicatorCard extends StatelessWidget {
                                     Expanded(
                                       child: Text(
                                         compactTrend,
-                                        maxLines: 1,
+                                        // Two lines so a long unit never eats the
+                                        // month the trend is measured from.
+                                        maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
                                           fontSize: 11,

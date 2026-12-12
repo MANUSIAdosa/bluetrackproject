@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../shared/widgets/coral_icon.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/monitoring.dart';
 
@@ -130,57 +131,39 @@ class MonitoringInfoSheet extends StatelessWidget {
               const SizedBox(height: 8),
               _TermRow(
                 key: const ValueKey('monitoring.sheet.term.ph'),
-                icon: Icons.water_drop_outlined,
+                icon: const Icon(
+                  Icons.water_drop_outlined,
+                  size: 18,
+                  color: AppColors.oceanDeep,
+                ),
                 title: context.tr('monitoring_indicator_ph'),
                 body: context.tr('monitoring_term_ph'),
               ),
               _TermRow(
                 key: const ValueKey('monitoring.sheet.term.bleaching'),
-                icon: Icons.wb_sunny_outlined,
+                icon: const Icon(
+                  Icons.wb_sunny_outlined,
+                  size: 18,
+                  color: AppColors.oceanDeep,
+                ),
                 title: context.tr('monitoring_indicator_bleaching'),
                 body: context.tr('monitoring_term_bleaching'),
               ),
               _TermRow(
                 key: const ValueKey('monitoring.sheet.term.coral'),
-                icon: Icons.filter_hdr_outlined,
+                icon: const CoralIcon(size: 15),
                 title: context.tr('monitoring_indicator_coral'),
                 body: context.tr('monitoring_term_coralCover'),
               ),
               _TermRow(
                 key: const ValueKey('monitoring.sheet.term.waste'),
-                icon: Icons.delete_outline,
+                icon: const Icon(
+                  Icons.delete_outline,
+                  size: 18,
+                  color: AppColors.oceanDeep,
+                ),
                 title: context.tr('monitoring_indicator_waste'),
                 body: context.tr('monitoring_term_wasteDensity'),
-              ),
-              const SizedBox(height: AppDimens.gap),
-              Container(
-                padding: const EdgeInsets.all(AppDimens.gap),
-                decoration: BoxDecoration(
-                  color: AppColors.ocean.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(AppDimens.cardRadius),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(
-                      Icons.info_outline_rounded,
-                      size: 18,
-                      color: AppColors.oceanDeep,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        context.tr('monitoring_sheet_sample'),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          height: 1.4,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.oceanDeep,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
               ),
             ],
           ),
@@ -388,7 +371,7 @@ class _TermRow extends StatelessWidget {
     required this.body,
   });
 
-  final IconData icon;
+  final Widget icon;
   final String title;
   final String body;
 
@@ -399,10 +382,7 @@ class _TermRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Icon(icon, size: 18, color: AppColors.oceanDeep),
-          ),
+          Padding(padding: const EdgeInsets.only(top: 2), child: icon),
           const SizedBox(width: 8),
           Expanded(
             child: Column(

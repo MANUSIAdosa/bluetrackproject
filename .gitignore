@@ -56,6 +56,11 @@ app.*.map.json
 /test/_p01_report_shots_test.dart
 /test/goldens/p01_shots/
 
+# Agent skills kept local only (personal, not shared) and golden-test diffs.
+skills-lock.json
+/.agents/skills/docx/
+/test/failures/
+
 # Graphify generated knowledge graph (local dev tool).
 # To share it with the team, remove this line and commit
 # graphify-out/graph.json + graphify-out/GRAPH_REPORT.md

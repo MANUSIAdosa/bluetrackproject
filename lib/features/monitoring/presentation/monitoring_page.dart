@@ -177,7 +177,7 @@ class _MonitoringPageState extends State<MonitoringPage> {
           padding: const EdgeInsets.all(AppDimens.padding),
           child: EmptyState(
             key: const ValueKey('monitoring-empty'),
-            icon: Icons.waves_outlined,
+            icon: Icons.monitor_heart_outlined,
             message: context.tr('monitoring_empty'),
           ),
         );

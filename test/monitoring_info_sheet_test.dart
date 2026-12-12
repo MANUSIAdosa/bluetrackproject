@@ -217,10 +217,7 @@ void main() {
       find.textContaining('pH air laut mengukur tingkat keasaman air'),
       findsOneWidget,
     );
-    expect(
-      find.text('Semua angka di halaman ini adalah data contoh.'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('data contoh'), findsNothing);
   });
 
   testWidgets('the close control is at least 48dp and works', (tester) async {
