@@ -27,6 +27,7 @@ import '../../features/profile/presentation/profile_page.dart';
 import '../../features/project/presentation/project_detail_page.dart';
 import '../../features/report_submit/presentation/pages/report_success_page.dart';
 import '../../features/report_submit/presentation/pages/report_wizard_page.dart';
+import '../../features/settings/presentation/delete_account_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
 import '../../features/shell/app_shell.dart';
 import '../../features/support/presentation/donation_trace_page.dart';
@@ -93,6 +94,11 @@ GoRouter createRouter({required bool onboardingDone}) {
         parentNavigatorKey: rootKey,
         pageBuilder: (context, state) =>
             slideUpPage(key: state.pageKey, child: const SettingsPage()),
+      ),
+      GoRoute(
+        path: Routes.deleteAccount,
+        parentNavigatorKey: rootKey,
+        builder: (context, state) => const DeleteAccountPage(),
       ),
       GoRoute(
         // P01 Pemantauan Laut: a root-level detail screen, pushed above the

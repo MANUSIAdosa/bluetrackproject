@@ -52,9 +52,8 @@ class MyReportsStore extends ChangeNotifier {
     if (changed) notifyListeners();
   }
 
-  /// Clears the session list. Used by tests; production data disappears when
-  /// the process ends.
-  @visibleForTesting
+  /// Clears the session list. Used by tests and when the account is deleted;
+  /// otherwise the data disappears when the process ends.
   void reset() {
     _reports.clear();
     notifyListeners();

@@ -178,28 +178,29 @@ class AppLocalizations {
       'cat.satwa_laut': 'Satwa Laut',
 
       // --- Onboarding (P01) ---
-      // Slide facts are NOT localized here: their single source is
-      // `assets/mock/ocean_facts.json` (draft copy, see file TODO).
-      'p01.skip': 'Lewati',
-      'p01.next': 'Berikutnya',
-      'p01.chooseInterests': 'Pilih Minat',
-      'p01.start': 'Mulai',
-      'p01.interests.title': 'Pilih Minatmu',
-      'p01.interests.manage': 'Preferensi Minat',
-      'p01.interests.later': 'Minat bisa diubah kapan saja melalui Profil.',
+      'p01.intro.title': 'Jaga laut, mulai dari pesisir terdekatmu',
+      'p01.intro.body':
+          'Laporkan sampah atau kerusakan pesisir, pantau aksi komunitas, dan '
+          'dukung proyek konservasi.',
+      'p01.signIn.title': 'Masuk agar laporan dan dukunganmu tersimpan',
+      'p01.signIn.body':
+          'Akun dipakai untuk mengirim laporan, mendaftar aksi, dan berdonasi. '
+          'Sebagai tamu, kamu tetap bisa menjelajah proyek dan aksi.',
+      'p01.signIn.action': 'Masuk atau daftar',
+      'p01.signIn.guest': 'Lanjut sebagai tamu',
+      'p01.interests.title': 'Topik yang kamu pedulikan',
       'p01.interests.intro':
-          'Pilih topik lautmu agar proyek terkait muncul lebih dulu di '
-          'Jelajahi. Ubah di Profil.',
+          'Opsional. Proyek terkait muncul lebih dulu di Jelajahi. Bisa diubah '
+          'di Pengaturan.',
+      'p01.interests.editIntro':
+          'Proyek dari topik pilihanmu muncul lebih dulu di Jelajahi.',
       'p01.interests.save': 'Simpan minat',
       'p01.interests.saveError': 'Minat belum tersimpan. Coba lagi.',
-      'p01.interests.subtitle': 'Pilih satu',
       // DRAFT(P01-copy): category explanations await team approval. They name
       // only the project categories currently mapped in InterestCategories;
       // `sampah_laut` has no projects and `perikanan` still maps to `lamun`.
       'p01.interests.info.title': 'Tentang Minat',
       'p01.interests.info.button': 'Tentang minat',
-      'p01.interests.info.label': 'Informasi Detail',
-      'p01.interests.info.labelShort': 'Info Detail',
       'p01.interests.info.sampah_laut':
           'Belum ada proyek sampah laut di Jelajahi, jadi minat ini belum '
           'mengubah urutan proyek.',
@@ -215,7 +216,6 @@ class AppLocalizations {
       'p01.interests.info.satwa_laut':
           'Proyek penyu dan mamalia laut, dari peneluruhan hingga '
           'penyelamatan paus dan lumba-lumba, akan muncul lebih dulu.',
-      'p01.minOne': 'Pilih minimal satu',
 
       // --- Auth (P02) ---
       // The title lives in the body heading, not the app bar. Email and phone
@@ -763,32 +763,32 @@ class AppLocalizations {
       'profile.account.loadError':
           'Informasi akun belum dapat dimuat. Silakan coba lagi.',
       'profile.account.avatarLabel': 'Avatar {name}',
-      'profile.summary.title': 'Ringkasan Kontribusi',
-      'profile.summary.subtitle': 'Kontribusimu bersama BlueTrack',
-      'profile.summary.support': 'Dukungan',
+      'profile.summary.support': 'Total dukungan',
       'profile.summary.actions': 'Aksi diikuti',
       'profile.summary.reports': 'Laporan terkirim',
       'profile.summary.loading': 'Memuat ringkasan kontribusi',
       'profile.summary.loadError':
           'Ringkasan kontribusi belum dapat dimuat. Silakan coba lagi.',
-      'profile.shortcuts.title': 'Pintasan',
-      'profile.group.contribution': 'Kontribusiku',
+      'profile.group.support': 'Dukungan dana',
+      'profile.group.actions': 'Aksi lingkungan',
       'profile.group.other': 'Lainnya',
+      'profile.support.viewImpact': 'Lihat dampak dukungan',
       'profile.shortcut.reports': 'Laporan Saya',
       'profile.shortcut.actions': 'Agenda Aksi',
-      'profile.shortcut.interests': 'Minat',
       'profile.shortcut.notifications': 'Notifikasi',
       'profile.shortcut.learn': 'Belajar',
       'settings.title': 'Pengaturan',
       'settings.menu.description': 'Atur preferensi dan akun Anda',
       'settings.group.preferences': 'Preferensi',
+      'settings.group.notifications': 'Notifikasi',
       'settings.group.about': 'Tentang Aplikasi',
-      'settings.group.account': 'Akun',
       'settings.language': 'Bahasa',
       'settings.language.choose': 'Pilih bahasa',
       'settings.language.indonesian': 'Bahasa Indonesia',
       'settings.language.english': 'English',
-      'settings.notifications.section': 'Preferensi Notifikasi',
+      'settings.interests': 'Minat',
+      'settings.interests.description':
+          'Topik yang muncul lebih dulu di Jelajahi',
       'settings.notification.actionReminders': 'Pengingat Aksi',
       'settings.notification.actionReminders.description':
           'Pengingat untuk aksi yang kamu ikuti.',
@@ -804,13 +804,27 @@ class AppLocalizations {
       'settings.about.version.unavailable': 'Tidak tersedia',
       'settings.about.privacy': 'Kebijakan Privasi',
       'settings.about.terms': 'Ketentuan Penggunaan',
-      'settings.logout': 'Keluar dari Akun',
-      'settings.logout.description': 'Akhiri sesi di perangkat ini.',
+      'settings.logout': 'Keluar',
       'settings.logout.confirmTitle': 'Keluar dari akun?',
       'settings.logout.confirmBody':
           'Kamu akan keluar dari akun ini. Kamu bisa masuk kembali kapan saja.',
       'settings.logout.confirm': 'Keluar',
       'settings.logout.failed': 'Gagal keluar. Coba lagi.',
+      'settings.deleteAccount.link': 'Hapus akun',
+      'settings.deleteAccount.title': 'Hapus akun?',
+      'settings.deleteAccount.body':
+          'Akunmu akan dihapus permanen dan tidak bisa dipulihkan. Yang ikut '
+          'terhapus:',
+      'settings.deleteAccount.itemProfile': 'Profil dan data masuk akunmu',
+      'settings.deleteAccount.itemHistory':
+          'Riwayat laporan, aksi, dan dukungan yang terhubung ke akun',
+      'settings.deleteAccount.itemPreferences':
+          'Minat dan preferensi di perangkat ini',
+      'settings.deleteAccount.understand':
+          'Saya mengerti akun yang dihapus tidak bisa dipulihkan',
+      'settings.deleteAccount.action': 'Hapus akun permanen',
+      'settings.deleteAccount.done': 'Akunmu sudah dihapus.',
+      'settings.deleteAccount.failed': 'Akun gagal dihapus. Coba lagi.',
       'notifications.title': 'Notifikasi',
       'notifications.donationNews':
           'Kabar tentang donasimu akan muncul di sini.',
@@ -1361,29 +1375,29 @@ class AppLocalizations {
       'cat.satwa_laut': 'Marine Wildlife',
 
       // --- Onboarding (P01) ---
-      // Slide facts are NOT localized here: their single source is
-      // `assets/mock/ocean_facts.json` (draft copy, see file TODO).
-      'p01.skip': 'Skip',
-      'p01.next': 'Next',
-      'p01.chooseInterests': 'Choose Interests',
-      'p01.start': 'Start',
-      'p01.interests.title': 'Pick Your Interests',
-      'p01.interests.manage': 'Interest Preferences',
-      'p01.interests.later':
-          'You can change your interests anytime from Profile.',
+      'p01.intro.title': 'Look after the sea, starting from your coast',
+      'p01.intro.body':
+          'Report coastal waste or damage, follow community action and '
+          'support conservation projects.',
+      'p01.signIn.title': 'Sign in so your reports and support are saved',
+      'p01.signIn.body':
+          'An account lets you send reports, join actions and donate. As a '
+          'guest you can still browse projects and actions.',
+      'p01.signIn.action': 'Sign in or sign up',
+      'p01.signIn.guest': 'Continue as guest',
+      'p01.interests.title': 'Topics you care about',
       'p01.interests.intro':
-          'Pick your ocean topic so related projects show first in Explore. '
-          'Change it in Profile.',
+          'Optional. Related projects show first in Explore. Change them in '
+          'Settings.',
+      'p01.interests.editIntro':
+          'Projects on your topics show first in Explore.',
       'p01.interests.save': 'Save interests',
       'p01.interests.saveError': 'Could not save your interests. Try again.',
-      'p01.interests.subtitle': 'Choose One',
       // DRAFT(P01-copy): category explanations await team approval. They name
       // only the project categories currently mapped in InterestCategories;
       // `sampah_laut` has no projects and `perikanan` still maps to `lamun`.
       'p01.interests.info.title': 'About Interests',
       'p01.interests.info.button': 'About interests',
-      'p01.interests.info.label': 'Detail Information',
-      'p01.interests.info.labelShort': 'Detail Info',
       'p01.interests.info.sampah_laut':
           'No marine debris projects are in Explore yet, so this interest '
           'does not change the project order for now.',
@@ -1399,7 +1413,6 @@ class AppLocalizations {
       'p01.interests.info.satwa_laut':
           'Sea turtle and marine mammal projects, from nesting beaches to '
           'whale and dolphin rescue, will appear first.',
-      'p01.minOne': 'Pick at least one',
 
       // --- Auth (P02) ---
       // The title lives in the body heading, not the app bar. Email and phone
@@ -1942,32 +1955,31 @@ class AppLocalizations {
       'profile.account.loadError':
           'Your account information could not be loaded. Please try again.',
       'profile.account.avatarLabel': '{name} profile picture',
-      'profile.summary.title': 'Contribution Summary',
-      'profile.summary.subtitle': 'Your contributions with BlueTrack',
-      'profile.summary.support': 'Support',
+      'profile.summary.support': 'Total support',
       'profile.summary.actions': 'Actions joined',
       'profile.summary.reports': 'Reports sent',
       'profile.summary.loading': 'Loading contribution summary',
       'profile.summary.loadError':
           'Your contribution summary could not be loaded. Please try again.',
-      'profile.shortcuts.title': 'Shortcuts',
-      'profile.group.contribution': 'My contributions',
+      'profile.group.support': 'Financial support',
+      'profile.group.actions': 'Environmental action',
       'profile.group.other': 'Other',
+      'profile.support.viewImpact': 'See the impact of your support',
       'profile.shortcut.reports': 'My Reports',
       'profile.shortcut.actions': 'Action Agenda',
-      'profile.shortcut.interests': 'Interests',
       'profile.shortcut.notifications': 'Notifications',
       'profile.shortcut.learn': 'Learn',
       'settings.title': 'Settings',
       'settings.menu.description': 'Manage your preferences and account',
       'settings.group.preferences': 'Preferences',
+      'settings.group.notifications': 'Notifications',
       'settings.group.about': 'About the app',
-      'settings.group.account': 'Account',
       'settings.language': 'Language',
       'settings.language.choose': 'Choose language',
       'settings.language.indonesian': 'Bahasa Indonesia',
       'settings.language.english': 'English',
-      'settings.notifications.section': 'Notification preferences',
+      'settings.interests': 'Interests',
+      'settings.interests.description': 'Topics shown first in Explore',
       'settings.notification.actionReminders': 'Action reminders',
       'settings.notification.actionReminders.description':
           'Reminders for the actions you join.',
@@ -1984,11 +1996,26 @@ class AppLocalizations {
       'settings.about.privacy': 'Privacy Policy',
       'settings.about.terms': 'Terms of Use',
       'settings.logout': 'Sign out',
-      'settings.logout.description': 'End the session on this device.',
       'settings.logout.confirmTitle': 'Sign out of your account?',
       'settings.logout.confirmBody': 'You will be signed out of this account. You can sign in again anytime.',
       'settings.logout.confirm': 'Sign out',
       'settings.logout.failed': 'Could not sign out. Try again.',
+      'settings.deleteAccount.link': 'Delete account',
+      'settings.deleteAccount.title': 'Delete your account?',
+      'settings.deleteAccount.body':
+          'Your account will be deleted permanently and cannot be recovered. '
+          'This also deletes:',
+      'settings.deleteAccount.itemProfile': 'Your profile and sign-in details',
+      'settings.deleteAccount.itemHistory':
+          'The reports, actions and support linked to your account',
+      'settings.deleteAccount.itemPreferences':
+          'Your interests and preferences on this device',
+      'settings.deleteAccount.understand':
+          'I understand a deleted account cannot be recovered',
+      'settings.deleteAccount.action': 'Delete account permanently',
+      'settings.deleteAccount.done': 'Your account has been deleted.',
+      'settings.deleteAccount.failed':
+          'Could not delete the account. Try again.',
       'notifications.title': 'Notifications',
       'notifications.donationNews':
           'News about your donations will appear here.',

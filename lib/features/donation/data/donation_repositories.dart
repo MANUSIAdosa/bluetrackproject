@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 import '../domain/donation.dart';
 import '../domain/donation_rules.dart';
 import 'mock_payment_config.dart';
@@ -76,8 +74,8 @@ abstract final class DonationMemoryStore {
     return 'BLU-$day-${_receiptSequence.toString().padLeft(4, '0')}';
   }
 
-  /// Clears the mock store between test cases.
-  @visibleForTesting
+  /// Clears the mock store. Used between test cases and when the account is
+  /// deleted.
   static void reset() {
     _donations.clear();
     _sequence = 0;

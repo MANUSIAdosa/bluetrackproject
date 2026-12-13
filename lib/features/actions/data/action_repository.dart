@@ -52,7 +52,7 @@ class MockActionRepository implements ActionRepository {
   /// together with the mock repository once the API returns the live count.
   static final Map<String, int> _sessionDeltas = {};
 
-  /// Test hook: forget this session's deltas.
+  /// Forget this session's deltas (tests, and account deletion).
   static void resetSessionState() => _sessionDeltas.clear();
 
   @override

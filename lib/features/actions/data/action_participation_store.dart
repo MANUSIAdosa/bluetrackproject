@@ -44,6 +44,19 @@ class PrefsActionParticipationStore implements ActionParticipationStore {
   static const _registeredPrefix = 'action_registered.';
   static const _reminderPrefix = 'action_reminder.';
 
+  /// Forgets every stored registration and reminder. Used when the account
+  /// is deleted; the demo registrations reappear as mock seed data.
+  static Future<void> clearAll() async {
+    final prefs = await SharedPreferences.getInstance();
+    final keys = prefs.getKeys().where(
+      (key) =>
+          key.startsWith(_registeredPrefix) || key.startsWith(_reminderPrefix),
+    );
+    for (final key in keys.toList()) {
+      await prefs.remove(key);
+    }
+  }
+
   @override
   Future<ActionParticipation> load(String actionId) async {
     final prefs = await SharedPreferences.getInstance();

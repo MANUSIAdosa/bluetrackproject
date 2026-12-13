@@ -61,6 +61,12 @@ class SavedProjectStore {
     await box.delete(projectId);
   }
 
+  /// Drops every snapshot. Used when the account is deleted.
+  Future<void> clear() async {
+    final box = await _box();
+    await box.clear();
+  }
+
   /// Rewrites the offline copy of every project in [projects] whose id is in
   /// [savedIds], so a saved card does not keep a stale raised amount between an
   /// online session and a later offline one. Best-effort: a failed write leaves

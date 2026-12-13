@@ -8,34 +8,28 @@ class SettingsGroupHeader extends StatelessWidget {
     super.key,
     required this.title,
     required this.icon,
-    this.isDestructive = false,
   });
 
   final String title;
   final IconData icon;
 
-  /// Session-level actions (sign out) use the theme's error colour so they
-  /// read differently from ordinary preferences.
-  final bool isDestructive;
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final color = isDestructive ? scheme.error : scheme.primary;
 
     return Padding(
       padding: const EdgeInsets.only(left: AppDimens.spacingXS),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: color),
+          Icon(icon, size: 18, color: scheme.primary),
           const SizedBox(width: AppDimens.spacingSM),
           Expanded(
             child: Text(
               title,
               style: theme.textTheme.labelLarge?.copyWith(
                 fontWeight: FontWeight.w700,
-                color: isDestructive ? scheme.error : scheme.onSurfaceVariant,
+                color: scheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -45,7 +39,8 @@ class SettingsGroupHeader extends StatelessWidget {
   }
 }
 
-/// Card container for the rows of a single settings group.
+/// Card container for the rows of a single group, used by Pengaturan and the
+/// Profil groups so both pages share one grouping language.
 ///
 /// Each group owns its own card, so a feature can add rows inside
 /// [child] without touching the page or the other groups.
@@ -55,14 +50,12 @@ class SettingsGroup extends StatelessWidget {
     required this.title,
     required this.icon,
     required this.child,
-    this.isDestructive = false,
     this.padding = const EdgeInsets.all(AppDimens.padding),
   });
 
   final String title;
   final IconData icon;
   final Widget child;
-  final bool isDestructive;
 
   /// Inner spacing. Full-bleed rows (ListTile) pass [EdgeInsets.zero] so the
   /// tile's own 16dp content padding lines up with the group heading.
@@ -70,29 +63,20 @@ class SettingsGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SettingsGroupHeader(
-          title: title,
-          icon: icon,
-          isDestructive: isDestructive,
-        ),
+        SettingsGroupHeader(title: title, icon: icon),
         const SizedBox(height: AppDimens.spacingSM),
         Card(
           margin: EdgeInsets.zero,
           clipBehavior: Clip.antiAlias,
-          color: isDestructive
-              ? scheme.errorContainer.withValues(alpha: 0.35)
-              : null,
+          // Each row is its own semantics node, not one merged card.
+          semanticContainer: false,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppDimens.cardRadius),
             side: BorderSide(
-              color: isDestructive
-                  ? scheme.error.withValues(alpha: 0.4)
-                  : scheme.outlineVariant,
+              color: Theme.of(context).colorScheme.outlineVariant,
             ),
           ),
           child: Padding(padding: padding, child: child),

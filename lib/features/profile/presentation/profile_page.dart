@@ -12,8 +12,11 @@ import '../../../shared/widgets/login_prompt_card.dart';
 import '../../../shared/widgets/skeleton.dart';
 import '../../impact/data/impact_repository.dart';
 import '../../impact/domain/impact_overview.dart';
+import '../../settings/presentation/widgets/settings_group.dart';
 
-/// P17 Profile — account information and the existing transition shortcuts.
+/// P17 Profile — account card, then three groups: Dukungan dana (signed in),
+/// Aksi lingkungan and Lainnya. Preferences such as interests live in
+/// Pengaturan, reached from the last row of Lainnya.
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key, this.identityLoader, this.impactRepository});
 
@@ -132,57 +135,78 @@ class _ProfilePageState extends State<ProfilePage> {
           // outer value would stay stale after signing in or out.
           final signedIn = AuthController.instance.signedIn;
 
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(AppDimens.padding),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (signedIn)
-                  FutureBuilder<AccountIdentity>(
-                    future: _identityFuture,
-                    builder: (context, snapshot) {
-                      // Checked first: retrying keeps the previous error on the
-                      // snapshot, so a pending read must win to show the
-                      // skeleton instead of the stale error.
-                      if (snapshot.connectionState == ConnectionState.waiting) {
-                        return const _AccountHeaderSkeleton();
-                      }
-                      if (snapshot.hasError) {
-                        return Card(
-                          key: const ValueKey('profile-account-error'),
-                          child: ErrorState(
-                            message: context.tr('profile.account.loadError'),
-                            onRetry: _retryIdentity,
-                          ),
-                        );
-                      }
+          // Same 840dp column as AppPageBar, so the title lines up on web.
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 840),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(AppDimens.padding),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (signedIn)
+                      FutureBuilder<AccountIdentity>(
+                        future: _identityFuture,
+                        builder: (context, snapshot) {
+                          // Checked first: retrying keeps the previous error on the
+                          // snapshot, so a pending read must win to show the
+                          // skeleton instead of the stale error.
+                          if (snapshot.connectionState ==
+                              ConnectionState.waiting) {
+                            return const _AccountHeaderSkeleton();
+                          }
+                          if (snapshot.hasError) {
+                            return Card(
+                              key: const ValueKey('profile-account-error'),
+                              child: ErrorState(
+                                message: context.tr(
+                                  'profile.account.loadError',
+                                ),
+                                onRetry: _retryIdentity,
+                              ),
+                            );
+                          }
 
-                      final identity = snapshot.data;
-                      if (identity == null) {
-                        return const _AccountHeaderSkeleton();
-                      }
-                      return _AccountHeader(identity: identity);
-                    },
-                  )
-                else
-                  LoginPromptCard(
-                    returnLocation: Routes.profile,
-                    title: context.tr('profile.guest.title'),
-                    body: context.tr('profile.guest.body'),
-                  ),
-                if (signedIn) ...[
-                  const SizedBox(height: AppDimens.spacingLG),
-                  _ContributionSummarySection(
-                    status: _summaryStatus,
-                    summary: _summary,
-                    onRetry: _loadSummary,
-                  ),
-                ],
-                const SizedBox(height: AppDimens.spacingLG),
-                const _ShortcutSection(),
-                const SizedBox(height: AppDimens.spacingLG),
-                const _SettingsMenuCard(),
-              ],
+                          final identity = snapshot.data;
+                          if (identity == null) {
+                            return const _AccountHeaderSkeleton();
+                          }
+                          return _AccountHeader(identity: identity);
+                        },
+                      )
+                    else
+                      LoginPromptCard(
+                        returnLocation: Routes.profile,
+                        title: context.tr('profile.guest.title'),
+                        body: context.tr('profile.guest.body'),
+                      ),
+                    if (signedIn && _summaryStatus == _SummaryStatus.error) ...[
+                      const SizedBox(height: AppDimens.spacingLG),
+                      Card(
+                        key: const ValueKey('profile-summary-error'),
+                        shape: _cardShape(context),
+                        child: ErrorState(
+                          message: context.tr('profile.summary.loadError'),
+                          onRetry: _loadSummary,
+                        ),
+                      ),
+                    ],
+                    if (signedIn) ...[
+                      const SizedBox(height: AppDimens.spacingXL),
+                      _SupportGroup(status: _summaryStatus, summary: _summary),
+                    ],
+                    const SizedBox(height: AppDimens.spacingXL),
+                    _ActionGroup(
+                      signedIn: signedIn,
+                      status: _summaryStatus,
+                      summary: _summary,
+                    ),
+                    const SizedBox(height: AppDimens.spacingXL),
+                    const _OtherGroup(),
+                  ],
+                ),
+              ),
             ),
           );
         },
@@ -375,256 +399,215 @@ class _AccountHeaderSkeleton extends StatelessWidget {
 
 enum _SummaryStatus { loading, ready, error }
 
-ShapeBorder _summaryCardShape(BuildContext context) => RoundedRectangleBorder(
+ShapeBorder _cardShape(BuildContext context) => RoundedRectangleBorder(
   borderRadius: BorderRadius.circular(AppDimens.cardRadius),
   side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
 );
 
-/// Three cards share a row; above 140% text they wrap to two per row so the
-/// numbers and labels stay readable on a 360 dp phone.
-int _statCardsPerRow(BuildContext context) =>
-    MediaQuery.textScalerOf(context).scale(1) > 1.3 ? 2 : 3;
-
-List<Widget> _statRows(BuildContext context, List<Widget> cards) {
-  final perRow = _statCardsPerRow(context);
-  final rows = <Widget>[];
-
-  for (var start = 0; start < cards.length; start += perRow) {
-    if (start > 0) rows.add(const SizedBox(height: AppDimens.gap));
-    rows.add(
-      IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var slot = 0; slot < perRow; slot++) ...[
-              if (slot > 0) const SizedBox(width: AppDimens.gap),
-              Expanded(
-                child: start + slot < cards.length
-                    ? cards[start + slot]
-                    : const SizedBox.shrink(),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  return rows;
-}
-
-/// Ringkasan Kontribusi — the signed-in user's lifetime totals.
-///
-/// The numbers come from [ImpactRepository] (the same source Dampakku uses),
-/// loaded independently from the account header. Signed-out users never see
-/// this section; the guest prompt from the header stays in place instead.
-class _ContributionSummarySection extends StatelessWidget {
-  const _ContributionSummarySection({
+/// One labelled figure from the contribution summary. While the summary
+/// loads the figure is a skeleton; after an error it shows a dash, and the
+/// error card above the groups offers the retry.
+class _Stat extends StatelessWidget {
+  const _Stat({
+    super.key,
+    required this.label,
+    required this.value,
     required this.status,
-    required this.summary,
-    required this.onRetry,
   });
 
+  final String label;
+  final String? value;
   final _SummaryStatus status;
-  final ImpactSummary? summary;
-  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-
     return Column(
-      key: const ValueKey('profile-contribution-summary'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          context.tr('profile.summary.title'),
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          context.tr('profile.summary.subtitle'),
+          label,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
           ),
         ),
-        const SizedBox(height: AppDimens.spacingMD),
-        if (status == _SummaryStatus.ready && summary != null)
-          _ContributionStatCards(summary: summary!)
-        else if (status == _SummaryStatus.error)
-          Card(
-            key: const ValueKey('profile-summary-error'),
-            shape: _summaryCardShape(context),
-            child: ErrorState(
-              message: context.tr('profile.summary.loadError'),
-              onRetry: onRetry,
-            ),
-          )
+        const SizedBox(height: AppDimens.spacingXS),
+        if (status == _SummaryStatus.loading)
+          const Skeleton(width: 72, height: 24)
         else
-          const _ContributionSummarySkeleton(),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value ?? '–',
+              maxLines: 1,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
       ],
     );
   }
 }
 
-class _ContributionStatCards extends StatelessWidget {
-  const _ContributionStatCards({required this.summary});
+/// Rows of one group card, separated by hairlines.
+List<Widget> _divided(BuildContext context, List<Widget> rows) => [
+  for (var i = 0; i < rows.length; i++) ...[
+    if (i > 0)
+      Divider(
+        height: 1,
+        thickness: 1,
+        color: Theme.of(context).colorScheme.outlineVariant,
+      ),
+    rows[i],
+  ],
+];
 
-  final ImpactSummary summary;
+/// Dukungan dana — the lifetime support total next to the way to see what it
+/// achieved. Signed-in only: guests have no total to show.
+class _SupportGroup extends StatelessWidget {
+  const _SupportGroup({required this.status, required this.summary});
+
+  final _SummaryStatus status;
+  final ImpactSummary? summary;
 
   @override
   Widget build(BuildContext context) {
     final lang = Localizations.localeOf(context).languageCode;
+    final amount = summary?.supportAmount;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: _statRows(context, [
-        _ContributionStatCard(
-          key: const ValueKey('profile-summary-support'),
-          icon: Icons.volunteer_activism_outlined,
-          color: AppColors.oceanDeep,
-          value: Formatters.currency(summary.supportAmount, lang),
-          label: context.tr('profile.summary.support'),
-        ),
-        _ContributionStatCard(
-          key: const ValueKey('profile-summary-actions'),
-          icon: Icons.groups_2_outlined,
-          color: AppColors.teal,
-          value: Formatters.number(summary.actions, lang),
-          label: context.tr('profile.summary.actions'),
-        ),
-        _ContributionStatCard(
-          key: const ValueKey('profile-summary-reports'),
-          icon: Icons.assignment_turned_in_outlined,
-          color: AppColors.ocean,
-          value: Formatters.number(summary.reports, lang),
-          label: context.tr('profile.summary.reports'),
-        ),
-      ]),
-    );
-  }
-}
-
-class _ContributionStatCard extends StatelessWidget {
-  const _ContributionStatCard({
-    super.key,
-    required this.icon,
-    required this.color,
-    required this.value,
-    required this.label,
-  });
-
-  final IconData icon;
-  final Color color;
-
-  /// Already formatted for the active locale: Rupiah for support, a plain
-  /// count for actions and reports.
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Card(
-      margin: EdgeInsets.zero,
-      shape: _summaryCardShape(context),
-      child: Padding(
-        padding: const EdgeInsets.all(AppDimens.spacingMD),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, size: 18, color: color),
-            ),
-            const SizedBox(height: AppDimens.spacingSM),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                value,
-                maxLines: 1,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
+    return SettingsGroup(
+      key: const ValueKey('profile-group-support'),
+      title: context.tr('profile.group.support'),
+      icon: Icons.volunteer_activism_outlined,
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: _divided(context, [
+          Padding(
+            padding: const EdgeInsets.all(AppDimens.padding),
+            // One announcement for the whole summary while it loads.
+            child: Semantics(
+              label: status == _SummaryStatus.loading
+                  ? context.tr('profile.summary.loading')
+                  : null,
+              liveRegion: status == _SummaryStatus.loading,
+              child: ExcludeSemantics(
+                excluding: status == _SummaryStatus.loading,
+                child: _Stat(
+                  key: ValueKey(
+                    status == _SummaryStatus.loading
+                        ? 'profile-summary-loading'
+                        : 'profile-summary-support',
+                  ),
+                  label: context.tr('profile.summary.support'),
+                  value: amount == null
+                      ? null
+                      : Formatters.currency(amount, lang),
+                  status: status,
                 ),
               ),
             ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
-                height: 1.25,
+          ),
+          const _ShortcutTile(
+            item: _ShortcutItem(
+              id: 'profile-support-impact',
+              icon: Icons.insights_outlined,
+              labelKey: 'profile.support.viewImpact',
+              route: Routes.impact,
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Aksi lingkungan — report and action counts above the pages they lead to.
+/// Guests see the same rows without the counts.
+class _ActionGroup extends StatelessWidget {
+  const _ActionGroup({
+    required this.signedIn,
+    required this.status,
+    required this.summary,
+  });
+
+  final bool signedIn;
+  final _SummaryStatus status;
+  final ImpactSummary? summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = Localizations.localeOf(context).languageCode;
+    String? count(int? n) => n == null ? null : Formatters.number(n, lang);
+
+    return SettingsGroup(
+      key: const ValueKey('profile-group-actions'),
+      title: context.tr('profile.group.actions'),
+      icon: Icons.groups_2_outlined,
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: _divided(context, [
+          if (signedIn)
+            Padding(
+              padding: const EdgeInsets.all(AppDimens.padding),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _Stat(
+                      key: const ValueKey('profile-summary-reports'),
+                      label: context.tr('profile.summary.reports'),
+                      value: count(summary?.reports),
+                      status: status,
+                    ),
+                  ),
+                  const SizedBox(width: AppDimens.spacingLG),
+                  Expanded(
+                    child: _Stat(
+                      key: const ValueKey('profile-summary-actions'),
+                      label: context.tr('profile.summary.actions'),
+                      value: count(summary?.actions),
+                      status: status,
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
+          for (final item in _actionItems) _ShortcutTile(item: item),
+        ]),
       ),
     );
   }
 }
 
-class _ContributionSummarySkeleton extends StatelessWidget {
-  const _ContributionSummarySkeleton();
+/// Lainnya — pages reachable from Profil that are not contributions, with
+/// Pengaturan as the last row.
+class _OtherGroup extends StatelessWidget {
+  const _OtherGroup();
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: context.tr('profile.summary.loading'),
-      liveRegion: true,
-      child: ExcludeSemantics(
-        child: Column(
-          key: const ValueKey('profile-summary-loading'),
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: _statRows(context, const [
-            _ContributionStatSkeleton(),
-            _ContributionStatSkeleton(),
-            _ContributionStatSkeleton(),
-          ]),
-        ),
+    return SettingsGroup(
+      key: const ValueKey('profile-group-other'),
+      title: context.tr('profile.group.other'),
+      icon: Icons.more_horiz,
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: _divided(context, [
+          for (final item in _otherItems) _ShortcutTile(item: item),
+        ]),
       ),
     );
   }
 }
 
-class _ContributionStatSkeleton extends StatelessWidget {
-  const _ContributionStatSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      margin: EdgeInsets.zero,
-      shape: _summaryCardShape(context),
-      child: const Padding(
-        padding: EdgeInsets.all(AppDimens.spacingMD),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Skeleton(width: 32, height: 32, radius: 16),
-            SizedBox(height: AppDimens.spacingSM),
-            Skeleton(width: 52, height: 18),
-            SizedBox(height: 6),
-            Skeleton(width: 64, height: 11),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// One row inside a shortcut group card.
+/// One navigation row inside a group card.
 class _ShortcutItem {
   const _ShortcutItem({
     required this.id,
@@ -640,194 +623,67 @@ class _ShortcutItem {
   final String route;
 }
 
-class _ShortcutGroup {
-  const _ShortcutGroup({required this.titleKey, required this.items});
-
-  final String titleKey;
-  final List<_ShortcutItem> items;
-}
-
-const _shortcutGroups = <_ShortcutGroup>[
-  _ShortcutGroup(
-    titleKey: 'profile.group.contribution',
-    items: [
-      _ShortcutItem(
-        id: 'profile-shortcut-reports',
-        icon: Icons.description_outlined,
-        labelKey: 'profile.shortcut.reports',
-        route: Routes.myReports,
-      ),
-      _ShortcutItem(
-        id: 'profile-shortcut-actions',
-        icon: Icons.event_available_outlined,
-        labelKey: 'profile.shortcut.actions',
-        route: Routes.actionAgenda,
-      ),
-      _ShortcutItem(
-        id: 'profile-shortcut-report',
-        icon: Icons.add_a_photo_outlined,
-        labelKey: 'report_title',
-        route: Routes.report,
-      ),
-    ],
+const _actionItems = <_ShortcutItem>[
+  _ShortcutItem(
+    id: 'profile-shortcut-reports',
+    icon: Icons.description_outlined,
+    labelKey: 'profile.shortcut.reports',
+    route: Routes.myReports,
   ),
-  _ShortcutGroup(
-    titleKey: 'profile.group.other',
-    items: [
-      _ShortcutItem(
-        id: 'profile-shortcut-interests',
-        icon: Icons.tune,
-        labelKey: 'profile.shortcut.interests',
-        route: Routes.interests,
-      ),
-      _ShortcutItem(
-        id: 'profile-shortcut-notifications',
-        icon: Icons.notifications_outlined,
-        labelKey: 'profile.shortcut.notifications',
-        route: Routes.notifications,
-      ),
-      _ShortcutItem(
-        id: 'profile-shortcut-learn',
-        icon: Icons.menu_book_outlined,
-        labelKey: 'profile.shortcut.learn',
-        route: Routes.learn,
-      ),
-    ],
+  _ShortcutItem(
+    id: 'profile-shortcut-actions',
+    icon: Icons.event_available_outlined,
+    labelKey: 'profile.shortcut.actions',
+    route: Routes.actionAgenda,
+  ),
+  _ShortcutItem(
+    id: 'profile-shortcut-report',
+    icon: Icons.add_a_photo_outlined,
+    labelKey: 'report_title',
+    route: Routes.report,
   ),
 ];
 
-/// Opens one shortcut row.
+const _otherItems = <_ShortcutItem>[
+  _ShortcutItem(
+    id: 'profile-shortcut-notifications',
+    icon: Icons.notifications_outlined,
+    labelKey: 'profile.shortcut.notifications',
+    route: Routes.notifications,
+  ),
+  _ShortcutItem(
+    id: 'profile-shortcut-learn',
+    icon: Icons.menu_book_outlined,
+    labelKey: 'profile.shortcut.learn',
+    route: Routes.learn,
+  ),
+  // Settings content never renders inside Profil; this row pushes /settings,
+  // which slides in from the bottom and leaves the tab underneath untouched.
+  _ShortcutItem(
+    id: 'profile-settings-menu',
+    icon: Icons.settings_outlined,
+    labelKey: 'settings.title',
+    route: Routes.settings,
+  ),
+];
+
+/// Tab destinations reachable from Profil rows.
+const _shellBranches = {Routes.actionAgenda, Routes.impact};
+
+/// Opens one row.
 ///
-/// Laporan Saya, Lapor Temuan, Minat, Notifikasi and Belajar are regular pages
-/// registered with a root navigator key, so they push above the shell: the
-/// Profil tab stays underneath and the page gets a back button.
-///
-/// Agenda Aksi is different: `/actions` is a branch of the
-/// [StatefulShellRoute] itself. Pushing a shell branch stacks a second shell
-/// page (the bottom bar keeps highlighting Profil while the Aksi page shows,
-/// a back arrow appears on a tab page, and the router location stays
-/// `/profile`), so the tab is switched with `go` instead: the Aksi tab is
-/// selected in the single bottom bar, the Profil tab and its scroll position
-/// stay alive, and no nested shell is created.
+/// Most destinations are registered with the root navigator key, so they push
+/// above the shell: the Profil tab stays underneath and the page gets a back
+/// button. Agenda Aksi and Dampakku are branches of the [StatefulShellRoute]
+/// itself; pushing one would stack a second shell (wrong tab highlighted, a
+/// back arrow on a tab page), so the tab is switched with `go` instead and
+/// Profil keeps its scroll position.
 void _openShortcut(BuildContext context, String route) {
-  if (route == Routes.actionAgenda) {
+  if (_shellBranches.contains(route)) {
     context.go(route);
     return;
   }
   context.push(route);
-}
-
-/// Entry point to the dedicated Settings page (P17).
-///
-/// Settings content never renders inside Profil: the whole row is one tap
-/// target that pushes `/settings`, which slides in from the bottom and leaves
-/// the Profil tab, its scroll offset and the bottom bar untouched.
-class _SettingsMenuCard extends StatelessWidget {
-  const _SettingsMenuCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Card(
-      shape: _summaryCardShape(context),
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        key: const ValueKey('profile-settings-menu'),
-        onTap: () => context.push(Routes.settings),
-        leading: Icon(
-          Icons.settings_outlined,
-          color: theme.colorScheme.primary,
-        ),
-        title: Text(
-          context.tr('settings.title'),
-          style: theme.textTheme.bodyLarge?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        subtitle: Text(
-          context.tr('settings.menu.description'),
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        trailing: Icon(
-          Icons.chevron_right,
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
-      ),
-    );
-  }
-}
-
-/// Pintasan — two grouped cards, Kontribusiku and Lainnya.
-///
-/// Rendered for guests too: every destination owns its own login requirement,
-/// so no row is disabled here.
-class _ShortcutSection extends StatelessWidget {
-  const _ShortcutSection();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Column(
-      key: const ValueKey('profile-shortcuts'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          context.tr('profile.shortcuts.title'),
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        for (final group in _shortcutGroups) ...[
-          const SizedBox(height: AppDimens.spacingMD),
-          Padding(
-            padding: const EdgeInsets.only(left: AppDimens.spacingXS),
-            child: Text(
-              context.tr(group.titleKey),
-              style: theme.textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          const SizedBox(height: AppDimens.spacingSM),
-          _ShortcutGroupCard(group: group),
-        ],
-      ],
-    );
-  }
-}
-
-class _ShortcutGroupCard extends StatelessWidget {
-  const _ShortcutGroupCard({required this.group});
-
-  final _ShortcutGroup group;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Card(
-      shape: _summaryCardShape(context),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var index = 0; index < group.items.length; index++) ...[
-            if (index > 0)
-              Divider(
-                height: 1,
-                thickness: 1,
-                color: theme.colorScheme.outlineVariant,
-              ),
-            _ShortcutTile(item: group.items[index]),
-          ],
-        ],
-      ),
-    );
-  }
 }
 
 class _ShortcutTile extends StatelessWidget {
@@ -842,6 +698,7 @@ class _ShortcutTile extends StatelessWidget {
     return ListTile(
       key: ValueKey(item.id),
       minTileHeight: 56,
+      contentPadding: const EdgeInsets.symmetric(horizontal: AppDimens.padding),
       leading: Icon(item.icon, color: theme.colorScheme.primary),
       title: Text(
         context.tr(item.labelKey),

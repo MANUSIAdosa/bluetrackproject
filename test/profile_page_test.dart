@@ -212,18 +212,18 @@ const _shortcutKeys = [
   'profile-shortcut-reports',
   'profile-shortcut-actions',
   'profile-shortcut-report',
-  'profile-shortcut-interests',
   'profile-shortcut-notifications',
   'profile-shortcut-learn',
+  'profile-settings-menu',
 ];
 
 const _shortcutLabels = {
   'profile-shortcut-reports': 'Laporan Saya',
   'profile-shortcut-actions': 'Agenda Aksi',
   'profile-shortcut-report': 'Lapor Temuan',
-  'profile-shortcut-interests': 'Minat',
   'profile-shortcut-notifications': 'Notifikasi',
   'profile-shortcut-learn': 'Belajar',
+  'profile-settings-menu': 'Pengaturan',
 };
 
 void main() {
@@ -430,15 +430,18 @@ void main() {
     await tester.pump();
 
     expect(find.byType(LoginPromptCard), findsOneWidget);
-    expect(find.text('Pintasan'), findsOneWidget);
+    expect(find.text('Aksi lingkungan'), findsOneWidget);
+    expect(find.text('Lainnya'), findsOneWidget);
     expect(find.text('Laporan Saya'), findsOneWidget);
     expect(find.text('Agenda Aksi'), findsOneWidget);
     expect(find.text('Lapor Temuan'), findsOneWidget);
-    expect(find.text('Minat'), findsOneWidget);
     expect(find.text('Notifikasi'), findsOneWidget);
     expect(find.text('Belajar'), findsOneWidget);
-    // The old standalone cards are gone; Minat now lives inside Lainnya.
-    expect(find.text('Preferensi Minat'), findsNothing);
+    expect(find.text('Pengaturan'), findsOneWidget);
+    // Guests have no totals, so the support group is not shown.
+    expect(find.text('Dukungan dana'), findsNothing);
+    // Interests are a preference: they live in Pengaturan, not on Profil.
+    expect(find.text('Minat'), findsNothing);
     expect(find.text('P17'), findsNothing);
   });
 
@@ -460,7 +463,7 @@ void main() {
     },
   );
 
-  testWidgets('ringkasan kontribusi menampilkan tiga kartu dari repository', (
+  testWidgets('ringkasan dikelompokkan per dukungan dana dan aksi', (
     tester,
   ) async {
     await _pumpSignedInProfile(
@@ -472,33 +475,33 @@ void main() {
       ),
     );
 
+    Finder inGroup(String group, String key) => find.descendant(
+      of: find.byKey(ValueKey(group)),
+      matching: find.byKey(ValueKey(key)),
+    );
     expect(
-      find.byKey(const ValueKey('profile-contribution-summary')),
+      inGroup('profile-group-support', 'profile-summary-support'),
       findsOneWidget,
     );
-    expect(find.text('Ringkasan Kontribusi'), findsOneWidget);
-    expect(find.text('Kontribusimu bersama BlueTrack'), findsOneWidget);
-
-    for (final key in const [
-      'profile-summary-support',
-      'profile-summary-actions',
-      'profile-summary-reports',
-    ]) {
-      expect(find.byKey(ValueKey(key)), findsOneWidget);
-    }
+    expect(
+      inGroup('profile-group-actions', 'profile-summary-reports'),
+      findsOneWidget,
+    );
+    expect(
+      inGroup('profile-group-actions', 'profile-summary-actions'),
+      findsOneWidget,
+    );
+    expect(find.text('Dukungan dana'), findsOneWidget);
+    expect(find.text('Aksi lingkungan'), findsOneWidget);
 
     // Support is a Rupiah amount, never a count of donations.
     expect(find.text('Rp1.850.000'), findsOneWidget);
     expect(find.text('25'), findsOneWidget);
     expect(find.text('40'), findsOneWidget);
 
-    expect(find.text('Dukungan'), findsOneWidget);
+    expect(find.text('Total dukungan'), findsOneWidget);
     expect(find.text('Aksi diikuti'), findsOneWidget);
     expect(find.text('Laporan terkirim'), findsOneWidget);
-
-    expect(find.byIcon(Icons.volunteer_activism_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.groups_2_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.assignment_turned_in_outlined), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -537,11 +540,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(LoginPromptCard), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('profile-contribution-summary')),
-      findsNothing,
-    );
-    expect(find.text('Ringkasan Kontribusi'), findsNothing);
+    expect(find.byKey(const ValueKey('profile-group-support')), findsNothing);
+    expect(find.text('Laporan terkirim'), findsNothing);
     expect(repository.calls, 0);
   });
 
@@ -567,7 +567,7 @@ void main() {
       await tester.pump();
 
       expect(
-        find.byKey(const ValueKey('profile-contribution-summary')),
+        find.byKey(const ValueKey('profile-group-support')),
         findsOneWidget,
       );
       expect(
@@ -650,7 +650,7 @@ void main() {
     expect(find.text('4'), findsOneWidget);
   });
 
-  testWidgets('tiga kartu tetap terbaca pada 360dp dan teks 200 persen', (
+  testWidgets('angka ringkasan tetap terbaca pada 360dp dan teks 200 persen', (
     tester,
   ) async {
     _setPhoneView(tester, textScale: 2);
@@ -673,22 +673,27 @@ void main() {
       find.byKey(const ValueKey('profile-summary-reports')),
     );
 
-    // Two rows of cards instead of three squeezed columns.
-    expect(support.top, actions.top);
-    expect(reports.top, greaterThan(support.top));
+    // Support has its own group above; reports and actions share one row.
+    expect(reports.top, actions.top);
+    expect(reports.top, greaterThan(support.bottom));
+    expect(actions.left, greaterThan(reports.right));
     expect(find.text('Rp1.850.000'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('pintasan menampilkan dua kelompok sesuai urutan spesifikasi', (
-    tester,
-  ) async {
+  testWidgets('profil menampilkan tiga kelompok berurutan', (tester) async {
     await _pumpShortcutRouter(tester);
 
-    expect(find.byKey(const ValueKey('profile-shortcuts')), findsOneWidget);
-    expect(find.text('Pintasan'), findsOneWidget);
-    expect(find.text('Kontribusiku'), findsOneWidget);
-    expect(find.text('Lainnya'), findsOneWidget);
+    final groupTops = [
+      for (final key in const [
+        'profile-group-support',
+        'profile-group-actions',
+        'profile-group-other',
+      ])
+        tester.getRect(find.byKey(ValueKey(key))).top,
+    ];
+    expect(groupTops[1], greaterThan(groupTops[0]));
+    expect(groupTops[2], greaterThan(groupTops[1]));
 
     for (final key in _shortcutKeys) {
       expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
@@ -710,12 +715,14 @@ void main() {
       expect(tops[index], greaterThan(tops[index - 1]));
     }
 
-    // Each group title sits above its own card; the old cards are gone.
-    expect(tester.getRect(find.text('Kontribusiku')).top, lessThan(tops.first));
+    // Each group title sits above its own rows.
+    expect(
+      tester.getRect(find.text('Aksi lingkungan')).top,
+      lessThan(tops.first),
+    );
     expect(tester.getRect(find.text('Lainnya')).top, greaterThan(tops[2]));
     expect(tester.getRect(find.text('Lainnya')).top, lessThan(tops[3]));
-    expect(find.text('Preferensi Minat'), findsNothing);
-    expect(find.text('Lapor Temuan'), findsOneWidget);
+    expect(find.text('Minat'), findsNothing);
   });
 
   testWidgets(
@@ -744,7 +751,7 @@ void main() {
     },
   );
 
-  testWidgets('lima pintasan membuka halaman tujuan dan kembali ke profil', (
+  testWidgets('empat pintasan membuka halaman tujuan dan kembali ke profil', (
     tester,
   ) async {
     final router = await _pumpShortcutRouter(tester);
@@ -752,7 +759,6 @@ void main() {
     const targets = {
       'profile-shortcut-reports': 'stub-my-reports',
       'profile-shortcut-report': 'stub-report',
-      'profile-shortcut-interests': 'stub-interests',
       'profile-shortcut-notifications': 'stub-notifications',
       'profile-shortcut-learn': 'stub-learn',
     };
@@ -788,19 +794,31 @@ void main() {
     expect(find.byType(ProfilePage, skipOffstage: false), findsOneWidget);
   });
 
+  testWidgets('lihat dampak dukungan berpindah ke tab Dampakku', (
+    tester,
+  ) async {
+    final router = await _pumpShortcutRouter(tester);
+
+    await _tapShortcut(tester, 'profile-support-impact');
+
+    expect(find.text('stub-impact'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      2,
+    );
+    expect(router.canPop(), isFalse);
+  });
+
   testWidgets('tamu tetap bisa mengetuk semua pintasan', (tester) async {
     final router = await _pumpShortcutRouter(tester, signedIn: false);
 
     expect(find.byType(LoginPromptCard), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('profile-contribution-summary')),
-      findsNothing,
-    );
+    expect(find.byKey(const ValueKey('profile-group-support')), findsNothing);
 
     const pushTargets = {
       'profile-shortcut-reports': 'stub-my-reports',
       'profile-shortcut-report': 'stub-report',
-      'profile-shortcut-interests': 'stub-interests',
       'profile-shortcut-notifications': 'stub-notifications',
       'profile-shortcut-learn': 'stub-learn',
     };
@@ -888,16 +906,15 @@ void main() {
   ) async {
     await _pumpSignedInProfile(tester, 'rina.putri@example.com');
 
-    expect(find.text('Pintasan'), findsOneWidget);
+    expect(find.text('Lainnya'), findsOneWidget);
     expect(find.text('Pengaturan'), findsOneWidget);
-    expect(find.text('Atur preferensi dan akun Anda'), findsOneWidget);
     // App bar has no settings gear: the menu card is the single way in.
     expect(find.byTooltip('Pengaturan'), findsNothing);
     expect(find.byKey(const ValueKey('profile-settings-open')), findsNothing);
     // The settings content itself lives on its own page, never on Profil.
     expect(find.text('Preferensi'), findsNothing);
     expect(find.text('Tentang Aplikasi'), findsNothing);
-    expect(find.text('Akun'), findsNothing);
+    expect(find.text('Minat'), findsNothing);
     expect(find.text('Keluar'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -915,9 +932,8 @@ void main() {
       find.descendant(of: menu, matching: find.byIcon(Icons.chevron_right)),
       findsOneWidget,
     );
-    // The whole row is the tap target, not just the label.
-    expect(tester.getSize(menu).height, greaterThanOrEqualTo(64));
-    // 72 dp two-line row: comfortably above the 48 dp touch target.
+    // The whole row is the tap target, the same height as every other row.
+    expect(tester.getSize(menu).height, greaterThanOrEqualTo(56));
 
     await tester.ensureVisible(menu);
     await tester.pumpAndSettle();
