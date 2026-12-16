@@ -769,6 +769,20 @@ void main() {
     expect(inChip('beach_cleanup', Icons.check), findsOneWidget);
     expect(inChip('beach_cleanup', Icons.circle), findsNothing);
     expect(inChip('mangrove_planting', Icons.circle), findsOneWidget);
+
+    await _tapCalendarArrow(tester, 'actions.calendar.filter.beach_cleanup');
+
+    expect(inChip('all', Icons.check), findsOneWidget);
+    expect(inChip('beach_cleanup', Icons.check), findsNothing);
+    expect(inChip('beach_cleanup', Icons.circle), findsOneWidget);
+    expect(
+      tester
+          .widget<Text>(
+            find.byKey(const ValueKey('actions.calendar.monthCount')),
+          )
+          .data,
+      '3 aksi bulan ini',
+    );
   });
 
   testWidgets('joined actions get a check marker and a sheet joined icon', (
@@ -953,6 +967,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Tidak ada aksi mendatang.'), findsOneWidget);
+    expect(find.text('0 aksi'), findsNothing);
   });
 
   testWidgets('switching views keeps the calendar month', (tester) async {
@@ -1048,6 +1063,17 @@ void main() {
     expect(
       find.byKey(const ValueKey('actions.calendar.day.2026-12-08')),
       findsOneWidget,
+    );
+    final joinedMarker = find.byKey(
+      const ValueKey('actions.calendar.joinedMarker.2026-12-08'),
+    );
+    final dayCircle = find.byKey(
+      const ValueKey('actions.calendar.dayCircle.2026-12-08'),
+    );
+    expect(joinedMarker, findsOneWidget);
+    expect(
+      tester.getRect(joinedMarker).overlaps(tester.getRect(dayCircle)),
+      isFalse,
     );
 
     final day8 = find.byKey(const ValueKey('actions.calendar.day.2026-12-08'));

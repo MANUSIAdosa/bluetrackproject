@@ -52,18 +52,24 @@ class ActionAgendaDetails extends StatelessWidget {
                 ),
               ),
             ),
-            if (registered) ...[
-              const SizedBox(width: 8),
-              Semantics(
-                label: context.tr('action.calendar.registered'),
-                child: Icon(
-                  Icons.check_circle,
-                  key: ValueKey('$keyPrefix.joined.${item.id}'),
-                  size: 16,
-                  color: AppColors.coralDeep,
-                ),
-              ),
-            ],
+            // Constant trailing slot so the title width (and so the row
+            // height) never changes with registration state.
+            const SizedBox(width: 8),
+            SizedBox(
+              width: 16,
+              height: 16,
+              child: registered
+                  ? Semantics(
+                      label: context.tr('action.calendar.registered'),
+                      child: Icon(
+                        Icons.check_circle,
+                        key: ValueKey('$keyPrefix.joined.${item.id}'),
+                        size: 16,
+                        color: AppColors.coralDeep,
+                      ),
+                    )
+                  : null,
+            ),
           ],
         ),
         const SizedBox(height: 6),

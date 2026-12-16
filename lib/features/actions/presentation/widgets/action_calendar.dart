@@ -250,7 +250,11 @@ class _ActionCalendarState extends State<ActionCalendar> {
                                                   : scheme.onSurface,
                                             ),
                                             onPressed: () {
-                                              _calendar.displayDate = month;
+                                              setState(() {
+                                                _visibleMonth = month;
+                                                _selectedDay = null;
+                                                _calendar.displayDate = month;
+                                              });
                                               _monthMenuController.close();
                                             },
                                             child: Text(
@@ -475,8 +479,10 @@ class _ActionCalendarState extends State<ActionCalendar> {
                                             showTrailingAndLeadingDates: false,
                                           ),
                                       onViewChanged: (details) {
+                                        final dates = details.visibleDates;
+                                        if (dates.isEmpty) return;
                                         final month = monthOf(
-                                          details.visibleDates[21],
+                                          dates[dates.length ~/ 2],
                                         );
                                         if (month == _visibleMonth) return;
                                         WidgetsBinding.instance
@@ -630,9 +636,9 @@ class _ActionCalendarState extends State<ActionCalendar> {
                   ),
                   selected: selected,
                   showCheckmark: false,
-                  onSelected: (_) {
+                  onSelected: (value) {
                     setState(() {
-                      _typeFilter = option.id == 'all'
+                      _typeFilter = option.id == 'all' || !value
                           ? null
                           : ActionType.fromId(option.id);
                       _selectedDay = null;
@@ -724,19 +730,20 @@ class _ActionCalendarState extends State<ActionCalendar> {
               ),
             ),
             const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                upcoming.length > shown.length
-                    ? context.tr('action.calendar.upcomingCount', {
-                        'shown': '${shown.length}',
-                        'total': '${upcoming.length}',
-                      })
-                    : actionCountLabel(context, shown.length),
-                style: textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
+            if (upcoming.isNotEmpty)
+              Flexible(
+                child: Text(
+                  upcoming.length > shown.length
+                      ? context.tr('action.calendar.upcomingCount', {
+                          'shown': '${shown.length}',
+                          'total': '${upcoming.length}',
+                        })
+                      : actionCountLabel(context, shown.length),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ),
-            ),
           ],
         ),
         const SizedBox(height: 8),
@@ -827,93 +834,105 @@ class _ActionCalendarState extends State<ActionCalendar> {
               borderRadius: BorderRadius.circular(12),
               color: hasActions ? scheme.primaryContainer : null,
             ),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                if (selected)
-                  Positioned.fill(
-                    child: DecoratedBox(
-                      key: ValueKey(
-                        'actions.calendar.outline.${_dateKey(day)}',
-                      ),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: AppColors.oceanDeep,
-                          width: 2,
-                        ),
-                      ),
-                    ),
-                  ),
-                Positioned(
-                  top: 0,
-                  height: dateHeight,
-                  left: 0,
-                  right: 0,
-                  child: Center(
-                    child: Container(
-                      key: ValueKey(
-                        'actions.calendar.dayCircle.${_dateKey(day)}',
-                      ),
-                      width: dateHeight,
-                      height: dateHeight,
-                      padding: const EdgeInsets.all(3),
-                      decoration: isToday
-                          ? const BoxDecoration(
-                              shape: BoxShape.circle,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final joined = joinedCount > 0;
+                // The joined check sits beside the date circle instead of on
+                // top of it, so narrow cells and large text never hide digits.
+                final available = constraints.maxWidth - 16;
+                final circleSize = joined && available < dateHeight
+                    ? available
+                    : dateHeight;
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    if (selected)
+                      Positioned.fill(
+                        child: DecoratedBox(
+                          key: ValueKey(
+                            'actions.calendar.outline.${_dateKey(day)}',
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
                               color: AppColors.oceanDeep,
-                            )
-                          : null,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          '${day.day}',
-                          style: textTheme.bodyLarge?.copyWith(
-                            height: 1,
-                            fontWeight: selected || isToday || hasActions
-                                ? FontWeight.w700
-                                : FontWeight.w400,
-                            color: isToday
-                                ? AppColors.surface
-                                : hasActions || selected
-                                ? AppColors.oceanDeep
-                                : scheme.onSurface,
+                              width: 2,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                ),
-                if (hasActions)
-                  Positioned(
-                    left: 2,
-                    right: 2,
-                    top: dateHeight + 2,
-                    child: _DayMarker(
-                      key: ValueKey('actions.calendar.events.${_dateKey(day)}'),
-                      actions: dayActions,
-                    ),
-                  ),
-                if (joinedCount > 0)
-                  Positioned(
-                    top: 2,
-                    right: 2,
-                    child: DecoratedBox(
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.surface,
-                      ),
-                      child: Icon(
-                        Icons.check_circle,
-                        key: ValueKey(
-                          'actions.calendar.joinedMarker.${_dateKey(day)}',
+                    Positioned(
+                      top: 0,
+                      height: dateHeight,
+                      left: 0,
+                      right: 0,
+                      child: Center(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              key: ValueKey(
+                                'actions.calendar.dayCircle.${_dateKey(day)}',
+                              ),
+                              width: circleSize,
+                              height: circleSize,
+                              padding: const EdgeInsets.all(3),
+                              decoration: isToday
+                                  ? const BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: AppColors.oceanDeep,
+                                    )
+                                  : null,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  '${day.day}',
+                                  style: textTheme.bodyLarge?.copyWith(
+                                    height: 1,
+                                    fontWeight:
+                                        selected || isToday || hasActions
+                                        ? FontWeight.w700
+                                        : FontWeight.w400,
+                                    color: isToday
+                                        ? AppColors.surface
+                                        : hasActions || selected
+                                        ? AppColors.oceanDeep
+                                        : scheme.onSurface,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (joined) ...[
+                              const SizedBox(width: 2),
+                              Icon(
+                                Icons.check_circle,
+                                key: ValueKey(
+                                  'actions.calendar.joinedMarker.'
+                                  '${_dateKey(day)}',
+                                ),
+                                size: 14,
+                                color: AppColors.coralDeep,
+                              ),
+                            ],
+                          ],
                         ),
-                        size: 14,
-                        color: AppColors.coralDeep,
                       ),
                     ),
-                  ),
-              ],
+                    if (hasActions)
+                      Positioned(
+                        left: 2,
+                        right: 2,
+                        top: dateHeight + 2,
+                        child: _DayMarker(
+                          key: ValueKey(
+                            'actions.calendar.events.${_dateKey(day)}',
+                          ),
+                          actions: dayActions,
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
           ),
         ),
@@ -950,10 +969,12 @@ class _ActionCalendarState extends State<ActionCalendar> {
   }
 
   void _changeMonth(int delta) {
-    _calendar.displayDate = DateUtils.addMonthsToMonthDate(
-      _visibleMonth,
-      delta,
-    );
+    final next = DateUtils.addMonthsToMonthDate(_visibleMonth, delta);
+    setState(() {
+      _visibleMonth = next;
+      _selectedDay = null;
+      _calendar.displayDate = next;
+    });
   }
 
   void _goToToday() {

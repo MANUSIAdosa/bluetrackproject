@@ -29,10 +29,10 @@ List<ActionItem> _responsiveItems() => [
   ),
   buildAction(
     id: 'a02',
-    title: 'Pemantauan Penyu di Pantai Sukamade',
+    title: 'Bersih Pantai',
     type: ActionType.wildlifeMonitoring,
-    locationName: 'Pantai Sukamade, Banyuwangi',
-    organizerName: 'Komunitas Laut Bersih',
+    locationName: 'Kuta',
+    organizerName: 'Komunitas',
     quota: 15,
     registered: 9,
   ),
