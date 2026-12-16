@@ -1,7 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../domain/action_item.dart';
+
+/// Shared theme colour for an action type across calendar, cards and sheet.
+Color actionTypeColor(ActionType type) => switch (type) {
+  ActionType.beachCleanup => AppColors.oceanDeep,
+  ActionType.coralRestoration => AppColors.roseDeep,
+  ActionType.mangrovePlanting => AppColors.successDeep,
+  ActionType.wildlifeMonitoring => AppColors.violetDeep,
+  ActionType.education => AppColors.warningDeep,
+};
 
 /// Icon that carries the same meaning as the status text, so the status never
 /// depends on colour alone.
