@@ -687,6 +687,12 @@ const _shortcutGroups = <_ShortcutGroup>[
         route: Routes.notifications,
       ),
       _ShortcutItem(
+        id: 'profile-shortcut-transparency',
+        icon: Icons.account_balance_outlined,
+        labelKey: 'profile.shortcut.transparency',
+        route: Routes.transparency,
+      ),
+      _ShortcutItem(
         id: 'profile-shortcut-learn',
         icon: Icons.menu_book_outlined,
         labelKey: 'profile.shortcut.learn',

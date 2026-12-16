@@ -10,6 +10,7 @@ import '../../features/actions/presentation/actions_page.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/community_action/presentation/community_action_apply_page.dart';
 import '../../features/donation/presentation/donate_amount_page.dart';
+import '../../features/donation/presentation/donate_platform_page.dart';
 import '../../features/donation/presentation/donate_status_page.dart';
 import '../../features/explore/presentation/explore_page.dart';
 import '../../features/impact/presentation/impact_page.dart';
@@ -30,6 +31,7 @@ import '../../features/report_submit/presentation/pages/report_wizard_page.dart'
 import '../../features/settings/presentation/settings_page.dart';
 import '../../features/shell/app_shell.dart';
 import '../../features/support/presentation/donation_trace_page.dart';
+import '../../features/transparency/presentation/transparency_page.dart';
 
 /// Centralized router.
 ///
@@ -101,6 +103,16 @@ GoRouter createRouter({required bool onboardingDone}) {
         path: Routes.monitoring,
         parentNavigatorKey: rootKey,
         builder: (context, state) => const MonitoringPage(),
+      ),
+      GoRoute(
+        path: Routes.transparency,
+        parentNavigatorKey: rootKey,
+        builder: (context, state) => const TransparencyPage(),
+      ),
+      GoRoute(
+        path: Routes.donatePlatform,
+        parentNavigatorKey: rootKey,
+        builder: (context, state) => const DonatePlatformPage(),
       ),
       GoRoute(
         path: Routes.legalPrivacy,
