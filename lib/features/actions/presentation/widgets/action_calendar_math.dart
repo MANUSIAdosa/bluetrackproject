@@ -5,25 +5,6 @@ import '../../domain/action_item.dart';
 /// First day of [date]'s month at midnight.
 DateTime monthOf(DateTime date) => DateTime(date.year, date.month);
 
-/// Grid slots for [month], padded with `null` to complete the final week.
-///
-/// [leadingBlanks] is the number of empty slots before day 1, normally
-/// `DateUtils.firstDayOffset(month.year, month.month, localizations)`.
-List<DateTime?> calendarGrid(DateTime month, {required int leadingBlanks}) {
-  final first = monthOf(month);
-  final days = DateUtils.getDaysInMonth(first.year, first.month);
-  final slots = <DateTime?>[
-    for (var i = 0; i < leadingBlanks; i++) null,
-    for (var day = 1; day <= days; day++)
-      DateTime(first.year, first.month, day),
-  ];
-  // Always six week rows so the card height never changes between months.
-  while (slots.length < 42) {
-    slots.add(null);
-  }
-  return List<DateTime?>.unmodifiable(slots);
-}
-
 /// Every action that starts on [day], ordered by start time.
 List<ActionItem> actionsOnDay(List<ActionItem> items, DateTime day) {
   final matches =

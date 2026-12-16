@@ -29,10 +29,10 @@ List<ActionItem> _responsiveItems() => [
   ),
   buildAction(
     id: 'a02',
-    title: 'Pemantauan Penyu di Pantai Sukamade',
+    title: 'Bersih Pantai',
     type: ActionType.wildlifeMonitoring,
-    locationName: 'Pantai Sukamade, Banyuwangi',
-    organizerName: 'Komunitas Laut Bersih',
+    locationName: 'Kuta',
+    organizerName: 'Komunitas',
     quota: 15,
     registered: 9,
   ),
@@ -56,7 +56,21 @@ void main() {
     final actions = await const MockActionRepository(delay: Duration.zero)
         .getActions();
 
-    expect(actions, hasLength(12));
+    expect(actions, hasLength(30));
+    expect(actions.map((a) => a.id).toSet(), hasLength(actions.length));
+    expect(actions.map((a) => a.startsAt.weekday).toSet(), hasLength(7));
+    for (final (day, count, themes) in [
+      (18, 3, 2),
+      (20, 2, 1),
+      (26, 6, 5),
+      (27, 2, 2),
+    ]) {
+      final items = actions.where(
+        (a) => DateUtils.isSameDay(a.startsAt, DateTime(2026, 12, day)),
+      );
+      expect(items, hasLength(count));
+      expect(items.map((a) => a.type).toSet(), hasLength(themes));
+    }
     expect(actions.first.id, 'a01');
     for (var i = 1; i < actions.length; i++) {
       expect(

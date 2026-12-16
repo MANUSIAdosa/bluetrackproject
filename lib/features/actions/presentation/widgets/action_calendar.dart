@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:syncfusion_flutter_calendar/calendar.dart';
+import 'package:syncfusion_flutter_core/theme.dart';
+import 'package:syncfusion_localizations/syncfusion_localizations.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../domain/action_item.dart';
 import 'action_calendar_math.dart';
+import 'action_agenda_row.dart';
 import 'action_date_sheet.dart';
 import 'action_status_chip.dart';
 
@@ -32,8 +36,7 @@ class ActionCalendar extends StatefulWidget {
   /// Daftar/Kalender switch so it is not pinned above the viewport.
   final Widget? header;
 
-  /// Actions the user already joined, used for the secondary dot colour and
-  /// the "Terdaftar" line in the day sheet.
+  /// Joined actions keep their check alongside the total and in the sheet.
   final Set<String> joinedIds;
 
   @override
@@ -45,6 +48,14 @@ class _ActionCalendarState extends State<ActionCalendar> {
   DateTime? _selectedDay;
   ActionType? _typeFilter;
   final MenuController _monthMenuController = MenuController();
+
+  final _calendar = CalendarController();
+
+  @override
+  void dispose() {
+    _calendar.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -90,15 +101,16 @@ class _ActionCalendarState extends State<ActionCalendar> {
     final filterTypes = ActionType.values
         .where((type) => widget.items.any((item) => item.type == type))
         .toList(growable: false);
-    final slots = calendarGrid(
-      _visibleMonth,
-      leadingBlanks: DateUtils.firstDayOffset(
-        _visibleMonth.year,
-        _visibleMonth.month,
-        localizations,
-      ),
+    final days = DateUtils.getDaysInMonth(
+      _visibleMonth.year,
+      _visibleMonth.month,
     );
-    final weekRows = _visibleWeekRows(slots);
+    final offset = DateUtils.firstDayOffset(
+      _visibleMonth.year,
+      _visibleMonth.month,
+      localizations,
+    );
+    final weekRows = ((days + offset) / 7).ceil();
     final firstDayOfWeek = localizations.firstDayOfWeekIndex;
     final weekdayLabels = List<String>.generate(7, (index) {
       // Three-letter labels keep Senin/Selasa/Sabtu unambiguous.
@@ -109,20 +121,16 @@ class _ActionCalendarState extends State<ActionCalendar> {
       );
     });
     final textScale = MediaQuery.textScalerOf(context).scale(1);
-    // Keep a fixed six-week block so the month controls never jump when the
-    // next month needs one more week. Shorter months stretch their rows to
-    // fill that block instead of leaving a blank week above the controls.
-    final baseCellHeight = (48.0 * textScale).clamp(48.0, 64.0).toDouble();
-    final gridHeight = baseCellHeight * 6;
-    final cellHeight = gridHeight / weekRows;
-    final headerDate = _selectedDay ?? widget.now;
-    final headerDateLabel =
-        '${Formatters.weekdayShort(headerDate, languageCode)}, '
-        '${headerDate.day} ${Formatters.monthShort(headerDate, languageCode)}';
+    final dateHeight = (12 + 16 * textScale).clamp(28.0, 40.0);
+    // Every row reserves the full marker capacity, even on quiet days, so the
+    // calendar height stays consistent regardless of how many actions a day has.
+    final requiredHeight = dateHeight + 2 + _DayMarker.maxHeight + 4;
+    final cellHeight = requiredHeight < 48 ? 48.0 : requiredHeight;
+    final gridHeight = cellHeight * weekRows;
 
     final horizontalPadding = MediaQuery.sizeOf(context).width < 360
         ? 4.0
-        : 12.0;
+        : 16.0;
 
     return SingleChildScrollView(
       key: const ValueKey('actions.calendar'),
@@ -158,48 +166,7 @@ class _ActionCalendarState extends State<ActionCalendar> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              context.tr('action.calendar.agenda'),
-                              style: textTheme.labelLarge?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              headerDateLabel,
-                              key: const ValueKey(
-                                'actions.calendar.headerDate',
-                              ),
-                              style: textTheme.headlineLarge?.copyWith(
-                                color: scheme.onSurface,
-                                fontWeight: FontWeight.w400,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              monthItems.length == 1
-                                  ? context.tr(
-                                      'action.calendar.monthSummaryOne',
-                                    )
-                                  : context.tr('action.calendar.monthSummary', {
-                                      'n': '${monthItems.length}',
-                                    }),
-                              key: const ValueKey(
-                                'actions.calendar.monthCount',
-                              ),
-                              style: textTheme.bodyMedium?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
+                        padding: const EdgeInsets.fromLTRB(16, 12, 12, 0),
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(minHeight: 52),
                           child: Row(
@@ -286,6 +253,7 @@ class _ActionCalendarState extends State<ActionCalendar> {
                                               setState(() {
                                                 _visibleMonth = month;
                                                 _selectedDay = null;
+                                                _calendar.displayDate = month;
                                               });
                                               _monthMenuController.close();
                                             },
@@ -333,14 +301,19 @@ class _ActionCalendarState extends State<ActionCalendar> {
                                                       maxLines: 3,
                                                       overflow:
                                                           TextOverflow.ellipsis,
-                                                      style: textTheme
-                                                          .titleSmall
-                                                          ?.copyWith(
-                                                            fontWeight:
-                                                                FontWeight.w500,
-                                                            color: scheme
-                                                                .onSurfaceVariant,
-                                                          ),
+                                                      style:
+                                                          (textScale > 1.3
+                                                                  ? textTheme
+                                                                        .titleMedium
+                                                                  : textTheme
+                                                                        .titleLarge)
+                                                              ?.copyWith(
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w700,
+                                                                color: scheme
+                                                                    .onSurface,
+                                                              ),
                                                     ),
                                                   ),
                                                   const SizedBox(width: 2),
@@ -362,15 +335,64 @@ class _ActionCalendarState extends State<ActionCalendar> {
                               ),
                               _MonthArrow(
                                 buttonKey: const ValueKey(
-                                  'actions.calendar.today',
+                                  'actions.calendar.previous',
                                 ),
-                                tooltip: context.tr('action.calendar.today'),
-                                icon: Icons.today_outlined,
-                                foregroundColor: scheme.primary,
-                                onPressed: _goToToday,
+                                tooltip: context.tr(
+                                  'action.calendar.previousMonth',
+                                ),
+                                icon: Icons.chevron_left,
+                                onPressed: canGoPrevious
+                                    ? () => _changeMonth(-1)
+                                    : null,
+                              ),
+                              _MonthArrow(
+                                buttonKey: const ValueKey(
+                                  'actions.calendar.next',
+                                ),
+                                tooltip: context.tr(
+                                  'action.calendar.nextMonth',
+                                ),
+                                icon: Icons.chevron_right,
+                                onPressed: canGoNext
+                                    ? () => _changeMonth(1)
+                                    : null,
                               ),
                             ],
                           ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 16, right: 12),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                monthItems.length == 1
+                                    ? context.tr(
+                                        'action.calendar.monthSummaryOne',
+                                      )
+                                    : context.tr(
+                                        'action.calendar.monthSummary',
+                                        {'n': '${monthItems.length}'},
+                                      ),
+                                key: const ValueKey(
+                                  'actions.calendar.monthCount',
+                                ),
+                                style: textTheme.bodyMedium?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                            _MonthArrow(
+                              buttonKey: const ValueKey(
+                                'actions.calendar.today',
+                              ),
+                              tooltip: context.tr('action.calendar.today'),
+                              icon: Icons.today_outlined,
+                              foregroundColor: scheme.primary,
+                              onPressed: _goToToday,
+                            ),
+                          ],
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -414,50 +436,81 @@ class _ActionCalendarState extends State<ActionCalendar> {
                             ),
                           ),
                           const SizedBox(height: 2),
-                          for (var row = 0; row < weekRows; row++)
-                            SizedBox(
-                              height: cellHeight,
-                              child: Row(
-                                children: [
-                                  for (var column = 0; column < 7; column++)
-                                    Expanded(
-                                      child: _dayCell(
-                                        context,
-                                        slots[row * 7 + column],
-                                        languageCode,
-                                        filteredItems,
-                                      ),
+                          // Syncfusion needs six weeks for month-by-month swipes.
+                          // Crop only the unused trailing rows on short months.
+                          SizedBox(
+                            height: gridHeight,
+                            child: ClipRect(
+                              child: OverflowBox(
+                                alignment: Alignment.topCenter,
+                                minHeight: cellHeight * 6,
+                                maxHeight: cellHeight * 6,
+                                child: Localizations.override(
+                                  context: context,
+                                  delegates: const [
+                                    SfGlobalLocalizations.delegate,
+                                  ],
+                                  child: SfCalendarTheme(
+                                    data: SfCalendarThemeData(
+                                      selectionBorderColor: scheme.surface,
                                     ),
-                                ],
+                                    child: SfCalendar(
+                                      controller: _calendar,
+                                      view: CalendarView.month,
+                                      initialDisplayDate: _visibleMonth,
+                                      minDate: earliest,
+                                      maxDate: DateTime(
+                                        latest.year,
+                                        latest.month + 1,
+                                        0,
+                                      ),
+                                      firstDayOfWeek: firstDayOfWeek == 0
+                                          ? 7
+                                          : firstDayOfWeek,
+                                      headerHeight: 0,
+                                      headerDateFormat: ' ', // The accessible month picker is above the grid.
+                                      viewHeaderHeight: 0,
+                                      todayHighlightColor: Colors.transparent,
+                                      cellBorderColor: Colors.transparent,
+                                      selectionDecoration:
+                                          const BoxDecoration(),
+                                      monthViewSettings:
+                                          const MonthViewSettings(
+                                            showTrailingAndLeadingDates: false,
+                                          ),
+                                      onViewChanged: (details) {
+                                        final dates = details.visibleDates;
+                                        if (dates.isEmpty) return;
+                                        final month = monthOf(
+                                          dates[dates.length ~/ 2],
+                                        );
+                                        if (month == _visibleMonth) return;
+                                        WidgetsBinding.instance
+                                            .addPostFrameCallback((_) {
+                                              if (!mounted) return;
+                                              setState(() {
+                                                _visibleMonth = month;
+                                                _selectedDay = null;
+                                              });
+                                            });
+                                      },
+                                      monthCellBuilder: (context, details) =>
+                                          _dayCell(
+                                            context,
+                                            details.date,
+                                            dateHeight,
+                                            languageCode,
+                                            filteredItems,
+                                          ),
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          _MonthArrow(
-                            buttonKey: const ValueKey(
-                              'actions.calendar.previous',
-                            ),
-                            tooltip: context.tr(
-                              'action.calendar.previousMonth',
-                            ),
-                            icon: Icons.chevron_left,
-                            onPressed: canGoPrevious
-                                ? () => _changeMonth(-1)
-                                : null,
-                          ),
-                          const SizedBox(width: 8),
-                          _MonthArrow(
-                            buttonKey: const ValueKey('actions.calendar.next'),
-                            tooltip: context.tr('action.calendar.nextMonth'),
-                            icon: Icons.chevron_right,
-                            onPressed: canGoNext ? () => _changeMonth(1) : null,
                           ),
                         ],
                       ),
+                      const SizedBox(height: 12),
                       ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: 32),
                         child: Center(
@@ -517,7 +570,7 @@ class _ActionCalendarState extends State<ActionCalendar> {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               Text(
                 context.tr('action.calendar.typeFilter'),
                 style: textTheme.labelLarge?.copyWith(
@@ -525,7 +578,7 @@ class _ActionCalendarState extends State<ActionCalendar> {
                   color: scheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 8),
               _filterRail(context, filterTypes),
               const SizedBox(height: 16),
               _upcomingSection(context, upcoming, languageCode),
@@ -561,6 +614,19 @@ class _ActionCalendarState extends State<ActionCalendar> {
                 final selected = option.id == (_typeFilter?.id ?? 'all');
                 return FilterChip(
                   key: ValueKey('actions.calendar.filter.${option.id}'),
+                  avatar: selected
+                      ? Icon(
+                          Icons.check,
+                          size: 16,
+                          color: scheme.onPrimaryContainer,
+                        )
+                      : option.id == 'all'
+                      ? null
+                      : Icon(
+                          Icons.circle,
+                          size: 12,
+                          color: actionTypeColor(ActionType.fromId(option.id)),
+                        ),
                   label: Text(option.label, maxLines: 1),
                   labelStyle: textTheme.labelLarge?.copyWith(
                     color: selected
@@ -569,11 +635,10 @@ class _ActionCalendarState extends State<ActionCalendar> {
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   ),
                   selected: selected,
-                  showCheckmark: true,
-                  checkmarkColor: scheme.onPrimaryContainer,
-                  onSelected: (_) {
+                  showCheckmark: false,
+                  onSelected: (value) {
                     setState(() {
-                      _typeFilter = option.id == 'all'
+                      _typeFilter = option.id == 'all' || !value
                           ? null
                           : ActionType.fromId(option.id);
                       _selectedDay = null;
@@ -596,32 +661,43 @@ class _ActionCalendarState extends State<ActionCalendar> {
     );
   }
 
-  /// Explains the event dot and the joined-action check. The joined item is
-  /// shown in every month once the user has any joined action, so the legend
-  /// does not appear or disappear when navigating.
+  /// Keep the marker key consistent when navigating between months.
   Widget _legend(BuildContext context) {
     final scheme = context.colorScheme;
     final style = Theme.of(context).textTheme.labelSmall
         ?.copyWith(color: scheme.onSurfaceVariant);
 
-    return Wrap(
-      key: const ValueKey('actions.calendar.legend'),
-      alignment: WrapAlignment.center,
-      spacing: 14,
-      runSpacing: 4,
+    Widget entry(Widget marker, String key) => Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        _LegendItem(
-          color: scheme.primary,
-          label: context.tr('action.calendar.legendAction'),
-          style: style,
-        ),
-        _LegendItem(
-          color: AppColors.coralDeep,
-          label: context.tr('action.calendar.legendJoined'),
-          style: style,
-          icon: Icons.check_circle,
-        ),
+        ExcludeSemantics(child: marker),
+        const SizedBox(width: 4),
+        Flexible(child: Text(context.tr(key), style: style)),
       ],
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+      child: Wrap(
+        key: const ValueKey('actions.calendar.legend'),
+        alignment: WrapAlignment.center,
+        spacing: 12,
+        runSpacing: 8,
+        children: [
+          entry(
+            const Icon(Icons.more_horiz, size: 16, color: AppColors.oceanDeep),
+            'action.calendar.legendMore',
+          ),
+          entry(
+            const Icon(
+              Icons.check_circle,
+              size: 14,
+              color: AppColors.coralDeep,
+            ),
+            'action.calendar.legendJoined',
+          ),
+          Text(context.tr('action.calendar.legendTheme'), style: style),
+        ],
+      ),
     );
   }
 
@@ -641,9 +717,10 @@ class _ActionCalendarState extends State<ActionCalendar> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
+            Flexible(
               child: Text(
                 context.tr('action.calendar.upcoming'),
                 style: textTheme.titleMedium?.copyWith(
@@ -653,17 +730,20 @@ class _ActionCalendarState extends State<ActionCalendar> {
               ),
             ),
             const SizedBox(width: 8),
-            Text(
-              upcoming.length > shown.length
-                  ? context.tr('action.calendar.upcomingCount', {
-                      'shown': '${shown.length}',
-                      'total': '${upcoming.length}',
-                    })
-                  : actionCountLabel(context, shown.length),
-              style: textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
+            if (upcoming.isNotEmpty)
+              Flexible(
+                child: Text(
+                  upcoming.length > shown.length
+                      ? context.tr('action.calendar.upcomingCount', {
+                          'shown': '${shown.length}',
+                          'total': '${upcoming.length}',
+                        })
+                      : actionCountLabel(context, shown.length),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
               ),
-            ),
           ],
         ),
         const SizedBox(height: 8),
@@ -697,30 +777,32 @@ class _ActionCalendarState extends State<ActionCalendar> {
 
   Widget _dayCell(
     BuildContext context,
-    DateTime? day,
+    DateTime day,
+    double dateHeight,
     String languageCode,
     List<ActionItem> items,
   ) {
-    if (day == null) return const SizedBox.shrink();
-
     final scheme = context.colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final dayActions = actionsOnDay(items, day);
     final hasActions = dayActions.isNotEmpty;
-    final hasJoined = dayActions.any(
-      (item) => widget.joinedIds.contains(item.id),
-    );
+    final joinedCount = dayActions
+        .where((item) => widget.joinedIds.contains(item.id))
+        .length;
     final isToday = DateUtils.isSameDay(day, widget.now);
     final selected =
         _selectedDay != null && DateUtils.isSameDay(day, _selectedDay);
-    final countLabel = hasActions
-        ? actionCountLabel(context, dayActions.length)
-        : context.tr('action.calendar.empty');
+    final types = ActionType.values
+        .where((type) => dayActions.any((a) => a.type == type))
+        .toList();
     final semanticsCount = hasActions
-        ? countLabel
+        ? [
+            actionCountLabel(context, dayActions.length),
+            for (final type in types) context.tr('action.type.${type.id}'),
+          ].join(' · ')
         : context.tr('action.calendar.emptyHint');
-    final joinedSuffix = hasJoined
-        ? ' · ${context.tr('action.calendar.legendJoined')}'
+    final joinedSuffix = joinedCount > 0
+        ? ' · ${context.tr('action.calendar.joinedCount', {'n': '$joinedCount'})}'
         : '';
     final todaySuffix = isToday
         ? ' · ${context.tr('action.calendar.today')}'
@@ -737,69 +819,121 @@ class _ActionCalendarState extends State<ActionCalendar> {
         child: InkWell(
           key: ValueKey('actions.calendar.day.${_dateKey(day)}'),
           onTap: () => _selectDay(day),
-          customBorder: const CircleBorder(),
-          splashColor: scheme.primary.withValues(alpha: 0.12),
-          highlightColor: scheme.primary.withValues(alpha: 0.12),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final textScale = MediaQuery.textScalerOf(context).scale(1);
-              final maxDaySize = textScale >= 1.3 ? 48.0 : 40.0;
-              final daySize = (constraints.maxWidth - 2).clamp(
-                32.0,
-                maxDaySize,
-              );
-
-              return Center(
-                child: Container(
-                  key: ValueKey('actions.calendar.dayCircle.${_dateKey(day)}'),
-                  width: daySize,
-                  height: daySize,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: selected ? scheme.primaryContainer : null,
-                    border: !selected && isToday
-                        ? Border.all(color: scheme.primary, width: 1)
-                        : null,
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          '${day.day}',
-                          style: textTheme.bodyLarge?.copyWith(
-                            height: 1,
-                            fontWeight: selected || isToday
-                                ? FontWeight.w600
-                                : hasActions
-                                ? FontWeight.w500
-                                : FontWeight.w400,
-                            color: selected
-                                ? scheme.onPrimaryContainer
-                                : scheme.onSurface,
+          borderRadius: BorderRadius.circular(12),
+          splashFactory: NoSplash.splashFactory,
+          highlightColor: Colors.transparent,
+          hoverColor: Colors.transparent,
+          focusColor: Colors.transparent,
+          overlayColor: const WidgetStatePropertyAll<Color?>(
+            Colors.transparent,
+          ),
+          child: Container(
+            key: ValueKey('actions.calendar.cell.${_dateKey(day)}'),
+            margin: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              color: hasActions ? scheme.primaryContainer : null,
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final joined = joinedCount > 0;
+                // The joined check sits beside the date circle instead of on
+                // top of it, so narrow cells and large text never hide digits.
+                final available = constraints.maxWidth - 16;
+                final circleSize = joined && available < dateHeight
+                    ? available
+                    : dateHeight;
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    if (selected)
+                      Positioned.fill(
+                        child: DecoratedBox(
+                          key: ValueKey(
+                            'actions.calendar.outline.${_dateKey(day)}',
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: AppColors.oceanDeep,
+                              width: 2,
+                            ),
                           ),
                         ),
-                        if (hasActions) ...[
-                          const SizedBox(height: 4),
-                          _DayMarker(
-                            key: ValueKey(
-                              'actions.calendar.events.${_dateKey(day)}',
+                      ),
+                    Positioned(
+                      top: 0,
+                      height: dateHeight,
+                      left: 0,
+                      right: 0,
+                      child: Center(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              key: ValueKey(
+                                'actions.calendar.dayCircle.${_dateKey(day)}',
+                              ),
+                              width: circleSize,
+                              height: circleSize,
+                              padding: const EdgeInsets.all(3),
+                              decoration: isToday
+                                  ? const BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: AppColors.oceanDeep,
+                                    )
+                                  : null,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  '${day.day}',
+                                  style: textTheme.bodyLarge?.copyWith(
+                                    height: 1,
+                                    fontWeight:
+                                        selected || isToday || hasActions
+                                        ? FontWeight.w700
+                                        : FontWeight.w400,
+                                    color: isToday
+                                        ? AppColors.surface
+                                        : hasActions || selected
+                                        ? AppColors.oceanDeep
+                                        : scheme.onSurface,
+                                  ),
+                                ),
+                              ),
                             ),
-                            joined: hasJoined,
-                            selected: selected,
-                            joinedKey: ValueKey(
-                              'actions.calendar.joinedMarker.${_dateKey(day)}',
-                            ),
-                          ),
-                        ],
-                      ],
+                            if (joined) ...[
+                              const SizedBox(width: 2),
+                              Icon(
+                                Icons.check_circle,
+                                key: ValueKey(
+                                  'actions.calendar.joinedMarker.'
+                                  '${_dateKey(day)}',
+                                ),
+                                size: 14,
+                                color: AppColors.coralDeep,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-              );
-            },
+                    if (hasActions)
+                      Positioned(
+                        left: 2,
+                        right: 2,
+                        top: dateHeight + 2,
+                        child: _DayMarker(
+                          key: ValueKey(
+                            'actions.calendar.events.${_dateKey(day)}',
+                          ),
+                          actions: dayActions,
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -835,15 +969,18 @@ class _ActionCalendarState extends State<ActionCalendar> {
   }
 
   void _changeMonth(int delta) {
+    final next = DateUtils.addMonthsToMonthDate(_visibleMonth, delta);
     setState(() {
-      _visibleMonth = DateUtils.addMonthsToMonthDate(_visibleMonth, delta);
+      _visibleMonth = next;
       _selectedDay = null;
+      _calendar.displayDate = next;
     });
   }
 
   void _goToToday() {
     setState(() {
       _visibleMonth = monthOf(widget.now);
+      _calendar.displayDate = _visibleMonth;
       // Highlight today as well as returning to its month, so the shortcut
       // gives immediate visual feedback.
       _selectedDay = DateUtils.dateOnly(widget.now);
@@ -858,35 +995,45 @@ class _ActionCalendarState extends State<ActionCalendar> {
 }
 
 class _DayMarker extends StatelessWidget {
-  const _DayMarker({
-    super.key,
-    required this.joined,
-    required this.selected,
-    required this.joinedKey,
-  });
+  const _DayMarker({super.key, required this.actions});
 
-  final bool joined;
-  final bool selected;
-  final Key joinedKey;
+  final List<ActionItem> actions;
+  static const limit = 5;
+  static const lineHeight = 6.0;
+  static const moreSize = 10.0;
+  static const maxHeight = limit * lineHeight + moreSize;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
-    final color = selected ? scheme.onPrimaryContainer : scheme.primary;
-
-    if (!joined) {
-      return Container(
-        width: 6,
-        height: 6,
-        decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-      );
+    // Reserve a row for each theme, then fill gaps in start-time order.
+    final seen = <ActionType>{};
+    final shown = actions.where((a) => seen.add(a.type)).take(limit).toSet();
+    for (final action in actions) {
+      if (shown.length == limit) break;
+      shown.add(action);
     }
-
-    return Icon(
-      Icons.check_circle,
-      key: joinedKey,
-      size: 11,
-      color: selected ? scheme.onPrimaryContainer : AppColors.coralDeep,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final action in actions.where(shown.contains))
+          Container(
+            key: ValueKey('actions.calendar.line.${action.id}'),
+            height: lineHeight,
+            decoration: ShapeDecoration(
+              color: actionTypeColor(action.type),
+              shape: StadiumBorder(
+                side: BorderSide(color: context.colorScheme.primaryContainer),
+              ),
+            ),
+          ),
+        if (actions.length > limit)
+          const Icon(
+            Icons.more_horiz,
+            size: moreSize,
+            color: AppColors.oceanDeep,
+          ),
+      ],
     );
   }
 }
@@ -914,10 +1061,6 @@ class _UpcomingActionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final timeRange =
-        '${Formatters.time(item.startsAt, languageCode)}'
-        '–${Formatters.time(item.endsAt, languageCode)}';
-    final meta = '$timeRange · ${context.tr('action.type.${item.type.id}')}';
     final month = Formatters.monthShort(
       item.startsAt,
       languageCode,
@@ -935,110 +1078,62 @@ class _UpcomingActionCard extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 56),
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      '${item.startsAt.day}',
-                      style: textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        height: 1,
-                        color: scheme.onSurface,
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  width: 48,
+                  child: Container(
+                    key: ValueKey('actions.calendar.upcoming.date.${item.id}'),
+                    constraints: const BoxConstraints(minHeight: 56),
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.center,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${item.startsAt.day}',
+                              style: textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                height: 1,
+                                color: scheme.onSurface,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              month,
+                              style: textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.4,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      month,
-                      style: textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.4,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: scheme.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        ActionStatusChip(
-                          status: item.statusAt(now),
-                          compact: true,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            meta,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                        if (registered) ...[
-                          const SizedBox(width: 8),
-                          Semantics(
-                            label: context.tr('action.calendar.registered'),
-                            child: const Icon(
-                              Icons.check_circle,
-                              size: 14,
-                              color: AppColors.coralDeep,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.place_outlined,
-                          size: 14,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            item.locationName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ActionAgendaDetails(
+                    item: item,
+                    now: now,
+                    languageCode: languageCode,
+                    registered: registered,
+                    keyPrefix: 'actions.calendar.upcoming',
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1084,51 +1179,4 @@ class _MonthArrow extends StatelessWidget {
       ),
     );
   }
-}
-
-class _LegendItem extends StatelessWidget {
-  const _LegendItem({
-    required this.color,
-    required this.label,
-    required this.style,
-    this.icon,
-  });
-
-  final Color color;
-  final String label;
-  final TextStyle? style;
-  final IconData? icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (icon != null)
-          Icon(icon, size: 11, color: color)
-        else
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-          ),
-        const SizedBox(width: 4),
-        Text(label, style: style),
-      ],
-    );
-  }
-}
-
-/// Number of week rows actually needed by the month. `calendarGrid` pads to six
-/// weeks to keep the math simple; the calendar drops trailing empty rows so the
-/// month controls sit directly under the last date instead of under a blank row.
-int _visibleWeekRows(List<DateTime?> slots) {
-  var rows = slots.length ~/ 7;
-  while (rows > 1) {
-    final start = (rows - 1) * 7;
-    final end = start + 7;
-    if (slots.sublist(start, end).any((day) => day != null)) break;
-    rows -= 1;
-  }
-  return rows;
 }

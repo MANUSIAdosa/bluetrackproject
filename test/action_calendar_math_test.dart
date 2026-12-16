@@ -5,31 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/action_fixtures.dart';
 
 void main() {
-  group('calendarGrid', () {
-    test('pads a month to six fixed week rows', () {
-      final mondayFirst = calendarGrid(DateTime(2026, 12), leadingBlanks: 1);
-      final sundayFirst = calendarGrid(DateTime(2026, 12), leadingBlanks: 2);
-
-      expect(mondayFirst, hasLength(42));
-      expect(sundayFirst, hasLength(42));
-      expect(mondayFirst.take(1), everyElement(isNull));
-      expect(mondayFirst[1], DateTime(2026, 12, 1));
-      expect(mondayFirst[31], DateTime(2026, 12, 31));
-      expect(sundayFirst.take(2), everyElement(isNull));
-      expect(sundayFirst[2], DateTime(2026, 12, 1));
-    });
-
-    test('handles 28, 30 and 31 day months plus leap February', () {
-      expect(calendarGrid(DateTime(2026, 2), leadingBlanks: 0), hasLength(42));
-      expect(calendarGrid(DateTime(2026, 4), leadingBlanks: 3), hasLength(42));
-      expect(calendarGrid(DateTime(2026, 1), leadingBlanks: 0), hasLength(42));
-
-      final leapFebruary = calendarGrid(DateTime(2028, 2), leadingBlanks: 2);
-      expect(leapFebruary, hasLength(42));
-      expect(leapFebruary, contains(DateTime(2028, 2, 29)));
-    });
-  });
-
   group('actionsOnDay', () {
     test('matches only the start date and sorts by start time', () {
       final late = buildAction(id: 'a02', startsAt: DateTime(2026, 12, 8, 10));
