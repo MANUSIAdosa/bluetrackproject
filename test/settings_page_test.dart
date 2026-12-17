@@ -536,7 +536,14 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Keluar dari akun?'), findsOneWidget);
-    expect(find.text('Batal'), findsOneWidget);
+    expect(find.text('Batal'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('settings-logout-cancel')),
+        matching: find.byIcon(Icons.close),
+      ),
+      findsOneWidget,
+    );
     expect(
       find.byKey(const ValueKey('settings-logout-confirm')),
       findsOneWidget,

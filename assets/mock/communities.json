@@ -1,0 +1,46 @@
+{
+  "communities": [
+    {
+      "id": "c01",
+      "name": "Nelayan Tradisional Tanjung Harapan",
+      "region": "Lombok Timur, Nusa Tenggara Barat",
+      "focus": "nelayan_kecil",
+      "members": 128
+    },
+    {
+      "id": "c02",
+      "name": "Penjaga Bakau Teluk Benoa",
+      "region": "Denpasar, Bali",
+      "focus": "pengelola_mangrove",
+      "members": 64
+    },
+    {
+      "id": "c03",
+      "name": "Kelompok Rumput Laut Nusa Lembongan",
+      "region": "Klungkung, Bali",
+      "focus": "budidaya_rumput_laut",
+      "members": 212
+    },
+    {
+      "id": "c04",
+      "name": "Pesona Bahari Wakatobi",
+      "region": "Wakatobi, Sulawesi Tenggara",
+      "focus": "ekowisata",
+      "members": 57
+    },
+    {
+      "id": "c05",
+      "name": "Mangrove Lestari Pesisir Demak",
+      "region": "Demak, Jawa Tengah",
+      "focus": "pengelola_mangrove",
+      "members": 93
+    },
+    {
+      "id": "c06",
+      "name": "Nelayan Kecil Sendang Biru",
+      "region": "Malang, Jawa Timur",
+      "focus": "nelayan_kecil",
+      "members": 176
+    }
+  ]
+}

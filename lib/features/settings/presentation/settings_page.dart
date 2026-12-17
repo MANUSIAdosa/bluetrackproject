@@ -320,14 +320,23 @@ class _SettingsPageState extends State<SettingsPage> {
         final scheme = Theme.of(dialogContext).colorScheme;
         return AlertDialog(
           key: const ValueKey('settings-logout-dialog'),
-          title: Text(dialogContext.tr('settings.logout.confirmTitle')),
+          title: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(dialogContext.tr('settings.logout.confirmTitle')),
+              ),
+              IconButton(
+                key: const ValueKey('settings-logout-cancel'),
+                tooltip: dialogContext.tr('common.cancel'),
+                visualDensity: VisualDensity.compact,
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                icon: const Icon(Icons.close),
+              ),
+            ],
+          ),
           content: Text(dialogContext.tr('settings.logout.confirmBody')),
           actions: [
-            TextButton(
-              key: const ValueKey('settings-logout-cancel'),
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(dialogContext.tr('common.cancel')),
-            ),
             FilledButton(
               key: const ValueKey('settings-logout-confirm'),
               style: FilledButton.styleFrom(

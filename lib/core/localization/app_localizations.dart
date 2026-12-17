@@ -1232,6 +1232,53 @@ class AppLocalizations {
       'monitoring_indicator_waste': 'Kepadatan sampah',
       'monitoring_indicator_coral': 'Tutupan karang',
       'monitoring_valueUnknown': 'Belum tersedia',
+      // --- Komunitas Pesisir ---
+      'community_title': 'Komunitas Pesisir',
+      'community_entry': 'Komunitas',
+      'community_entry_tooltip': 'Buka Komunitas Pesisir',
+      'community_intro':
+          'Kenali komunitas yang menjaga laut dan menghidupi pesisir Indonesia.',
+      'community_sample_badge': 'Data contoh',
+      'community_sample_semantics':
+          'Data contoh. Daftar komunitas ini belum berasal dari data resmi.',
+      'community_search_hint': 'Cari nama atau wilayah',
+      'community_search_clear': 'Hapus pencarian',
+      'community_filter_label': 'Fokus kegiatan',
+      'community_filter_all': 'Semua',
+      'community_focus_nelayan_kecil': 'Nelayan kecil',
+      'community_focus_pengelola_mangrove': 'Pengelola mangrove',
+      'community_focus_budidaya_rumput_laut': 'Budidaya rumput laut',
+      'community_focus_ekowisata': 'Ekowisata',
+      'community_results_loading': 'Memuat komunitas…',
+      'community_results_all': '{count} komunitas',
+      'community_results_filtered': '{count} dari {total} komunitas',
+      'community_reset': 'Atur ulang',
+      'community_reset_all': 'Atur ulang pencarian & filter',
+      'community_clear_focus': 'Hapus filter fokus saja',
+      'community_member_unit': 'anggota',
+      'community_member_unit_one': 'anggota',
+      'community_card_semantics':
+          '{name}. Wilayah {region}. Fokus {focus}. {members} anggota.',
+      'community_list_end': 'Semua komunitas sudah ditampilkan',
+      'community_list_end_filtered':
+          'Semua komunitas yang cocok sudah ditampilkan',
+      'community_empty_title': 'Komunitas tidak ditemukan',
+      'community_empty_query':
+          'Tidak ada komunitas yang cocok dengan “{query}”. Coba nama kabupaten, provinsi, atau kata yang lebih pendek.',
+      'community_empty_focus':
+          'Belum ada komunitas dengan fokus {focus}.',
+      'community_empty_both':
+          'Tidak ada komunitas {focus} yang cocok dengan “{query}”.',
+      'community_empty_data_title': 'Belum ada komunitas',
+      'community_empty_data_body':
+          'Komunitas pesisir akan muncul di sini setelah tersedia.',
+      'community_error_body':
+          'Daftar komunitas gagal dimuat. Periksa lagi sebentar.',
+      'community_offline_title': 'Kamu sedang offline',
+      'community_offline_body':
+          'Daftar komunitas belum tersimpan di perangkat. Sambungkan internet, lalu coba lagi.',
+      'community_offline_detail':
+          'Komunitas yang tersimpan di perangkat tetap bisa dijelajahi.',
     },
     'en': {
       // --- Common ---
@@ -2427,6 +2474,51 @@ class AppLocalizations {
       'monitoring_indicator_waste': 'Waste density',
       'monitoring_indicator_coral': 'Coral cover',
       'monitoring_valueUnknown': 'Not available',
+      // --- Coastal Communities ---
+      'community_title': 'Coastal Communities',
+      'community_entry': 'Communities',
+      'community_entry_tooltip': 'Open Coastal Communities',
+      'community_intro':
+          'Meet the communities that protect the sea and sustain Indonesia’s coasts.',
+      'community_sample_badge': 'Sample data',
+      'community_sample_semantics':
+          'Sample data. This community list is not from an official source yet.',
+      'community_search_hint': 'Search name or region',
+      'community_search_clear': 'Clear search',
+      'community_filter_label': 'Activity focus',
+      'community_filter_all': 'All',
+      'community_focus_nelayan_kecil': 'Small-scale fishers',
+      'community_focus_pengelola_mangrove': 'Mangrove stewards',
+      'community_focus_budidaya_rumput_laut': 'Seaweed farming',
+      'community_focus_ekowisata': 'Ecotourism',
+      'community_results_loading': 'Loading communities…',
+      'community_results_all': '{count} communities',
+      'community_results_filtered': '{count} of {total} communities',
+      'community_reset': 'Reset',
+      'community_reset_all': 'Reset search & filter',
+      'community_clear_focus': 'Clear focus filter only',
+      'community_member_unit': 'members',
+      'community_member_unit_one': 'member',
+      'community_card_semantics':
+          '{name}. Region {region}. Focus {focus}. {members} members.',
+      'community_list_end': 'All communities are shown',
+      'community_list_end_filtered': 'All matching communities are shown',
+      'community_empty_title': 'No communities found',
+      'community_empty_query':
+          'No community matches “{query}”. Try a regency, a province, or a shorter word.',
+      'community_empty_focus': 'There is no {focus} community yet.',
+      'community_empty_both':
+          'No {focus} community matches “{query}”.',
+      'community_empty_data_title': 'No communities yet',
+      'community_empty_data_body':
+          'Coastal communities will appear here once they are available.',
+      'community_error_body':
+          'The community list could not be loaded. Try again in a moment.',
+      'community_offline_title': 'You are offline',
+      'community_offline_body':
+          'The community list is not stored on this device yet. Connect to the internet, then try again.',
+      'community_offline_detail':
+          'Communities stored on this device can still be browsed.',
     },
   };
 }

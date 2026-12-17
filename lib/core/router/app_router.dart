@@ -8,6 +8,7 @@ import '../../features/actions/presentation/action_detail_page.dart';
 import '../../features/actions/presentation/action_registration_page.dart';
 import '../../features/actions/presentation/actions_page.dart';
 import '../../features/auth/presentation/login_page.dart';
+import '../../features/communities/presentation/communities_page.dart';
 import '../../features/community_action/presentation/community_action_apply_page.dart';
 import '../../features/donation/presentation/donate_amount_page.dart';
 import '../../features/donation/presentation/donate_status_page.dart';
@@ -107,6 +108,13 @@ GoRouter createRouter({required bool onboardingDone}) {
         path: Routes.monitoring,
         parentNavigatorKey: rootKey,
         builder: (context, state) => const MonitoringPage(),
+      ),
+      GoRoute(
+        // Komunitas Pesisir: root-level page above the shell, with a back
+        // button to whichever page opened it.
+        path: Routes.communities,
+        parentNavigatorKey: rootKey,
+        builder: (context, state) => const CommunitiesPage(),
       ),
       GoRoute(
         path: Routes.legalPrivacy,
