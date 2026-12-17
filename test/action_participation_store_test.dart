@@ -49,6 +49,7 @@ void main() {
 
     expect((await store.load('a03')).registered, isTrue);
     expect((await store.load('a05')).registered, isTrue);
+    expect((await store.load('a18')).registered, isTrue);
     expect((await store.load('a01')).registered, isFalse);
   });
 
@@ -59,8 +60,8 @@ void main() {
 
     final ids = await store.registeredIds();
 
-    expect(ids, containsAll(['a01', 'a03', 'a05']));
-    expect(ids, hasLength(3));
+    expect(ids, containsAll(['a01', 'a03', 'a05', 'a18']));
+    expect(ids, hasLength(4));
   });
 
   test('a stored false opt-out removes a demo joined action', () async {

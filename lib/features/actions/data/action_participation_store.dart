@@ -18,7 +18,7 @@ class ActionParticipation {
 /// Demo registrations used until the mock backend exposes a signed-in user's
 /// joined actions. They keep the Participate Action tab populated on a fresh
 /// install; a stored `false` still opts out and a real API can drop them.
-const demoJoinedActionIds = <String>{'a03', 'a05'};
+const demoJoinedActionIds = <String>{'a03', 'a05', 'a18'};
 
 /// Persists the signed-in user's participation for the Action Agenda.
 ///

@@ -26,6 +26,9 @@ dependencies:
   latlong2: ^0.10.1
   package_info_plus: ^10.2.2
   shared_preferences: ^2.5.5
+  syncfusion_flutter_calendar: ^35.2.17
+  syncfusion_flutter_core: ^35.2.17
+  syncfusion_localizations: ^35.2.17
   flutter_svg: ^2.5.1
 
 dev_dependencies:

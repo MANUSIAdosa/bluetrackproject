@@ -13,6 +13,12 @@ abstract final class AppColors {
 
   /// Deep coral for small text and map pins whose white glyph must clear 3:1.
   static const Color coralDeep = Color(0xFFB5423A);
+
+  /// Rose for coral-restoration theme labels, dots and calendar lines.
+  static const Color roseDeep = Color(0xFFBE123C);
+
+  /// Violet for wildlife-monitoring theme labels, dots and calendar lines.
+  static const Color violetDeep = Color(0xFF6D28D9);
   static const Color background = Color(0xFFF6F9FC);
   static const Color surface = Colors.white;
   static const Color textPrimary = Color(0xFF0F172A);
