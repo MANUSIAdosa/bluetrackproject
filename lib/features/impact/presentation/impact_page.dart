@@ -11,9 +11,9 @@ import '../../../core/state/app_state.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/app_page_bar.dart';
+import '../../../shared/widgets/contribution_badge.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_state.dart';
-import '../../../shared/widgets/contribution_badge.dart';
 import '../../../shared/widgets/login_prompt_card.dart';
 import '../../../shared/widgets/notification_bell.dart';
 import '../../../shared/widgets/progress_ring.dart';
@@ -197,117 +197,400 @@ class _ImpactPageState extends State<ImpactPage> {
     final lang = Localizations.localeOf(context).languageCode;
     final name = _displayName ?? context.tr('impact.greetingFallback');
 
+    final points = overview.chartFor(_months);
+    final rangeSummary = overview.summaryFor(_months);
+    final periodRange = points.isEmpty
+        ? ''
+        : '${_formatMonthYearShort(points.first.month, lang)} – '
+              '${_formatMonthYearShort(points.last.month, lang)}';
+    final maxCount = overview.months.fold<int>(
+      1,
+      (maxCount, point) => math.max(maxCount, point.activityCount),
+    );
     return ListView(
-      padding: const EdgeInsets.symmetric(vertical: AppDimens.padding),
+      padding: const EdgeInsets.all(AppDimens.padding),
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppDimens.padding),
-          child: _ImpactGreeting(name: name),
+        _ImpactGreeting(name: name),
+        const SizedBox(height: AppDimens.padding),
+        _ImpactSummary(
+          summary: rangeSummary,
+          lang: lang,
+          monthCount: points.length,
+          periodRange: periodRange,
         ),
         const SizedBox(height: AppDimens.padding),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppDimens.padding),
-          child: _ImpactGoalCard(goal: overview.goal),
+        _MonthlyImpactChart(
+          points: points,
+          months: _months,
+          maxMonths: math.max(3, overview.months.length),
+          periodRange: periodRange,
+          onRangeChanged: (months) => setState(() => _months = months),
+          maxY: maxCount,
         ),
         const SizedBox(height: AppDimens.padding),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppDimens.padding),
-          child: _ContributionBadges(summary: overview.summary),
-        ),
+        _ImpactGoalCard(goal: overview.goal),
         const SizedBox(height: AppDimens.padding),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppDimens.padding),
-          child: GridView(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: EdgeInsets.zero,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: AppDimens.gap,
-              crossAxisSpacing: AppDimens.gap,
-              mainAxisExtent: 166,
-            ),
-            children: [
-              _ImpactStatCard(
-                key: const ValueKey('impact-stat-reports'),
-                icon: Icons.assignment_turned_in_outlined,
-                color: AppColors.ocean,
-                value: Formatters.number(overview.summary.reports, lang),
-                label: context.tr('impact.stat.reports'),
-                description: context.tr('impact.stat.reports.description'),
-              ),
-              _ImpactStatCard(
-                key: const ValueKey('impact-stat-actions'),
-                icon: Icons.groups_2_outlined,
-                color: AppColors.teal,
-                value: Formatters.number(overview.summary.actions, lang),
-                label: context.tr('impact.stat.actions'),
-                description: context.tr('impact.stat.actions.description'),
-              ),
-              _ImpactStatCard(
-                key: const ValueKey('impact-stat-waste'),
-                icon: Icons.recycling_outlined,
-                color: AppColors.coral,
-                value:
-                    '${Formatters.number(overview.summary.wasteKg, lang)} '
-                    '${context.tr('impact.unit.kg')}',
-                label: context.tr('impact.stat.waste'),
-                description: context.tr('impact.stat.waste.description'),
-              ),
-              _ImpactStatCard(
-                key: const ValueKey('impact-stat-support'),
-                icon: Icons.volunteer_activism_outlined,
-                color: AppColors.oceanDeep,
-                value: Formatters.currency(
-                  overview.summary.supportAmount,
-                  lang,
+        _ContributionBadges(summary: overview.summary),
+        const SizedBox(height: AppDimens.padding),
+        _ImpactHistory(
+          months: overview.months,
+          visibleCount: _historyCount,
+          onLoadMore: () =>
+              setState(() => _historyCount = overview.months.length),
+        ),
+      ],
+    );
+  }
+}
+
+class _ImpactSummary extends StatelessWidget {
+  const _ImpactSummary({
+    required this.summary,
+    required this.lang,
+    required this.monthCount,
+    required this.periodRange,
+  });
+
+  final ImpactSummary summary;
+  final String lang;
+  final int monthCount;
+  final String periodRange;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final periodLabel = periodRange.isEmpty
+        ? context.tr('impact.summary.period', {
+            'months': Formatters.number(monthCount, lang),
+          })
+        : context.tr('impact.summary.periodRange', {
+            'months': Formatters.number(monthCount, lang),
+            'range': periodRange,
+          });
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          key: const ValueKey('impact-hero-waste-card'),
+          margin: EdgeInsets.zero,
+          color: colors.primaryContainer,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppDimens.cardRadius),
+            side: BorderSide(color: colors.primary.withValues(alpha: 0.2)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(AppDimens.padding),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.recycling_rounded,
+                      color: colors.onPrimaryContainer,
+                    ),
+                    const SizedBox(width: AppDimens.spacingSM),
+                    Expanded(
+                      child: Text(
+                        context.tr('impact.stat.waste'),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: colors.onPrimaryContainer,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                label: context.tr('impact.stat.support'),
-                description: context.tr('impact.stat.support.description'),
-              ),
-            ],
+                const SizedBox(height: AppDimens.spacingSM),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '${Formatters.number(summary.wasteKg, lang)} ${context.tr('impact.unit.kg')}',
+                    style: theme.textTheme.displaySmall?.copyWith(
+                      color: colors.onPrimaryContainer,
+                      fontWeight: FontWeight.w800,
+                      height: 1.15,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppDimens.spacingXS),
+                Text(
+                  context.tr('impact.stat.waste.description'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onPrimaryContainer,
+                  ),
+                ),
+                const SizedBox(height: AppDimens.spacingSM),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppDimens.spacingSM,
+                    vertical: AppDimens.spacingXS,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.surface.withValues(alpha: 0.72),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    periodLabel,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: colors.onPrimaryContainer,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: AppDimens.padding),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppDimens.padding),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                context.tr('impact.range.lastMonths', {'months': '$_months'}),
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
+        const SizedBox(height: AppDimens.spacingSM),
+        Card(
+          key: const ValueKey('impact-supporting-summary-card'),
+          margin: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppDimens.cardRadius),
+            side: const BorderSide(color: AppColors.border),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(AppDimens.padding),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  context.tr('impact.summary.achievementLabel'),
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              Slider(
-                min: 3,
-                max: 12,
-                divisions: 9,
-                value: _months.toDouble(),
-                label: '$_months',
-                onChanged: (value) => setState(() => _months = value.round()),
-              ),
-              _MonthlyImpactChart(
-                points: overview.chartFor(_months),
-                months: _months,
-                maxY: overview.months.fold<int>(
-                  0,
-                  (m, p) => math.max(m, p.activityCount),
+                const SizedBox(height: AppDimens.spacingSM),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final textScale = MediaQuery.textScalerOf(context).scale(1);
+                    final stackTiles =
+                        constraints.maxWidth < 280 || textScale >= 1.35;
+                    final reportsTile = _SupportingMetricTile(
+                      key: const ValueKey('impact-stat-reports'),
+                      icon: Icons.assignment_turned_in_outlined,
+                      iconColor: AppColors.oceanDeep,
+                      label: context.tr('impact.stat.reports'),
+                      value: Formatters.number(summary.reports, lang),
+                      description: context.tr(
+                        'impact.stat.reports.description',
+                      ),
+                    );
+                    final actionsTile = _SupportingMetricTile(
+                      key: const ValueKey('impact-stat-actions'),
+                      icon: Icons.groups_2_outlined,
+                      iconColor: AppColors.tealDeep,
+                      label: context.tr('impact.stat.actions'),
+                      value: Formatters.number(summary.actions, lang),
+                      description: context.tr(
+                        'impact.stat.actions.description',
+                      ),
+                    );
+                    if (stackTiles) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          reportsTile,
+                          const SizedBox(height: AppDimens.spacingSM),
+                          actionsTile,
+                        ],
+                      );
+                    }
+                    return IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: reportsTile),
+                          const SizedBox(width: AppDimens.spacingSM),
+                          Expanded(child: actionsTile),
+                        ],
+                      ),
+                    );
+                  },
                 ),
-              ),
-              const SizedBox(height: AppDimens.padding),
-              _ImpactHistory(
-                months: overview.months,
-                visibleCount: _historyCount,
-                onLoadMore: () =>
-                    setState(() => _historyCount = overview.months.length),
-              ),
-            ],
+                const SizedBox(height: AppDimens.spacingMD),
+                const Divider(height: 1, color: AppColors.border),
+                const SizedBox(height: AppDimens.spacingMD),
+                _SupportContextRow(
+                  key: const ValueKey('impact-stat-support'),
+                  contextLabel: context.tr('impact.summary.contextLabel'),
+                  label: context.tr('impact.stat.support'),
+                  description: context.tr('impact.stat.support.description'),
+                  value: Formatters.currency(summary.supportAmount, lang),
+                ),
+              ],
+            ),
           ),
         ),
       ],
+    );
+  }
+}
+
+class _SupportingMetricTile extends StatelessWidget {
+  const _SupportingMetricTile({
+    super.key,
+    required this.icon,
+    required this.iconColor,
+    required this.label,
+    required this.value,
+    required this.description,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String label;
+  final String value;
+  final String description;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(AppDimens.spacingMD),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 18, color: iconColor),
+              const SizedBox(width: AppDimens.spacingXS),
+              Expanded(
+                child: Text(
+                  label,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppDimens.spacingSM),
+          Text(
+            value,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: AppDimens.spacingXS),
+          Text(
+            description,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SupportContextRow extends StatelessWidget {
+  const _SupportContextRow({
+    super.key,
+    required this.contextLabel,
+    required this.label,
+    required this.description,
+    required this.value,
+  });
+
+  final String contextLabel;
+  final String label;
+  final String description;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final textScale = MediaQuery.textScalerOf(context).scale(1);
+        final stacked = constraints.maxWidth < 260 || textScale >= 1.35;
+        final heading = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              contextLabel,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              description,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        );
+        final amount = Text(
+          value,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppColors.oceanDeep,
+          ),
+        );
+        if (stacked) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 2),
+                    child: Icon(
+                      Icons.volunteer_activism_outlined,
+                      size: 20,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(width: AppDimens.spacingSM),
+                  Expanded(child: heading),
+                ],
+              ),
+              const SizedBox(height: AppDimens.spacingSM),
+              Padding(
+                padding: const EdgeInsets.only(left: 28),
+                child: amount,
+              ),
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.volunteer_activism_outlined,
+              size: 20,
+              color: AppColors.textSecondary,
+            ),
+            const SizedBox(width: AppDimens.spacingSM),
+            Expanded(child: heading),
+            const SizedBox(width: AppDimens.spacingSM),
+            amount,
+          ],
+        );
+      },
     );
   }
 }
@@ -337,36 +620,38 @@ class _ContributionBadges extends StatelessWidget {
       'impact_badge_five_requirement',
       'impact_badge_action_requirement',
     ];
+    final unlocked = earned.where((badge) => badge.unlocked).length;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           context.tr('impact_badges_title'),
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const SizedBox(height: AppDimens.spacingXS),
+        Text(
+          context.tr('impact.badges.summary', {
+            'unlocked': '$unlocked',
+            'total': '${earned.length}',
+          }),
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: AppColors.textSecondary,
+          ),
         ),
         const SizedBox(height: AppDimens.spacingSM),
-        Row(
-          children: [
-            for (var i = 0; i < earned.length; i++)
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    right: i < earned.length - 1 ? AppDimens.spacingSM : 0,
-                  ),
-                  child: ContributionBadge(
-                    name: context.tr(keys[i]),
-                    icon: icons[i],
-                    unlocked: earned[i].unlocked,
-                    current: earned[i].current,
-                    target: earned[i].target,
-                    requirement: context.tr(requirementKeys[i]),
-                    openLabel: context.tr('impact_badge_open'),
-                    lockedLabel: context.tr('impact_badge_locked'),
-                  ),
-                ),
-              ),
-          ],
-        ),
+        for (var i = 0; i < earned.length; i++) ...[
+          if (i > 0) const SizedBox(height: AppDimens.spacingSM),
+          ContributionBadge(
+            name: context.tr(keys[i]),
+            icon: icons[i],
+            unlocked: earned[i].unlocked,
+            current: earned[i].current,
+            target: earned[i].target,
+            requirement: context.tr(requirementKeys[i]),
+            openLabel: context.tr('impact_badge_open'),
+            lockedLabel: context.tr('impact_badge_locked'),
+          ),
+        ],
       ],
     );
   }
@@ -421,6 +706,10 @@ class _ImpactGoalCard extends StatelessWidget {
         : DateFormat.yMMMM(_intlLocale(lang)).format(month);
 
     return Card(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppDimens.cardRadius),
+        side: const BorderSide(color: AppColors.border),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(AppDimens.padding),
         child: LayoutBuilder(
@@ -450,8 +739,6 @@ class _ImpactGoalCard extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           monthLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 12,
                             color: AppColors.textSecondary,
@@ -476,82 +763,6 @@ class _ImpactGoalCard extends StatelessWidget {
               ],
             );
           },
-        ),
-      ),
-    );
-  }
-}
-
-/// One of the four 2 x 2 summary cards.
-class _ImpactStatCard extends StatelessWidget {
-  const _ImpactStatCard({
-    super.key,
-    required this.icon,
-    required this.color,
-    required this.value,
-    required this.label,
-    required this.description,
-  });
-
-  final IconData icon;
-  final Color color;
-  final String value;
-  final String label;
-  final String description;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, size: 18, color: color),
-            ),
-            const Spacer(),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                value,
-                maxLines: 1,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 12,
-                height: 1.25,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              description,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ],
         ),
       ),
     );
@@ -695,26 +906,55 @@ class _MonthlyImpactChart extends StatelessWidget {
   const _MonthlyImpactChart({
     required this.points,
     required this.months,
+    required this.maxMonths,
+    required this.periodRange,
     required this.maxY,
+    required this.onRangeChanged,
   });
 
   /// Oldest month first, already filtered by the repository.
   final List<ImpactContribution> points;
   final int months;
+  final int maxMonths;
+  final String periodRange;
   final int maxY;
+  final ValueChanged<int> onRangeChanged;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final lang = Localizations.localeOf(context).languageCode;
     final interval = math.max(1, (maxY / 4).ceil());
     // Twelve bars need a slimmer rod to stay readable on a 320dp screen.
     final barWidth = points.length > 6 ? 10.0 : 18.0;
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final axisScale = textScale.clamp(1.0, 1.4);
+    final totalContributions = points.fold<int>(
+      0,
+      (sum, point) => sum + point.activityCount,
+    );
+    final avgRaw = points.isEmpty ? 0.0 : totalContributions / points.length;
+    final avgRounded = (avgRaw * 10).round() / 10;
+    final avgFormatted = NumberFormat(
+      '#,##0.#',
+      _intlLocale(lang),
+    ).format(avgRounded);
+    final peakPoint = points.isEmpty
+        ? null
+        : points.reduce(
+            (best, item) =>
+                item.activityCount >= best.activityCount ? item : best,
+          );
 
     return Card(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppDimens.cardRadius),
+        side: const BorderSide(color: AppColors.border),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(AppDimens.padding),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               context.tr('impact.chart.title'),
@@ -722,14 +962,67 @@ class _MonthlyImpactChart extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              context.tr('impact.chart.subtitle', {'months': '$months'}),
-              style: const TextStyle(
-                fontSize: 12,
-                height: 1.4,
+              context.tr('impact.chart.measure'),
+              style: theme.textTheme.bodySmall?.copyWith(
                 color: AppColors.textSecondary,
               ),
             ),
-            const SizedBox(height: AppDimens.padding),
+            const SizedBox(height: AppDimens.spacingMD),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppDimens.spacingMD,
+                vertical: AppDimens.spacingSM,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Wrap(
+                spacing: AppDimens.spacingSM,
+                runSpacing: AppDimens.spacingXS,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    context.tr('impact.range.lastMonths', {
+                      'months': Formatters.number(points.length, lang),
+                    }),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: AppColors.oceanDeep,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (periodRange.isNotEmpty)
+                    Text(
+                      periodRange,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.textSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (maxMonths > 3) ...[
+              const SizedBox(height: AppDimens.spacingXS),
+              SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  showValueIndicator: ShowValueIndicator.never,
+                ),
+                child: Slider(
+                  min: 3,
+                  max: maxMonths.toDouble(),
+                  divisions: maxMonths - 3,
+                  value: months.clamp(3, maxMonths).toDouble(),
+                  semanticFormatterCallback: (value) => context.tr(
+                    'impact.range.lastMonths',
+                    {'months': '${value.round()}'},
+                  ),
+                  onChanged: (value) => onRangeChanged(value.round()),
+                ),
+              ),
+            ],
+            const SizedBox(height: AppDimens.spacingSM),
             SizedBox(
               key: const ValueKey('impact-monthly-chart'),
               height: 220,
@@ -740,10 +1033,31 @@ class _MonthlyImpactChart extends StatelessWidget {
                   maxY.toDouble(),
                   interval.toDouble(),
                   barWidth,
+                  leftReservedSize: 30.0 * axisScale,
+                  bottomReservedSize: 28.0 * axisScale,
                 ),
                 duration: const Duration(milliseconds: 240),
               ),
             ),
+            if (points.isNotEmpty) ...[
+              const SizedBox(height: AppDimens.padding),
+              _ChartRangeSummary(
+                key: const ValueKey('impact-chart-range-summary'),
+                totalLabel: context.tr('impact.chart.summary.total'),
+                totalValue: context.tr('impact.chart.summary.totalValue', {
+                  'count': Formatters.number(totalContributions, lang),
+                }),
+                averageLabel: context.tr('impact.chart.summary.average'),
+                averageValue: context.tr('impact.chart.summary.averageValue', {
+                  'value': avgFormatted,
+                }),
+                peakLabel: context.tr('impact.chart.summary.peak'),
+                peakValue: context.tr('impact.chart.summary.peakValue', {
+                  'month': _monthYear(peakPoint!.month, lang),
+                  'count': Formatters.number(peakPoint.activityCount, lang),
+                }),
+              ),
+            ],
           ],
         ),
       ),
@@ -755,8 +1069,10 @@ class _MonthlyImpactChart extends StatelessWidget {
     String lang,
     double maxY,
     double interval,
-    double barWidth,
-  ) {
+    double barWidth, {
+    required double leftReservedSize,
+    required double bottomReservedSize,
+  }) {
     return BarChartData(
       minY: 0,
       maxY: maxY,
@@ -781,7 +1097,7 @@ class _MonthlyImpactChart extends StatelessWidget {
           sideTitles: SideTitles(
             showTitles: true,
             interval: interval,
-            reservedSize: 30,
+            reservedSize: leftReservedSize,
             getTitlesWidget: (value, meta) {
               return SideTitleWidget(
                 meta: meta,
@@ -802,7 +1118,7 @@ class _MonthlyImpactChart extends StatelessWidget {
           sideTitles: SideTitles(
             showTitles: true,
             interval: 1,
-            reservedSize: 28,
+            reservedSize: bottomReservedSize,
             getTitlesWidget: (value, meta) {
               final index = value.round();
               if (index < 0 || index >= points.length) {
@@ -874,6 +1190,95 @@ class _MonthlyImpactChart extends StatelessWidget {
       DateFormat.yMMM(_intlLocale(lang)).format(month);
 }
 
+class _ChartRangeSummary extends StatelessWidget {
+  const _ChartRangeSummary({
+    super.key,
+    required this.totalLabel,
+    required this.totalValue,
+    required this.averageLabel,
+    required this.averageValue,
+    required this.peakLabel,
+    required this.peakValue,
+  });
+
+  final String totalLabel;
+  final String totalValue;
+  final String averageLabel;
+  final String averageValue;
+  final String peakLabel;
+  final String peakValue;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppDimens.spacingMD),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _ChartSummaryRow(label: totalLabel, value: totalValue),
+          const Divider(height: AppDimens.spacingMD, color: AppColors.border),
+          _ChartSummaryRow(label: averageLabel, value: averageValue),
+          const Divider(height: AppDimens.spacingMD, color: AppColors.border),
+          _ChartSummaryRow(label: peakLabel, value: peakValue),
+        ],
+      ),
+    );
+  }
+}
+
+class _ChartSummaryRow extends StatelessWidget {
+  const _ChartSummaryRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final textScale = MediaQuery.textScalerOf(context).scale(1);
+        final stacked = constraints.maxWidth < 250 || textScale >= 1.35;
+        final labelText = Text(
+          label,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: AppColors.textSecondary,
+          ),
+        );
+        final valueText = Text(
+          value,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppColors.textPrimary,
+          ),
+        );
+        if (stacked) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              labelText,
+              const SizedBox(height: 2),
+              valueText,
+            ],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: labelText),
+            const SizedBox(width: AppDimens.spacingSM),
+            valueText,
+          ],
+        );
+      },
+    );
+  }
+}
+
 /// Card-shaped loading placeholders. No full-screen spinner is used.
 class _ImpactLoadingView extends StatelessWidget {
   const _ImpactLoadingView();
@@ -892,6 +1297,62 @@ class _ImpactLoadingView extends StatelessWidget {
               SizedBox(height: 8),
               Skeleton(width: 260, height: 14),
             ],
+          ),
+        ),
+        SizedBox(height: AppDimens.padding),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: AppDimens.padding),
+          child: _SkeletonCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Skeleton(width: 150, height: 16),
+                SizedBox(height: 10),
+                Skeleton(width: 140, height: 34),
+                SizedBox(height: 8),
+                Skeleton(width: 220, height: 12),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(height: AppDimens.spacingSM),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: AppDimens.padding),
+          child: _SkeletonCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Skeleton(width: 140, height: 12),
+                SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(child: Skeleton(height: 84, radius: 12)),
+                    SizedBox(width: AppDimens.spacingSM),
+                    Expanded(child: Skeleton(height: 84, radius: 12)),
+                  ],
+                ),
+                SizedBox(height: 12),
+                Skeleton(height: 44, radius: 12),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(height: AppDimens.padding),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: AppDimens.padding),
+          child: _SkeletonCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Skeleton(width: 160, height: 16),
+                SizedBox(height: 8),
+                Skeleton(width: 220, height: 12),
+                SizedBox(height: 12),
+                Skeleton(height: 40, radius: 12),
+                SizedBox(height: AppDimens.padding),
+                Skeleton(height: 220, radius: 12),
+              ],
+            ),
           ),
         ),
         SizedBox(height: AppDimens.padding),
@@ -921,36 +1382,6 @@ class _ImpactLoadingView extends StatelessWidget {
         SizedBox(height: AppDimens.padding),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: AppDimens.padding),
-          child: _SkeletonStatGrid(),
-        ),
-        SizedBox(height: AppDimens.padding),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: AppDimens.padding),
-          child: Skeleton(width: 180, height: 16),
-        ),
-        SizedBox(height: 8),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: AppDimens.padding),
-          child: Skeleton(height: 40),
-        ),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: AppDimens.padding),
-          child: _SkeletonCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Skeleton(width: 160, height: 16),
-                SizedBox(height: 8),
-                Skeleton(width: 220, height: 12),
-                SizedBox(height: AppDimens.padding),
-                Skeleton(height: 220, radius: 12),
-              ],
-            ),
-          ),
-        ),
-        SizedBox(height: AppDimens.padding),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: AppDimens.padding),
           child: _SkeletonCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -969,54 +1400,6 @@ class _ImpactLoadingView extends StatelessWidget {
   }
 }
 
-class _SkeletonStatGrid extends StatelessWidget {
-  const _SkeletonStatGrid();
-
-  @override
-  Widget build(BuildContext context) {
-    return GridView(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      padding: EdgeInsets.zero,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: AppDimens.gap,
-        crossAxisSpacing: AppDimens.gap,
-        mainAxisExtent: 166,
-      ),
-      children: const [
-        _SkeletonStatCard(),
-        _SkeletonStatCard(),
-        _SkeletonStatCard(),
-        _SkeletonStatCard(),
-      ],
-    );
-  }
-}
-
-class _SkeletonStatCard extends StatelessWidget {
-  const _SkeletonStatCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Card(
-      child: Padding(
-        padding: EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Skeleton(width: 32, height: 32, radius: 16),
-            Spacer(),
-            Skeleton(width: 80, height: 20),
-            SizedBox(height: 6),
-            Skeleton(width: 104, height: 12),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _SkeletonCard extends StatelessWidget {
   const _SkeletonCard({required this.child});
 
@@ -1025,6 +1408,10 @@ class _SkeletonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppDimens.cardRadius),
+        side: const BorderSide(color: AppColors.border),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(AppDimens.padding),
         child: child,
@@ -1032,5 +1419,8 @@ class _SkeletonCard extends StatelessWidget {
     );
   }
 }
+
+String _formatMonthYearShort(DateTime month, String lang) =>
+    DateFormat.yMMM(_intlLocale(lang)).format(month);
 
 String _intlLocale(String lang) => lang == 'en' ? 'en_US' : 'id_ID';
