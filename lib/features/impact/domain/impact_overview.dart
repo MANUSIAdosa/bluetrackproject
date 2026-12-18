@@ -80,4 +80,18 @@ class ImpactOverview {
 
   List<ImpactContribution> chartFor(int count) =>
       months.length > count ? months.sublist(months.length - count) : months;
+
+  /// Sums the newest [count] months so summary totals match the active chart
+  /// window; returns [summary] directly when all months are included.
+  ImpactSummary summaryFor(int count) {
+    final slice = chartFor(count);
+    if (slice.length == months.length) return summary;
+    final rawWaste = slice.fold<double>(0, (sum, item) => sum + item.wasteKg);
+    return ImpactSummary(
+      reports: slice.fold(0, (sum, item) => sum + item.reports),
+      actions: slice.fold(0, (sum, item) => sum + item.actions),
+      wasteKg: (rawWaste * 1000).round() / 1000,
+      supportAmount: slice.fold(0, (sum, item) => sum + item.supportAmount),
+    );
+  }
 }

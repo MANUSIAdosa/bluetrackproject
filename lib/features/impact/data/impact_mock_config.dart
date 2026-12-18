@@ -1,3 +1,3 @@
 enum ImpactMockProfile { full, partial }
 
-const impactMockProfile = ImpactMockProfile.partial;
+const impactMockProfile = ImpactMockProfile.full;
