@@ -154,6 +154,13 @@ class SavedProjectsController extends ChangeNotifier {
     }
     notifyListeners();
   }
+
+  /// Forgets every saved id. Used when the account is deleted.
+  Future<void> clear() async {
+    await _box.clear();
+    _ids.clear();
+    notifyListeners();
+  }
 }
 
 /// Offline banner state.

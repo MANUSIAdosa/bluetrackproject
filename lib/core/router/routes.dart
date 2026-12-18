@@ -17,6 +17,10 @@ abstract final class Routes {
   static const profile = '/profile';
   static const interests = '/profile/interests';
   static const settings = '/settings';
+  static const deleteAccount = '/settings/delete-account';
+
+  /// Komunitas Pesisir — coastal community directory.
+  static const communities = '/communities';
 
   // --- Dynamic path patterns (register these) -----------------------------
   static const projectDetail = '/project/:id';
@@ -104,6 +108,8 @@ abstract final class Routes {
     profile,
     interests,
     settings,
+    deleteAccount,
+    communities,
     projectDetail,
     orgDetail,
     donation,

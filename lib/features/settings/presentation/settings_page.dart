@@ -16,8 +16,8 @@ import 'widgets/settings_group.dart';
 /// Preferences are live: the language choice rebuilds the whole app through
 /// [LocaleController], and the three notification switches persist
 /// independently. About reads the version from the platform metadata and
-/// opens the existing internal legal documents. The Account group is only
-/// shown to signed-in users and signs out through [AuthController].
+/// opens the existing internal legal documents. Signed-in users also get a
+/// neutral sign-out button and, below it, a quiet link to delete the account.
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
     super.key,
@@ -72,220 +72,242 @@ class _SettingsPageState extends State<SettingsPage> {
           AuthController.instance,
           NotificationPreferencesController.instance,
         ]),
-        builder: (context, _) => ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppDimens.padding,
-            AppDimens.spacingMD,
-            AppDimens.padding,
-            AppDimens.spacingXL,
-          ),
-          children: [
-            Text(context.tr('settings.menu.description'), style: hintStyle),
-            const SizedBox(height: AppDimens.spacingLG),
-            SettingsGroup(
-              key: const ValueKey('settings-group-preferences'),
-              title: context.tr('settings.group.preferences'),
-              icon: Icons.tune,
-              padding: EdgeInsets.zero,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _LanguageTile(onTap: () => _pickLanguage(context)),
-                  const Divider(height: 1),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppDimens.padding,
-                      AppDimens.spacingMD,
-                      AppDimens.padding,
-                      AppDimens.spacingXS,
-                    ),
-                    child: Text(
-                      context.tr('settings.notifications.section'),
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                  _NotificationSwitchTile(
-                    key: const ValueKey('settings-notif-action-reminders'),
-                    titleKey: 'settings.notification.actionReminders',
-                    descriptionKey:
-                        'settings.notification.actionReminders.description',
-                    value: NotificationPreferencesController
-                        .instance
-                        .actionReminders,
-                    onChanged: (value) => _savePreference(
-                      context,
-                      () => NotificationPreferencesController.instance
-                          .setActionReminders(value),
-                    ),
-                  ),
-                  const Divider(
-                    height: 1,
-                    indent: AppDimens.padding,
-                    endIndent: AppDimens.padding,
-                  ),
-                  _NotificationSwitchTile(
-                    key: const ValueKey('settings-notif-project-updates'),
-                    titleKey: 'settings.notification.projectUpdates',
-                    descriptionKey:
-                        'settings.notification.projectUpdates.description',
-                    value: NotificationPreferencesController
-                        .instance
-                        .projectUpdates,
-                    onChanged: (value) => _savePreference(
-                      context,
-                      () => NotificationPreferencesController.instance
-                          .setProjectUpdates(value),
-                    ),
-                  ),
-                  const Divider(
-                    height: 1,
-                    indent: AppDimens.padding,
-                    endIndent: AppDimens.padding,
-                  ),
-                  _NotificationSwitchTile(
-                    key: const ValueKey('settings-notif-report-status'),
-                    titleKey: 'settings.notification.reportStatus',
-                    descriptionKey:
-                        'settings.notification.reportStatus.description',
-                    value:
-                        NotificationPreferencesController.instance.reportStatus,
-                    onChanged: (value) => _savePreference(
-                      context,
-                      () => NotificationPreferencesController.instance
-                          .setReportStatus(value),
-                    ),
-                  ),
-                ],
+        // Same 840dp column as AppPageBar, so the title lines up on web.
+        builder: (context, _) => Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 840),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppDimens.padding,
+                AppDimens.spacingMD,
+                AppDimens.padding,
+                AppDimens.spacingXL,
               ),
-            ),
-            const SizedBox(height: AppDimens.spacingLG),
-            SettingsGroup(
-              key: const ValueKey('settings-group-about'),
-              title: context.tr('settings.group.about'),
-              icon: Icons.info_outline,
-              padding: EdgeInsets.zero,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  FutureBuilder<String?>(
-                    future: _versionFuture,
-                    builder: (context, snapshot) {
-                      final String version;
-                      if (snapshot.connectionState == ConnectionState.waiting) {
-                        version = context.tr('common.loading');
-                      } else if (snapshot.data == null ||
-                          snapshot.data!.isEmpty) {
-                        version = context.tr(
-                          'settings.about.version.unavailable',
-                        );
-                      } else {
-                        version = snapshot.data!;
-                      }
-                      return ListTile(
-                        key: const ValueKey('settings-app-version'),
+              children: [
+                Text(context.tr('settings.menu.description'), style: hintStyle),
+                const SizedBox(height: AppDimens.spacingLG),
+                SettingsGroup(
+                  key: const ValueKey('settings-group-preferences'),
+                  title: context.tr('settings.group.preferences'),
+                  icon: Icons.tune,
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _LanguageTile(onTap: () => _pickLanguage(context)),
+                      const Divider(
+                        height: 1,
+                        indent: AppDimens.padding,
+                        endIndent: AppDimens.padding,
+                      ),
+                      ListTile(
+                        key: const ValueKey('settings-interests'),
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: AppDimens.padding,
                         ),
-                        leading: const Icon(Icons.info_outline),
+                        leading: const Icon(Icons.interests_outlined),
                         title: Text(
-                          context.tr('settings.about.version'),
+                          context.tr('settings.interests'),
                           style: theme.textTheme.bodyLarge?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        subtitle: Text(version),
-                      );
-                    },
-                  ),
-                  const Divider(
-                    height: 1,
-                    indent: AppDimens.padding,
-                    endIndent: AppDimens.padding,
-                  ),
-                  ListTile(
-                    key: const ValueKey('settings-privacy'),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppDimens.padding,
-                    ),
-                    leading: const Icon(Icons.shield_outlined),
-                    title: Text(
-                      context.tr('settings.about.privacy'),
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
+                        subtitle: Text(
+                          context.tr('settings.interests.description'),
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.push(Routes.interests),
                       ),
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push(Routes.legalPrivacy),
+                    ],
                   ),
-                  const Divider(
-                    height: 1,
-                    indent: AppDimens.padding,
-                    endIndent: AppDimens.padding,
-                  ),
-                  ListTile(
-                    key: const ValueKey('settings-terms'),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppDimens.padding,
-                    ),
-                    leading: const Icon(Icons.description_outlined),
-                    title: Text(
-                      context.tr('settings.about.terms'),
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
+                ),
+                const SizedBox(height: AppDimens.spacingLG),
+                SettingsGroup(
+                  key: const ValueKey('settings-group-notifications'),
+                  title: context.tr('settings.group.notifications'),
+                  icon: Icons.notifications_outlined,
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _NotificationSwitchTile(
+                        key: const ValueKey('settings-notif-action-reminders'),
+                        titleKey: 'settings.notification.actionReminders',
+                        descriptionKey:
+                            'settings.notification.actionReminders.description',
+                        value: NotificationPreferencesController
+                            .instance
+                            .actionReminders,
+                        onChanged: (value) => _savePreference(
+                          context,
+                          () => NotificationPreferencesController.instance
+                              .setActionReminders(value),
+                        ),
                       ),
+                      const Divider(
+                        height: 1,
+                        indent: AppDimens.padding,
+                        endIndent: AppDimens.padding,
+                      ),
+                      _NotificationSwitchTile(
+                        key: const ValueKey('settings-notif-project-updates'),
+                        titleKey: 'settings.notification.projectUpdates',
+                        descriptionKey:
+                            'settings.notification.projectUpdates.description',
+                        value: NotificationPreferencesController
+                            .instance
+                            .projectUpdates,
+                        onChanged: (value) => _savePreference(
+                          context,
+                          () => NotificationPreferencesController.instance
+                              .setProjectUpdates(value),
+                        ),
+                      ),
+                      const Divider(
+                        height: 1,
+                        indent: AppDimens.padding,
+                        endIndent: AppDimens.padding,
+                      ),
+                      _NotificationSwitchTile(
+                        key: const ValueKey('settings-notif-report-status'),
+                        titleKey: 'settings.notification.reportStatus',
+                        descriptionKey:
+                            'settings.notification.reportStatus.description',
+                        value: NotificationPreferencesController
+                            .instance
+                            .reportStatus,
+                        onChanged: (value) => _savePreference(
+                          context,
+                          () => NotificationPreferencesController.instance
+                              .setReportStatus(value),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppDimens.spacingLG),
+                SettingsGroup(
+                  key: const ValueKey('settings-group-about'),
+                  title: context.tr('settings.group.about'),
+                  icon: Icons.info_outline,
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      FutureBuilder<String?>(
+                        future: _versionFuture,
+                        builder: (context, snapshot) {
+                          final String version;
+                          if (snapshot.connectionState ==
+                              ConnectionState.waiting) {
+                            version = context.tr('common.loading');
+                          } else if (snapshot.data == null ||
+                              snapshot.data!.isEmpty) {
+                            version = context.tr(
+                              'settings.about.version.unavailable',
+                            );
+                          } else {
+                            version = snapshot.data!;
+                          }
+                          return ListTile(
+                            key: const ValueKey('settings-app-version'),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: AppDimens.padding,
+                            ),
+                            leading: const Icon(Icons.info_outline),
+                            title: Text(
+                              context.tr('settings.about.version'),
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            subtitle: Text(version),
+                          );
+                        },
+                      ),
+                      const Divider(
+                        height: 1,
+                        indent: AppDimens.padding,
+                        endIndent: AppDimens.padding,
+                      ),
+                      ListTile(
+                        key: const ValueKey('settings-privacy'),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: AppDimens.padding,
+                        ),
+                        leading: const Icon(Icons.shield_outlined),
+                        title: Text(
+                          context.tr('settings.about.privacy'),
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.push(Routes.legalPrivacy),
+                      ),
+                      const Divider(
+                        height: 1,
+                        indent: AppDimens.padding,
+                        endIndent: AppDimens.padding,
+                      ),
+                      ListTile(
+                        key: const ValueKey('settings-terms'),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: AppDimens.padding,
+                        ),
+                        leading: const Icon(Icons.description_outlined),
+                        title: Text(
+                          context.tr('settings.about.terms'),
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.push(Routes.legalTerms),
+                      ),
+                    ],
+                  ),
+                ),
+                if (AuthController.instance.signedIn) ...[
+                  // Session actions sit apart from the groups: a neutral outlined
+                  // button, since red is kept for the confirmation dialog, and a
+                  // quiet link to the separate delete-account page.
+                  const SizedBox(height: AppDimens.spacingXL),
+                  OutlinedButton.icon(
+                    key: const ValueKey('settings-logout'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: scheme.onSurface,
+                      side: BorderSide(color: scheme.outline),
                     ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push(Routes.legalTerms),
+                    onPressed: _signingOut ? null : _confirmSignOut,
+                    icon: _signingOut
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.logout),
+                    label: Text(context.tr('settings.logout')),
+                  ),
+                  const SizedBox(height: AppDimens.spacingLG),
+                  Center(
+                    child: TextButton(
+                      key: const ValueKey('settings-delete-account'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: scheme.onSurfaceVariant,
+                        textStyle: theme.textTheme.bodySmall,
+                      ),
+                      onPressed: _signingOut
+                          ? null
+                          : () => context.push(Routes.deleteAccount),
+                      child: Text(context.tr('settings.deleteAccount.link')),
+                    ),
                   ),
                 ],
-              ),
+              ],
             ),
-            if (AuthController.instance.signedIn) ...[
-              const SizedBox(height: AppDimens.spacingLG),
-              SettingsGroup(
-                key: const ValueKey('settings-group-account'),
-                title: context.tr('settings.group.account'),
-                icon: Icons.logout,
-                isDestructive: true,
-                padding: EdgeInsets.zero,
-                child: ListTile(
-                  key: const ValueKey('settings-logout'),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: AppDimens.padding,
-                  ),
-                  enabled: !_signingOut,
-                  leading: Icon(Icons.logout, color: scheme.error),
-                  title: Text(
-                    context.tr('settings.logout'),
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: scheme.error,
-                    ),
-                  ),
-                  subtitle: Text(
-                    context.tr('settings.logout.description'),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.error.withValues(alpha: 0.8),
-                    ),
-                  ),
-                  trailing: _signingOut
-                      ? SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: scheme.error,
-                          ),
-                        )
-                      : Icon(Icons.chevron_right, color: scheme.error),
-                  onTap: _signingOut ? null : _confirmSignOut,
-                ),
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );
@@ -298,14 +320,23 @@ class _SettingsPageState extends State<SettingsPage> {
         final scheme = Theme.of(dialogContext).colorScheme;
         return AlertDialog(
           key: const ValueKey('settings-logout-dialog'),
-          title: Text(dialogContext.tr('settings.logout.confirmTitle')),
+          title: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(dialogContext.tr('settings.logout.confirmTitle')),
+              ),
+              IconButton(
+                key: const ValueKey('settings-logout-cancel'),
+                tooltip: dialogContext.tr('common.cancel'),
+                visualDensity: VisualDensity.compact,
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                icon: const Icon(Icons.close),
+              ),
+            ],
+          ),
           content: Text(dialogContext.tr('settings.logout.confirmBody')),
           actions: [
-            TextButton(
-              key: const ValueKey('settings-logout-cancel'),
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(dialogContext.tr('common.cancel')),
-            ),
             FilledButton(
               key: const ValueKey('settings-logout-confirm'),
               style: FilledButton.styleFrom(

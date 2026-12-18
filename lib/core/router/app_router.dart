@@ -8,6 +8,7 @@ import '../../features/actions/presentation/action_detail_page.dart';
 import '../../features/actions/presentation/action_registration_page.dart';
 import '../../features/actions/presentation/actions_page.dart';
 import '../../features/auth/presentation/login_page.dart';
+import '../../features/communities/presentation/communities_page.dart';
 import '../../features/community_action/presentation/community_action_apply_page.dart';
 import '../../features/donation/presentation/donate_amount_page.dart';
 import '../../features/donation/presentation/donate_platform_page.dart';
@@ -28,6 +29,7 @@ import '../../features/profile/presentation/profile_page.dart';
 import '../../features/project/presentation/project_detail_page.dart';
 import '../../features/report_submit/presentation/pages/report_success_page.dart';
 import '../../features/report_submit/presentation/pages/report_wizard_page.dart';
+import '../../features/settings/presentation/delete_account_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
 import '../../features/shell/app_shell.dart';
 import '../../features/support/presentation/donation_trace_page.dart';
@@ -97,6 +99,11 @@ GoRouter createRouter({required bool onboardingDone}) {
             slideUpPage(key: state.pageKey, child: const SettingsPage()),
       ),
       GoRoute(
+        path: Routes.deleteAccount,
+        parentNavigatorKey: rootKey,
+        builder: (context, state) => const DeleteAccountPage(),
+      ),
+      GoRoute(
         // P01 Pemantauan Laut: a root-level detail screen, pushed above the
         // shell so back returns to the page that opened it (Explore quick access
         // or the Dampakku sea-data entry) without a competing bottom nav.
@@ -113,6 +120,13 @@ GoRouter createRouter({required bool onboardingDone}) {
         path: Routes.donatePlatform,
         parentNavigatorKey: rootKey,
         builder: (context, state) => const DonatePlatformPage(),
+      ),
+      GoRoute(
+        // Komunitas Pesisir: root-level page above the shell, with a back
+        // button to whichever page opened it.
+        path: Routes.communities,
+        parentNavigatorKey: rootKey,
+        builder: (context, state) => const CommunitiesPage(),
       ),
       GoRoute(
         path: Routes.legalPrivacy,

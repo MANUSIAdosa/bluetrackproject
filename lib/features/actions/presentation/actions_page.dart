@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_segmented_button_style.dart';
 import '../../../shared/widgets/app_page_bar.dart';
 import '../../../shared/widgets/empty_state.dart';
@@ -131,6 +132,7 @@ class _ActionsPageState extends State<ActionsPage>
     return Scaffold(
       appBar: AppPageBar(
         title: Text(context.tr('nav.aksi')),
+        actions: const [_CommunitiesShortcut()],
         bottom: TabBar(
           controller: _tabController,
           isScrollable: true,
@@ -356,6 +358,69 @@ class _ActionsPageState extends State<ActionsPage>
               ),
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+/// Entry to Komunitas Pesisir in the Aksi app bar.
+///
+/// Labelled ("Komunitas") at normal text so its purpose is clear without
+/// guessing an icon; at large text or on very narrow phones it collapses to
+/// the same icon with a tooltip, like the agenda's view switch, so the title
+/// keeps its room. Outlined surface styling matches Explore's header buttons.
+class _CommunitiesShortcut extends StatelessWidget {
+  const _CommunitiesShortcut();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final compact =
+        MediaQuery.textScalerOf(context).scale(1) >= 1.3 ||
+        MediaQuery.sizeOf(context).width < 340;
+    final tooltip = context.tr('community_entry_tooltip');
+    void open() => context.push(Routes.communities);
+
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppDimens.cardRadius),
+    );
+    final side = BorderSide(color: scheme.outlineVariant);
+
+    if (compact) {
+      return IconButton(
+        key: const ValueKey('actions.communities'),
+        tooltip: tooltip,
+        onPressed: open,
+        icon: const Icon(Icons.diversity_3_outlined, size: 20),
+        style: IconButton.styleFrom(
+          backgroundColor: scheme.surface,
+          foregroundColor: scheme.primary,
+          side: side,
+          shape: shape,
+        ),
+      );
+    }
+
+    return Tooltip(
+      message: tooltip,
+      child: OutlinedButton.icon(
+        key: const ValueKey('actions.communities'),
+        onPressed: open,
+        icon: const Icon(Icons.diversity_3_outlined, size: 20),
+        label: Text(context.tr('community_entry')),
+        style: OutlinedButton.styleFrom(
+          // The global theme uses an unbounded minimum width; app bar actions
+          // need a finite one.
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: AppDimens.spacingMD),
+          backgroundColor: scheme.surface,
+          // Deep ocean label: bright ocean text is under 4.5:1.
+          foregroundColor: scheme.onPrimaryContainer,
+          side: side,
+          shape: shape,
+          textStyle: Theme.of(context).textTheme.labelLarge
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
       ),
     );

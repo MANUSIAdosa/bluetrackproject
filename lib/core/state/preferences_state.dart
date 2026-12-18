@@ -154,6 +154,16 @@ class NotificationPreferencesController extends ChangeNotifier {
     }
   }
 
+  /// Removes the stored switches and returns to the defaults (all on). Used
+  /// when the account is deleted.
+  Future<void> clear() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(AppConfig.notificationActionRemindersKey);
+    await prefs.remove(AppConfig.notificationProjectUpdatesKey);
+    await prefs.remove(AppConfig.notificationReportStatusKey);
+    init();
+  }
+
   @visibleForTesting
   void reset() => init();
 }

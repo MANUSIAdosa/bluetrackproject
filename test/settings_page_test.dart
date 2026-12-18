@@ -75,6 +75,16 @@ void main() {
         path: Routes.legalTerms,
         builder: (context, state) => const LegalPage(documentKey: 'terms'),
       ),
+      GoRoute(
+        path: Routes.interests,
+        builder: (context, state) =>
+            const Scaffold(body: Center(child: Text('stub-interests'))),
+      ),
+      GoRoute(
+        path: Routes.deleteAccount,
+        builder: (context, state) =>
+            const Scaffold(body: Center(child: Text('stub-delete-account'))),
+      ),
     ],
   );
 
@@ -109,7 +119,7 @@ void main() {
     return tester.widget<SlideTransition>(slide).position.value.dy;
   }
 
-  testWidgets('tiga kelompok tampil berurutan dengan ikon dan judul', (
+  testWidgets('tiga kelompok tampil berurutan, sesi di bawahnya', (
     tester,
   ) async {
     AuthController.instance.setSignedIn(true);
@@ -125,13 +135,17 @@ void main() {
     expect(find.byIcon(Icons.tune), findsOneWidget);
     expect(find.byIcon(Icons.info_outline), findsNWidgets(2));
 
-    final preferences = tester
-        .getTopLeft(find.byKey(const ValueKey('settings-group-preferences')))
-        .dy;
-    final about = tester
-        .getTopLeft(find.byKey(const ValueKey('settings-group-about')))
-        .dy;
-    expect(preferences, lessThan(about));
+    double topOf(String key) => tester.getTopLeft(find.byKey(ValueKey(key))).dy;
+    expect(
+      topOf('settings-group-preferences'),
+      lessThan(topOf('settings-group-notifications')),
+    );
+    expect(
+      topOf('settings-group-notifications'),
+      lessThan(topOf('settings-group-about')),
+    );
+    expect(find.byKey(const ValueKey('settings-interests')), findsOneWidget);
+    expect(find.text('Minat'), findsOneWidget);
 
     expect(
       find.byKey(const ValueKey('settings-language-tile')),
@@ -139,7 +153,7 @@ void main() {
     );
     expect(find.text('Bahasa'), findsOneWidget);
     expect(find.text('Bahasa Indonesia'), findsOneWidget);
-    expect(find.text('Preferensi Notifikasi'), findsOneWidget);
+    expect(find.text('Notifikasi'), findsOneWidget);
     expect(find.text('Pengingat Aksi'), findsOneWidget);
     expect(find.text('Pembaruan Proyek'), findsOneWidget);
     expect(find.text('Status Laporan'), findsOneWidget);
@@ -149,12 +163,19 @@ void main() {
     }
 
     await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('settings-group-account')),
+      find.byKey(const ValueKey('settings-delete-account')),
       200,
       scrollable: find.byType(Scrollable).last,
     );
-    expect(find.text('Akun'), findsOneWidget);
-    expect(find.byIcon(Icons.logout), findsNWidgets(2));
+    expect(
+      topOf('settings-logout'),
+      greaterThan(topOf('settings-group-about')),
+    );
+    expect(
+      topOf('settings-delete-account'),
+      greaterThan(topOf('settings-logout')),
+    );
+    expect(find.byIcon(Icons.logout), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -194,7 +215,7 @@ void main() {
     expect(LocaleController.instance.locale.languageCode, 'en');
     expect(find.text('Language'), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
-    expect(find.text('Notification preferences'), findsOneWidget);
+    expect(find.text('Notifications'), findsOneWidget);
     expect(find.text('Action reminders'), findsOneWidget);
 
     final prefs = await SharedPreferences.getInstance();
@@ -265,37 +286,73 @@ void main() {
     expect(switches[2].value, isFalse);
   });
 
-  testWidgets('kelompok Akun dibedakan dari kelompok biasa', (tester) async {
+  testWidgets('keluar berupa tombol outline netral, tanpa kartu merah', (
+    tester,
+  ) async {
     AuthController.instance.setSignedIn(true);
     await openSettings(tester);
     await tester.pumpAndSettle();
 
-    Card cardOf(String key) => tester.widget<Card>(
-      find.descendant(
-        of: find.byKey(ValueKey(key)),
-        matching: find.byType(Card),
-      ),
-    );
-
-    expect(cardOf('settings-group-preferences').color, isNull);
-    expect(cardOf('settings-group-about').color, isNull);
-
-    final scheme = Theme.of(tester.element(find.byType(SettingsPage)))
-        .colorScheme;
-    expect(tester.widget<Icon>(find.byIcon(Icons.tune)).color, scheme.primary);
-
+    final logout = find.byKey(const ValueKey('settings-logout'));
     await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('settings-group-account')),
+      logout,
       200,
       scrollable: find.byType(Scrollable).last,
     );
-    expect(cardOf('settings-group-account').color, isNotNull);
+
+    expect(tester.widget(logout), isA<OutlinedButton>());
     expect(
-      tester
-          .widgetList<Icon>(find.byIcon(Icons.logout))
-          .map((icon) => icon.color),
-      everyElement(scheme.error),
+      find.ancestor(of: logout, matching: find.byType(Card)),
+      findsNothing,
     );
+    expect(
+      find.descendant(of: logout, matching: find.byIcon(Icons.chevron_right)),
+      findsNothing,
+    );
+
+    final scheme = Theme.of(tester.element(find.byType(SettingsPage)))
+        .colorScheme;
+    // Red is kept for the confirmation dialog, never the resting button.
+    expect(
+      tester.widget<Icon>(find.byIcon(Icons.logout)).color,
+      isNot(scheme.error),
+    );
+    for (final card in tester.widgetList<Card>(find.byType(Card))) {
+      expect(card.color, isNull);
+    }
+  });
+
+  testWidgets('minat dibuka dari kelompok Preferensi', (tester) async {
+    await openSettings(tester);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('settings-interests')));
+    await tester.pumpAndSettle();
+    expect(find.text('stub-interests'), findsOneWidget);
+  });
+
+  testWidgets('hapus akun hanya tautan kecil menuju halaman terpisah', (
+    tester,
+  ) async {
+    AuthController.instance.setSignedIn(true);
+    await openSettings(tester);
+    await tester.pumpAndSettle();
+
+    final link = find.byKey(const ValueKey('settings-delete-account'));
+    await tester.scrollUntilVisible(
+      link,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(tester.widget(link), isA<TextButton>());
+
+    await tester.ensureVisible(link);
+    await tester.pumpAndSettle();
+    await tester.tap(link);
+    await tester.pumpAndSettle();
+    expect(find.text('stub-delete-account'), findsOneWidget);
+    // Opening the page alone changes nothing.
+    expect(AuthController.instance.signedIn, isTrue);
   });
 
   testWidgets('halaman meluncur dari bawah dan kembali ke bawah', (
@@ -460,9 +517,8 @@ void main() {
     await openSettings(tester);
     await tester.pumpAndSettle();
 
-    expect(find.text('Akun'), findsNothing);
-    expect(find.byKey(const ValueKey('settings-group-account')), findsNothing);
     expect(find.byKey(const ValueKey('settings-logout')), findsNothing);
+    expect(find.byKey(const ValueKey('settings-delete-account')), findsNothing);
     expect(find.byIcon(Icons.logout), findsNothing);
   });
 
@@ -480,7 +536,14 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Keluar dari akun?'), findsOneWidget);
-    expect(find.text('Batal'), findsOneWidget);
+    expect(find.text('Batal'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('settings-logout-cancel')),
+        matching: find.byIcon(Icons.close),
+      ),
+      findsOneWidget,
+    );
     expect(
       find.byKey(const ValueKey('settings-logout-confirm')),
       findsOneWidget,
@@ -548,10 +611,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    final logoutTile = tester.widget<ListTile>(
+    final logoutButton = tester.widget<OutlinedButton>(
       find.byKey(const ValueKey('settings-logout')),
     );
-    expect(logoutTile.onTap, isNull);
+    expect(logoutButton.onPressed, isNull);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(find.byKey(const ValueKey('settings-logout-dialog')), findsNothing);
 
@@ -577,17 +640,37 @@ void main() {
     final scrollable = find.byType(Scrollable).last;
     for (final key in const [
       'settings-language-tile',
+      'settings-interests',
       'settings-notif-action-reminders',
       'settings-notif-project-updates',
       'settings-notif-report-status',
       'settings-group-about',
-      'settings-group-account',
+      'settings-logout',
+      'settings-delete-account',
     ]) {
       final item = find.byKey(ValueKey(key));
       await tester.scrollUntilVisible(item, 200, scrollable: scrollable);
       expect(item, findsOneWidget);
     }
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('di jendela lebar isi pengaturan sejajar kolom 840dp', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    AuthController.instance.setSignedIn(true);
+    await openSettings(tester);
+    await tester.pumpAndSettle();
+
+    final group = tester.getRect(
+      find.byKey(const ValueKey('settings-group-preferences')),
+    );
+    expect(group.width, lessThanOrEqualTo(840));
+    expect(group.center.dx, moreOrLessEquals(640, epsilon: 1));
   });
 
   testWidgets('label pengaturan tersedia dalam bahasa Inggris', (tester) async {
@@ -600,7 +683,8 @@ void main() {
     expect(find.text('Preferences'), findsOneWidget);
     expect(find.text('About the app'), findsOneWidget);
     expect(find.text('Language'), findsOneWidget);
-    expect(find.text('Notification preferences'), findsOneWidget);
+    expect(find.text('Interests'), findsOneWidget);
+    expect(find.text('Notifications'), findsOneWidget);
     expect(find.text('Action reminders'), findsOneWidget);
     expect(find.text('Project updates'), findsOneWidget);
     expect(find.text('Report status'), findsOneWidget);
@@ -609,10 +693,11 @@ void main() {
     expect(find.text('Terms of Use'), findsOneWidget);
 
     await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('settings-group-account')),
+      find.byKey(const ValueKey('settings-delete-account')),
       200,
       scrollable: find.byType(Scrollable).last,
     );
-    expect(find.text('Account'), findsOneWidget);
+    expect(find.text('Sign out'), findsOneWidget);
+    expect(find.text('Delete account'), findsOneWidget);
   });
 }

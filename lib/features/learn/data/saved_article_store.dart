@@ -25,6 +25,12 @@ class SavedArticleStore {
     await box.delete(articleId);
   }
 
+  /// Drops every saved article. Used when the account is deleted.
+  Future<void> clear() async {
+    final box = await _box();
+    await box.clear();
+  }
+
   Future<List<EducationArticle>> loadAll({String languageCode = 'id'}) async {
     final box = await _box();
     final articles = <EducationArticle>[];
