@@ -790,6 +790,8 @@ class AppLocalizations {
       'profile.shortcut.actions': 'Agenda Aksi',
       'profile.shortcut.notifications': 'Notifikasi',
       'profile.shortcut.learn': 'Belajar',
+      'profile.shortcut.actions.caption': 'Aksi yang kamu ikuti',
+      'profile.shortcut.communities.caption': 'Kenali penjaga pesisir',
       'settings.title': 'Pengaturan',
       'settings.menu.description': 'Atur preferensi dan akun Anda',
       'settings.group.preferences': 'Preferensi',
@@ -1247,8 +1249,6 @@ class AppLocalizations {
       'monitoring_valueUnknown': 'Belum tersedia',
       // --- Komunitas Pesisir ---
       'community_title': 'Komunitas Pesisir',
-      'community_entry': 'Komunitas',
-      'community_entry_tooltip': 'Buka Komunitas Pesisir',
       'community_intro':
           'Kenali komunitas yang menjaga laut dan menghidupi pesisir Indonesia.',
       'community_sample_badge': 'Data contoh',
@@ -1292,6 +1292,39 @@ class AppLocalizations {
           'Daftar komunitas belum tersimpan di perangkat. Sambungkan internet, lalu coba lagi.',
       'community_offline_detail':
           'Komunitas yang tersimpan di perangkat tetap bisa dijelajahi.',
+      'community_card_open_hint': 'buka detail komunitas',
+      'community_detail_eyebrow': 'Profil komunitas',
+      'community_detail_close': 'Tutup detail komunitas',
+      'community_detail_semantics': 'Detail komunitas {name}',
+      'community_detail_fact_founded': 'tahun berdiri',
+      'community_detail_fact_programs': 'program berjalan',
+      'community_detail_about_title': 'Siapa mereka',
+      'community_detail_activities_title': 'Yang mereka kerjakan',
+      'community_detail_why_title': 'Mengapa ini penting',
+      'community_detail_programs_title': 'Program yang sedang berjalan',
+      'community_detail_benefit_label': 'Manfaat',
+      'community_detail_program_semantics':
+          'Program {index} dari {count}: {name}. Manfaat: {benefit}',
+      'community_detail_needs_title': 'Dukungan yang dibutuhkan',
+      'community_detail_needs_body':
+          'Gambaran kebutuhan komunitas saat ini, sebagai informasi.',
+      'community_detail_story_title': 'Suara dari pesisir',
+      'community_detail_story_disclaimer':
+          'Contoh narasi, bukan testimoni nyata',
+      'community_detail_offline':
+          'Kamu sedang offline. Profil ini tetap bisa dibaca dari data di perangkat.',
+      'community_detail_missing':
+          'Profil lengkap komunitas ini belum tersedia.',
+      'community_detail_end': 'Itu seluruh profil {name}.',
+      'community_detail_back': 'Kembali ke daftar komunitas',
+      'community_need_relawan': 'Relawan',
+      'community_need_peralatan': 'Peralatan',
+      'community_need_pelatihan': 'Pelatihan',
+      'community_need_bibit': 'Bibit tanaman',
+      'community_need_akses_pasar': 'Akses pasar',
+      'community_need_pendanaan': 'Pendanaan',
+      'community_need_promosi': 'Promosi',
+      'community_need_kajian': 'Kajian ilmiah',
     },
     'en': {
       // --- Common ---
@@ -2044,6 +2077,8 @@ class AppLocalizations {
       'profile.shortcut.actions': 'Action Agenda',
       'profile.shortcut.notifications': 'Notifications',
       'profile.shortcut.learn': 'Learn',
+      'profile.shortcut.actions.caption': 'Actions you have joined',
+      'profile.shortcut.communities.caption': 'Meet the coast keepers',
       'settings.title': 'Settings',
       'settings.menu.description': 'Manage your preferences and account',
       'settings.group.preferences': 'Preferences',
@@ -2502,8 +2537,6 @@ class AppLocalizations {
       'monitoring_valueUnknown': 'Not available',
       // --- Coastal Communities ---
       'community_title': 'Coastal Communities',
-      'community_entry': 'Communities',
-      'community_entry_tooltip': 'Open Coastal Communities',
       'community_intro':
           'Meet the communities that protect the sea and sustain Indonesia’s coasts.',
       'community_sample_badge': 'Sample data',
@@ -2545,6 +2578,39 @@ class AppLocalizations {
           'The community list is not stored on this device yet. Connect to the internet, then try again.',
       'community_offline_detail':
           'Communities stored on this device can still be browsed.',
+      'community_card_open_hint': 'open community details',
+      'community_detail_eyebrow': 'Community profile',
+      'community_detail_close': 'Close community details',
+      'community_detail_semantics': '{name} community details',
+      'community_detail_fact_founded': 'year founded',
+      'community_detail_fact_programs': 'active programs',
+      'community_detail_about_title': 'Who they are',
+      'community_detail_activities_title': 'What they do',
+      'community_detail_why_title': 'Why it matters',
+      'community_detail_programs_title': 'Programs under way',
+      'community_detail_benefit_label': 'Benefit',
+      'community_detail_program_semantics':
+          'Program {index} of {count}: {name}. Benefit: {benefit}',
+      'community_detail_needs_title': 'Support they need',
+      'community_detail_needs_body':
+          'What the community needs right now, for your information.',
+      'community_detail_story_title': 'A voice from the coast',
+      'community_detail_story_disclaimer':
+          'Example narrative, not a real testimonial',
+      'community_detail_offline':
+          'You are offline. This profile can still be read from data on this device.',
+      'community_detail_missing':
+          'The full profile of this community is not available yet.',
+      'community_detail_end': 'That is the whole profile of {name}.',
+      'community_detail_back': 'Back to the community list',
+      'community_need_relawan': 'Volunteers',
+      'community_need_peralatan': 'Equipment',
+      'community_need_pelatihan': 'Training',
+      'community_need_bibit': 'Seedlings',
+      'community_need_akses_pasar': 'Market access',
+      'community_need_pendanaan': 'Funding',
+      'community_need_promosi': 'Promotion',
+      'community_need_kajian': 'Scientific study',
     },
   };
 }

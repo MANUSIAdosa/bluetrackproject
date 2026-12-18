@@ -14,13 +14,15 @@ import '../../../shared/widgets/offline_banner.dart';
 import '../application/community_providers.dart';
 import '../domain/community.dart';
 import 'widgets/community_card.dart';
+import 'widgets/community_detail_sheet.dart';
 
-/// Komunitas Pesisir — step 1: browse, search and filter coastal communities.
+/// Komunitas Pesisir — browse, search and filter coastal communities (step 1)
+/// and open one community's profile in a bottom sheet (step 2).
 ///
 /// Reading order follows Explore: intro + sample-data marker → search →
 /// focus rail → result count → cards. Everything scrolls together, so at 200%
-/// text the controls never pin half the screen. Cards are read-only in this
-/// step (no detail sheet yet).
+/// text the controls never pin half the screen. The detail sheet sits on top
+/// of the page, so search, filter and scroll position are untouched by it.
 class CommunitiesPage extends ConsumerStatefulWidget {
   const CommunitiesPage({super.key});
 
@@ -32,14 +34,49 @@ class _CommunitiesPageState extends ConsumerState<CommunitiesPage> {
   static const _debounce = Duration(milliseconds: 300);
   static const _allFocusId = 'semua';
 
+  /// How long the card keeps its outline after its detail closes, so the
+  /// eye lands back where it left.
+  static const _returnHighlight = Duration(milliseconds: 1400);
+
   final _searchController = TextEditingController();
   Timer? _debounceTimer;
+  Timer? _highlightTimer;
+
+  /// The community whose detail is open, or was just closed.
+  String? _highlightedId;
+
+  /// True while a detail sheet is open; a second tap (or a quick double tap)
+  /// is ignored, so only one sheet can ever be on screen.
+  bool _sheetOpen = false;
 
   @override
   void dispose() {
     _debounceTimer?.cancel();
+    _highlightTimer?.cancel();
     _searchController.dispose();
     super.dispose();
+  }
+
+  // --- Detail sheet --------------------------------------------------------
+
+  Future<void> _openDetail(Community community) async {
+    if (_sheetOpen) return;
+    _sheetOpen = true;
+    _highlightTimer?.cancel();
+    // A half-typed search keeps its text; only the keyboard goes away.
+    FocusScope.of(context).unfocus();
+    setState(() => _highlightedId = community.id);
+
+    try {
+      await showCommunityDetailSheet(context, community: community);
+    } finally {
+      _sheetOpen = false;
+      if (mounted) {
+        _highlightTimer = Timer(_returnHighlight, () {
+          if (mounted) setState(() => _highlightedId = null);
+        });
+      }
+    }
   }
 
   // --- Search & filter actions -------------------------------------------
@@ -277,7 +314,12 @@ class _CommunitiesPageState extends ConsumerState<CommunitiesPage> {
       children: [
         for (var i = 0; i < communities.length; i++) ...[
           if (i > 0) const SizedBox(height: AppDimens.spacingMD),
-          CommunityCard(community: communities[i], query: query),
+          CommunityCard(
+            community: communities[i],
+            query: query,
+            highlighted: communities[i].id == _highlightedId,
+            onTap: () => _openDetail(communities[i]),
+          ),
         ],
         const SizedBox(height: AppDimens.spacingLG),
         // Closure: the user knows the list ends here and nothing is hidden.

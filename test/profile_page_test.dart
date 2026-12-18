@@ -171,6 +171,11 @@ GoRouter _shortcutRouter() {
             const Scaffold(body: Center(child: Text('stub-notifications'))),
       ),
       GoRoute(
+        path: Routes.communities,
+        builder: (context, state) =>
+            const Scaffold(body: Center(child: Text('stub-communities'))),
+      ),
+      GoRoute(
         path: Routes.learn,
         builder: (context, state) =>
             const Scaffold(body: Center(child: Text('stub-learn'))),
@@ -208,18 +213,28 @@ Future<void> _tapShortcut(WidgetTester tester, String key) async {
   await tester.pumpAndSettle();
 }
 
+/// Every Profil destination, top to bottom. Agenda Aksi and Komunitas Pesisir
+/// share one row, side by side.
 const _shortcutKeys = [
   'profile-shortcut-reports',
-  'profile-shortcut-actions',
   'profile-shortcut-report',
+  'profile-shortcut-actions',
+  'profile-shortcut-communities',
   'profile-shortcut-notifications',
   'profile-shortcut-learn',
   'profile-settings-menu',
 ];
 
+/// One key per row (the paired Komunitas tile shares Agenda Aksi's row).
+final _rowKeys = [
+  for (final key in _shortcutKeys)
+    if (key != 'profile-shortcut-communities') key,
+];
+
 const _shortcutLabels = {
   'profile-shortcut-reports': 'Laporan Saya',
   'profile-shortcut-actions': 'Agenda Aksi',
+  'profile-shortcut-communities': 'Komunitas Pesisir',
   'profile-shortcut-report': 'Lapor Temuan',
   'profile-shortcut-notifications': 'Notifikasi',
   'profile-shortcut-learn': 'Belajar',
@@ -708,12 +723,23 @@ void main() {
     }
 
     final tops = [
-      for (final key in _shortcutKeys)
-        tester.getRect(find.byKey(ValueKey(key))).top,
+      for (final key in _rowKeys) tester.getRect(find.byKey(ValueKey(key))).top,
     ];
     for (var index = 1; index < tops.length; index++) {
       expect(tops[index], greaterThan(tops[index - 1]));
     }
+
+    // Komunitas Pesisir sits beside Agenda Aksi: same row, equal halves.
+    final actions = tester.getRect(
+      find.byKey(const ValueKey('profile-shortcut-actions')),
+    );
+    final communities = tester.getRect(
+      find.byKey(const ValueKey('profile-shortcut-communities')),
+    );
+    expect(communities.top, actions.top);
+    expect(communities.height, actions.height);
+    expect(communities.left, greaterThan(actions.right - 1));
+    expect(communities.width, closeTo(actions.width, 1));
 
     // Each group title sits above its own rows.
     expect(
@@ -761,6 +787,7 @@ void main() {
       'profile-shortcut-report': 'stub-report',
       'profile-shortcut-notifications': 'stub-notifications',
       'profile-shortcut-learn': 'stub-learn',
+      'profile-shortcut-communities': 'stub-communities',
     };
 
     for (final entry in targets.entries) {
@@ -774,6 +801,81 @@ void main() {
       expect(find.byType(ProfilePage), findsOneWidget);
       expect(find.byType(NavigationBar), findsOneWidget);
     }
+  });
+
+  testWidgets('komunitas pesisir membuka /communities dan kembali ke profil', (
+    tester,
+  ) async {
+    final router = await _pumpShortcutRouter(tester);
+
+    await _tapShortcut(tester, 'profile-shortcut-communities');
+    // The stub is registered only at Routes.communities.
+    expect(find.text('stub-communities'), findsOneWidget);
+    // Pushed above the shell, so it has a way back.
+    expect(router.canPop(), isTrue);
+
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.byType(ProfilePage), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
+  });
+
+  testWidgets('menu komunitas hanya ada satu di profil', (tester) async {
+    await _pumpShortcutRouter(tester);
+
+    expect(find.text('Komunitas Pesisir'), findsOneWidget);
+    expect(find.text('Kenali penjaga pesisir'), findsOneWidget);
+    expect(find.text('Aksi yang kamu ikuti'), findsOneWidget);
+  });
+
+  testWidgets('posisi scroll profil terjaga setelah membuka komunitas', (
+    tester,
+  ) async {
+    _setPhoneView(tester);
+    await _pumpShortcutRouter(tester);
+
+    Finder scrollable() => find
+        .descendant(
+          of: find.byType(ProfilePage),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('profile-shortcut-communities')),
+    );
+    await tester.pumpAndSettle();
+    final before = tester.state<ScrollableState>(scrollable()).position.pixels;
+    expect(before, greaterThan(0));
+
+    await tester.tap(
+      find.byKey(const ValueKey('profile-shortcut-communities')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('stub-communities'), findsOneWidget);
+
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(tester.state<ScrollableState>(scrollable()).position.pixels, before);
+  });
+
+  testWidgets('pasangan menu bertumpuk rapi pada teks besar', (tester) async {
+    _setPhoneView(tester, textScale: 2);
+    await _pumpShortcutRouter(tester);
+
+    final actions = find.byKey(const ValueKey('profile-shortcut-actions'));
+    final communities = find.byKey(
+      const ValueKey('profile-shortcut-communities'),
+    );
+    await tester.ensureVisible(communities);
+    await tester.pumpAndSettle();
+
+    // Full-width rows, one under the other, instead of squeezed halves.
+    expect(
+      tester.getRect(communities).top,
+      greaterThan(tester.getRect(actions).bottom - 1),
+    );
+    expect(tester.getSize(communities).width, tester.getSize(actions).width);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('agenda aksi berpindah tab tanpa menumpuk shell', (tester) async {
@@ -821,6 +923,7 @@ void main() {
       'profile-shortcut-report': 'stub-report',
       'profile-shortcut-notifications': 'stub-notifications',
       'profile-shortcut-learn': 'stub-learn',
+      'profile-shortcut-communities': 'stub-communities',
     };
 
     for (final entry in pushTargets.entries) {

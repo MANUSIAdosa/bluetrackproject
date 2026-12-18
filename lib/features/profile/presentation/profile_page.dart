@@ -579,6 +579,10 @@ class _ActionGroup extends StatelessWidget {
               ),
             ),
           for (final item in _actionItems) _ShortcutTile(item: item),
+          const _ShortcutPair(
+            first: _actionsJoinedItem,
+            second: _communitiesItem,
+          ),
         ]),
       ),
     );
@@ -614,6 +618,8 @@ class _ShortcutItem {
     required this.icon,
     required this.labelKey,
     required this.route,
+    this.captionKey,
+    this.accent,
   });
 
   /// Stable widget key (`profile-shortcut-*`) used by tests.
@@ -621,8 +627,15 @@ class _ShortcutItem {
   final IconData icon;
   final String labelKey;
   final String route;
+
+  /// One-line description, shown by the paired tiles only.
+  final String? captionKey;
+
+  /// Icon hue for a paired tile; null uses the theme primary.
+  final Color? accent;
 }
 
+/// Reporting rows: see what was sent, then send a new one.
 const _actionItems = <_ShortcutItem>[
   _ShortcutItem(
     id: 'profile-shortcut-reports',
@@ -631,18 +644,31 @@ const _actionItems = <_ShortcutItem>[
     route: Routes.myReports,
   ),
   _ShortcutItem(
-    id: 'profile-shortcut-actions',
-    icon: Icons.event_available_outlined,
-    labelKey: 'profile.shortcut.actions',
-    route: Routes.actionAgenda,
-  ),
-  _ShortcutItem(
     id: 'profile-shortcut-report',
     icon: Icons.add_a_photo_outlined,
     labelKey: 'report_title',
     route: Routes.report,
   ),
 ];
+
+/// Taking part: the actions the user joined, beside the communities that run
+/// them on the coast.
+const _actionsJoinedItem = _ShortcutItem(
+  id: 'profile-shortcut-actions',
+  icon: Icons.event_available_outlined,
+  labelKey: 'profile.shortcut.actions',
+  captionKey: 'profile.shortcut.actions.caption',
+  route: Routes.actionAgenda,
+);
+
+const _communitiesItem = _ShortcutItem(
+  id: 'profile-shortcut-communities',
+  icon: Icons.diversity_3_outlined,
+  labelKey: 'community_title',
+  captionKey: 'profile.shortcut.communities.caption',
+  route: Routes.communities,
+  accent: AppColors.tealDeep,
+);
 
 const _otherItems = <_ShortcutItem>[
   _ShortcutItem(
@@ -709,6 +735,145 @@ class _ShortcutTile extends StatelessWidget {
         color: theme.colorScheme.onSurfaceVariant,
       ),
       onTap: () => _openShortcut(context, item.route),
+    );
+  }
+}
+
+/// Two destinations side by side in one row of a group card: Agenda Aksi
+/// (the actions the user joined) and Komunitas Pesisir. A hairline splits the
+/// halves exactly as hairlines split the rows above, so the pair reads as
+/// part of the same card rather than a new component. Each half is one large
+/// tap target with an icon tile, a label, a one-line caption and a chevron.
+///
+/// When half the width is too tight (narrow phone or large text), the tiles
+/// stack into two full-width rows instead of squeezing their labels.
+class _ShortcutPair extends StatelessWidget {
+  const _ShortcutPair({required this.first, required this.second});
+
+  final _ShortcutItem first;
+  final _ShortcutItem second;
+
+  @override
+  Widget build(BuildContext context) {
+    final divider = Theme.of(context).colorScheme.outlineVariant;
+
+    return LayoutBuilder(
+      key: const ValueKey('profile-shortcut-pair'),
+      builder: (context, constraints) {
+        final scale = MediaQuery.textScalerOf(context).scale(1);
+        final stacked = scale > 1.3 || constraints.maxWidth < 300;
+
+        if (stacked) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _PairTile(item: first, stacked: true),
+              Divider(height: 1, thickness: 1, color: divider),
+              _PairTile(item: second, stacked: true),
+            ],
+          );
+        }
+
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: _PairTile(item: first)),
+              VerticalDivider(width: 1, thickness: 1, color: divider),
+              Expanded(child: _PairTile(item: second)),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _PairTile extends StatelessWidget {
+  const _PairTile({required this.item, this.stacked = false});
+
+  final _ShortcutItem item;
+  final bool stacked;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final accent = item.accent ?? scheme.primary;
+    final captionKey = item.captionKey;
+
+    final iconTile = Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(item.icon, size: 22, color: accent),
+    );
+    final chevron = Icon(Icons.chevron_right, color: scheme.onSurfaceVariant);
+    final texts = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          context.tr(item.labelKey),
+          style: theme.textTheme.bodyLarge?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        if (captionKey != null) ...[
+          const SizedBox(height: 2),
+          Text(
+            context.tr(captionKey),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ],
+    );
+
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          key: ValueKey(item.id),
+          onTap: () => _openShortcut(context, item.route),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56),
+            child: Padding(
+              padding: stacked
+                  ? const EdgeInsets.symmetric(
+                      horizontal: AppDimens.padding,
+                      vertical: AppDimens.spacingMD,
+                    )
+                  : const EdgeInsets.all(AppDimens.padding),
+              child: stacked
+                  // Stacked, the tile becomes a plain row: a bare 24dp icon
+                  // and the same 16dp gap as ListTile, so icons and labels
+                  // line up with Laporan Saya and Lapor Temuan above.
+                  ? Row(
+                      children: [
+                        Icon(item.icon, color: accent),
+                        const SizedBox(width: AppDimens.spacingLG),
+                        Expanded(child: texts),
+                        const SizedBox(width: AppDimens.spacingSM),
+                        chevron,
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [iconTile, const Spacer(), chevron]),
+                        const SizedBox(height: AppDimens.spacingMD),
+                        texts,
+                      ],
+                    ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

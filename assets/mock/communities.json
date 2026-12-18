@@ -5,42 +5,422 @@
       "name": "Nelayan Tradisional Tanjung Harapan",
       "region": "Lombok Timur, Nusa Tenggara Barat",
       "focus": "nelayan_kecil",
-      "members": 128
+      "members": 128,
+      "profile": {
+        "foundedYear": 2009,
+        "tagline": {
+          "id": "Melaut secukupnya agar laut tetap memberi.",
+          "en": "Fishing just enough so the sea keeps giving."
+        },
+        "summary": {
+          "id": "Kelompok nelayan perahu kecil yang melaut dengan pancing ulur dan jaring insang. Mereka mencatat hasil tangkapan bersama dan menjaga zona larangan tangkap di sekitar terumbu desa.",
+          "en": "A group of small-boat fishers using handlines and gillnets. They log their catch together and guard a no-take zone around the village reef."
+        },
+        "activities": [
+          {
+            "id": "Mencatat jenis dan ukuran ikan setiap pendaratan.",
+            "en": "Logging fish species and size at every landing."
+          },
+          {
+            "id": "Berpatroli bergilir di zona larangan tangkap.",
+            "en": "Taking turns to patrol the no-take zone."
+          },
+          {
+            "id": "Memperbaiki jaring dan perahu secara gotong royong.",
+            "en": "Repairing nets and boats together."
+          }
+        ],
+        "whyItMatters": {
+          "id": "Ikan karang yang dibiarkan tumbuh dewasa di zona larangan tangkap bertelur lebih banyak, sehingga hasil tangkapan di luar zona ikut pulih.",
+          "en": "Reef fish left to grow up inside the no-take zone spawn more, so catches outside the zone recover too."
+        },
+        "programs": [
+          {
+            "icon": "patrol",
+            "name": {"id": "Patroli Zona Larangan Tangkap", "en": "No-Take Zone Patrol"},
+            "benefit": {
+              "id": "Populasi ikan karang di sekitar desa pulih bertahap.",
+              "en": "Reef fish around the village recover step by step."
+            }
+          },
+          {
+            "icon": "logbook",
+            "name": {"id": "Buku Catatan Tangkapan", "en": "Catch Logbook"},
+            "benefit": {
+              "id": "Nelayan tahu kapan dan di mana stok ikan mulai menurun.",
+              "en": "Fishers see when and where fish stocks start to drop."
+            }
+          },
+          {
+            "icon": "cold",
+            "name": {"id": "Kotak Pendingin Bersama", "en": "Shared Cold Box"},
+            "benefit": {
+              "id": "Ikan tetap segar sehingga harga jual lebih baik.",
+              "en": "Fish stay fresh, so they sell for a better price."
+            }
+          }
+        ],
+        "needs": ["peralatan", "pelatihan", "akses_pasar"],
+        "story": {
+          "quote": {
+            "id": "Dulu kami harus melaut makin jauh. Sejak zona itu dijaga, ikan kembali dekat ke kampung.",
+            "en": "We used to sail further every year. Since we started guarding the zone, the fish have come back close to the village."
+          },
+          "speaker": {
+            "id": "Anggota kelompok, nelayan pancing ulur",
+            "en": "Group member, handline fisher"
+          }
+        }
+      }
     },
     {
       "id": "c02",
       "name": "Penjaga Bakau Teluk Benoa",
       "region": "Denpasar, Bali",
       "focus": "pengelola_mangrove",
-      "members": 64
+      "members": 64,
+      "profile": {
+        "foundedYear": 2014,
+        "tagline": {
+          "id": "Akar bakau adalah benteng pertama kampung kami.",
+          "en": "Mangrove roots are our village's first line of defence."
+        },
+        "summary": {
+          "id": "Warga pesisir yang merawat hutan bakau di tepi teluk: menanam, menyulam bibit yang mati, dan membersihkan sampah yang tersangkut di akar.",
+          "en": "Coastal residents caring for the mangrove forest on the bay: planting, replacing seedlings that die, and clearing rubbish caught in the roots."
+        },
+        "activities": [
+          {
+            "id": "Menyemai bibit bakau di pembibitan warga.",
+            "en": "Raising mangrove seedlings in a community nursery."
+          },
+          {
+            "id": "Menanam dan menyulam bibit saat air surut.",
+            "en": "Planting and replacing seedlings at low tide."
+          },
+          {
+            "id": "Membersihkan sampah plastik setiap akhir pekan.",
+            "en": "Clearing plastic waste every weekend."
+          }
+        ],
+        "whyItMatters": {
+          "id": "Hutan bakau meredam ombak, menahan abrasi, dan menjadi tempat ikan kecil tumbuh sebelum ke laut lepas.",
+          "en": "Mangroves soften waves, hold back erosion, and shelter young fish before they head out to sea."
+        },
+        "programs": [
+          {
+            "icon": "nursery",
+            "name": {"id": "Pembibitan Bakau Warga", "en": "Community Mangrove Nursery"},
+            "benefit": {
+              "id": "Bibit lokal tersedia tanpa harus didatangkan dari luar.",
+              "en": "Local seedlings are on hand without shipping them in."
+            }
+          },
+          {
+            "icon": "mangrove",
+            "name": {"id": "Tanam dan Sulam Bakau", "en": "Plant and Replace Mangroves"},
+            "benefit": {
+              "id": "Garis pantai lebih terlindung dari abrasi.",
+              "en": "The shoreline is better protected from erosion."
+            }
+          },
+          {
+            "icon": "recycle",
+            "name": {"id": "Akar Bebas Sampah", "en": "Litter-Free Roots"},
+            "benefit": {
+              "id": "Bibit muda tidak tercekik sampah plastik.",
+              "en": "Young seedlings are not choked by plastic."
+            }
+          }
+        ],
+        "needs": ["relawan", "bibit", "peralatan", "kajian"],
+        "story": {
+          "quote": {
+            "id": "Anak-anak sekarang ikut menanam. Mereka tahu bakau yang mereka tanam akan melindungi rumah mereka nanti.",
+            "en": "The children plant with us now. They know the mangroves they plant will protect their homes one day."
+          },
+          "speaker": {
+            "id": "Relawan penanam bakau",
+            "en": "Mangrove planting volunteer"
+          }
+        }
+      }
     },
     {
       "id": "c03",
       "name": "Kelompok Rumput Laut Nusa Lembongan",
       "region": "Klungkung, Bali",
       "focus": "budidaya_rumput_laut",
-      "members": 212
+      "members": 212,
+      "profile": {
+        "foundedYear": 2005,
+        "tagline": {
+          "id": "Kebun di bawah laut yang menghidupi satu pulau.",
+          "en": "An underwater garden that feeds a whole island."
+        },
+        "summary": {
+          "id": "Petani rumput laut yang mengelola petak budidaya di perairan dangkal. Mereka menanam bibit pada tali rentang, memanen, lalu menjemur hasilnya bersama.",
+          "en": "Seaweed farmers tending plots in shallow water. They tie seedlings to long lines, harvest, and sun-dry the crop together."
+        },
+        "activities": [
+          {
+            "id": "Mengikat bibit rumput laut pada tali rentang.",
+            "en": "Tying seaweed seedlings to long lines."
+          },
+          {
+            "id": "Memantau kesehatan tanaman dari penyakit ice-ice.",
+            "en": "Watching the crop for ice-ice disease."
+          },
+          {
+            "id": "Menjemur dan memilah hasil panen sebelum dijual.",
+            "en": "Drying and sorting the harvest before selling it."
+          }
+        ],
+        "whyItMatters": {
+          "id": "Rumput laut menyerap karbon dan nutrien berlebih tanpa pakan atau pupuk, sekaligus menjadi sumber penghasilan utama keluarga pulau.",
+          "en": "Seaweed absorbs carbon and excess nutrients without feed or fertiliser, and it is the main income for island families."
+        },
+        "programs": [
+          {
+            "icon": "seaweed",
+            "name": {"id": "Bank Bibit Unggul", "en": "Quality Seedling Bank"},
+            "benefit": {
+              "id": "Panen lebih stabil karena bibit lebih tahan penyakit.",
+              "en": "Steadier harvests from disease-resistant seedlings."
+            }
+          },
+          {
+            "icon": "market",
+            "name": {"id": "Olahan Rumput Laut Ibu-Ibu", "en": "Women's Seaweed Products"},
+            "benefit": {
+              "id": "Nilai jual naik lewat dodol dan kerupuk rumput laut.",
+              "en": "Seaweed snacks earn more than raw dried seaweed."
+            }
+          }
+        ],
+        "needs": ["pelatihan", "akses_pasar", "promosi"],
+        "story": {
+          "quote": {
+            "id": "Kalau laut sehat, rumput laut kami tumbuh. Jadi menjaga laut sama dengan menjaga dapur.",
+            "en": "When the sea is healthy, our seaweed grows. Looking after the sea is looking after our kitchen."
+          },
+          "speaker": {
+            "id": "Petani rumput laut",
+            "en": "Seaweed farmer"
+          }
+        }
+      }
     },
     {
       "id": "c04",
       "name": "Pesona Bahari Wakatobi",
       "region": "Wakatobi, Sulawesi Tenggara",
       "focus": "ekowisata",
-      "members": 57
+      "members": 57,
+      "profile": {
+        "foundedYear": 2016,
+        "tagline": {
+          "id": "Tamu datang untuk karang, karang tetap utuh untuk anak cucu.",
+          "en": "Guests come for the reef, and the reef stays whole for our grandchildren."
+        },
+        "summary": {
+          "id": "Pemandu selam, pemilik homestay, dan pengrajin lokal yang mengemas wisata bahari berbasis warga. Sebagian pendapatan disisihkan untuk menjaga terumbu.",
+          "en": "Dive guides, homestay owners and local makers running community-based marine tourism. Part of the income goes back into protecting the reef."
+        },
+        "activities": [
+          {
+            "id": "Memandu snorkeling dengan aturan tidak menyentuh karang.",
+            "en": "Guiding snorkel trips with a no-touch reef rule."
+          },
+          {
+            "id": "Memasang tambat apung agar jangkar tidak merusak karang.",
+            "en": "Installing mooring buoys so anchors spare the coral."
+          },
+          {
+            "id": "Mengenalkan budaya dan kuliner pesisir kepada tamu.",
+            "en": "Sharing coastal culture and food with guests."
+          }
+        ],
+        "whyItMatters": {
+          "id": "Wisata yang dikelola warga membuat karang lebih bernilai saat hidup daripada saat diambil, sehingga warga punya alasan kuat menjaganya.",
+          "en": "Community-run tourism makes the reef worth more alive than taken, which gives residents a strong reason to protect it."
+        },
+        "programs": [
+          {
+            "icon": "coral",
+            "name": {"id": "Adopsi Terumbu Karang", "en": "Adopt a Reef"},
+            "benefit": {
+              "id": "Petak karang rusak ditransplantasi dan dipantau berkala.",
+              "en": "Damaged reef patches are replanted and checked regularly."
+            }
+          },
+          {
+            "icon": "guide",
+            "name": {"id": "Sekolah Pemandu Lokal", "en": "Local Guide School"},
+            "benefit": {
+              "id": "Pemuda desa bekerja sebagai pemandu bersertifikat.",
+              "en": "Village youth work as certified guides."
+            }
+          },
+          {
+            "icon": "boat",
+            "name": {"id": "Tambat Apung Ramah Karang", "en": "Reef-Safe Moorings"},
+            "benefit": {
+              "id": "Kerusakan karang akibat jangkar berkurang.",
+              "en": "Less coral is broken by anchors."
+            }
+          }
+        ],
+        "needs": ["pelatihan", "peralatan", "promosi", "relawan"],
+        "story": {
+          "quote": {
+            "id": "Tamu sering bertanya kenapa kami melarang menyentuh karang. Setelah mendengar ceritanya, mereka yang paling semangat menjaga.",
+            "en": "Guests often ask why we forbid touching the coral. Once they hear the story, they become its keenest protectors."
+          },
+          "speaker": {
+            "id": "Pemandu snorkeling lokal",
+            "en": "Local snorkel guide"
+          }
+        }
+      }
     },
     {
       "id": "c05",
       "name": "Mangrove Lestari Pesisir Demak",
       "region": "Demak, Jawa Tengah",
       "focus": "pengelola_mangrove",
-      "members": 93
+      "members": 93,
+      "profile": {
+        "foundedYear": 2011,
+        "tagline": {
+          "id": "Mengembalikan daratan yang dulu ditelan laut.",
+          "en": "Winning back land the sea once swallowed."
+        },
+        "summary": {
+          "id": "Petambak dan nelayan di pesisir yang terdampak abrasi parah. Mereka memasang perangkap lumpur dari bambu agar sedimen mengendap, lalu menanam bakau di atasnya.",
+          "en": "Pond farmers and fishers on a coast hit hard by erosion. They build bamboo sediment traps so mud settles, then plant mangroves on top."
+        },
+        "activities": [
+          {
+            "id": "Membangun pagar bambu penangkap lumpur.",
+            "en": "Building bamboo fences that trap sediment."
+          },
+          {
+            "id": "Menanam bakau di tanah timbul yang baru terbentuk.",
+            "en": "Planting mangroves on newly formed mudflats."
+          },
+          {
+            "id": "Mengelola tambak ramah bakau di belakang sabuk hijau.",
+            "en": "Running mangrove-friendly ponds behind the green belt."
+          }
+        ],
+        "whyItMatters": {
+          "id": "Tanpa sabuk bakau, air pasang terus masuk ke permukiman dan tambak. Setiap meter daratan yang kembali berarti rumah dan mata pencaharian yang terselamatkan.",
+          "en": "Without a mangrove belt, high tides keep flooding homes and ponds. Every metre of land regained means homes and livelihoods saved."
+        },
+        "programs": [
+          {
+            "icon": "barrier",
+            "name": {"id": "Pagar Penangkap Sedimen", "en": "Sediment Trap Fences"},
+            "benefit": {
+              "id": "Tanah timbul bertambah dan abrasi melambat.",
+              "en": "New land builds up and erosion slows down."
+            }
+          },
+          {
+            "icon": "mangrove",
+            "name": {"id": "Sabuk Hijau Bakau", "en": "Mangrove Green Belt"},
+            "benefit": {
+              "id": "Permukiman lebih terlindung dari banjir rob.",
+              "en": "Homes are better shielded from tidal floods."
+            }
+          }
+        ],
+        "needs": ["bibit", "relawan", "kajian", "pendanaan"],
+        "story": {
+          "quote": {
+            "id": "Dulu di sini sawah dan kebun. Pelan-pelan kami tanam lagi, dan sekarang burung-burung sudah kembali bersarang.",
+            "en": "This used to be rice fields and gardens. We are slowly planting it back, and now the birds have returned to nest."
+          },
+          "speaker": {
+            "id": "Petambak anggota kelompok",
+            "en": "Pond farmer and group member"
+          }
+        }
+      }
     },
     {
       "id": "c06",
       "name": "Nelayan Kecil Sendang Biru",
       "region": "Malang, Jawa Timur",
       "focus": "nelayan_kecil",
-      "members": 176
+      "members": 176,
+      "profile": {
+        "foundedYear": 2012,
+        "tagline": {
+          "id": "Saling jaga di laut, saling bantu di darat.",
+          "en": "Watching out for each other at sea, helping each other ashore."
+        },
+        "summary": {
+          "id": "Nelayan sekoci dan perahu kecil di pantai selatan Jawa. Mereka berbagi informasi cuaca, membeli BBM bersama, dan menabung untuk masa paceklik.",
+          "en": "Small-boat fishers on Java's south coast. They share weather alerts, buy fuel together, and save for the lean season."
+        },
+        "activities": [
+          {
+            "id": "Berbagi kabar cuaca dan posisi melalui radio.",
+            "en": "Sharing weather and positions over the radio."
+          },
+          {
+            "id": "Mendaratkan ikan dengan ukuran layak tangkap.",
+            "en": "Landing only fish of a fair catch size."
+          },
+          {
+            "id": "Menabung bersama untuk musim ombak tinggi.",
+            "en": "Saving together for the high-wave season."
+          }
+        ],
+        "whyItMatters": {
+          "id": "Laut selatan berombak besar. Kebersamaan membuat nelayan lebih selamat dan tidak tergoda memakai alat tangkap merusak saat hasil sedang sepi.",
+          "en": "The southern sea is rough. Working together keeps fishers safer and less tempted to use destructive gear when catches are low."
+        },
+        "programs": [
+          {
+            "icon": "safety",
+            "name": {"id": "Radio dan Pelampung untuk Semua", "en": "Radios and Life Jackets for All"},
+            "benefit": {
+              "id": "Setiap perahu bisa meminta bantuan saat darurat.",
+              "en": "Every boat can call for help in an emergency."
+            }
+          },
+          {
+            "icon": "savings",
+            "name": {"id": "Tabungan Musim Paceklik", "en": "Lean Season Savings"},
+            "benefit": {
+              "id": "Keluarga nelayan tetap punya pegangan saat tidak melaut.",
+              "en": "Fishing families keep a cushion when boats stay ashore."
+            }
+          },
+          {
+            "icon": "fish",
+            "name": {"id": "Ukur Sebelum Daratkan", "en": "Measure Before Landing"},
+            "benefit": {
+              "id": "Ikan muda dilepas kembali agar sempat berkembang biak.",
+              "en": "Young fish are released so they can breed."
+            }
+          }
+        ],
+        "needs": ["peralatan", "pelatihan", "pendanaan"],
+        "story": {
+          "quote": {
+            "id": "Di laut kami tidak pernah berangkat sendirian. Kalau satu perahu kesulitan, yang lain pasti datang.",
+            "en": "Out at sea, we never go alone. If one boat is in trouble, the others always come."
+          },
+          "speaker": {
+            "id": "Nakhoda sekoci",
+            "en": "Small-boat skipper"
+          }
+        }
+      }
     }
   ]
 }
