@@ -128,6 +128,7 @@ class _ProjectDetailPageState extends State<ProjectDetailPage>
       );
     }
     final project = _project!;
+    final saved = SavedProjectsController.instance.isSaved(project.id);
     final lang = Localizations.localeOf(context).languageCode;
 
     return Scaffold(
@@ -135,18 +136,20 @@ class _ProjectDetailPageState extends State<ProjectDetailPage>
         headerSliverBuilder: (context, innerBoxIsScrolled) => [
           SliverAppBar(
             expandedHeight: 260,
+            leadingWidth: 80,
+            toolbarHeight: 64,
+            actionsPadding: const EdgeInsets.only(right: AppDimens.padding),
             pinned: true,
-            leading: _CircleAppBarButton(
+            leading: _GalleryButton(
               icon: Icons.arrow_back,
               tooltip: MaterialLocalizations.of(context).backButtonTooltip,
               onPressed: () =>
                   context.canPop() ? context.pop() : context.go('/explore'),
             ),
             actions: [
-              _CircleAppBarButton(
-                icon: SavedProjectsController.instance.isSaved(project.id)
-                    ? Icons.bookmark
-                    : Icons.bookmark_outline,
+              _GalleryButton(
+                tooltip: context.tr(saved ? 'p03_saved' : 'p03_save'),
+                icon: saved ? Icons.bookmark : Icons.bookmark_outline,
                 onPressed: () async {
                   final messenger = ScaffoldMessenger.of(context);
                   final failedLabel = context.tr('p03_save_failed');
@@ -164,7 +167,6 @@ class _ProjectDetailPageState extends State<ProjectDetailPage>
                   setState(() {});
                 },
               ),
-              const SizedBox(width: 8),
             ],
             // Title fades in only once the gallery starts scrolling away.
             title: AnimatedOpacity(
@@ -183,6 +185,8 @@ class _ProjectDetailPageState extends State<ProjectDetailPage>
             flexibleSpace: FlexibleSpaceBar(
               background: _Gallery(
                 colors: project.galleryColors,
+                cover: project.coverAsset,
+                title: project.title,
                 index: _galleryIndex,
                 onPageChanged: (i) => setState(() => _galleryIndex = i),
               ),
@@ -502,40 +506,72 @@ class _FundingCard extends StatelessWidget {
 class _Gallery extends StatelessWidget {
   const _Gallery({
     required this.colors,
+    required this.cover,
+    required this.title,
     required this.index,
     required this.onPageChanged,
   });
 
   final List<String> colors;
+  final String? cover;
+  final String title;
   final int index;
   final ValueChanged<int> onPageChanged;
 
   @override
   Widget build(BuildContext context) {
+    final count = colors.isEmpty ? 1 : colors.length;
+    final scheme = Theme.of(context).colorScheme;
+    Widget unavailable(int i) => DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: colors.isEmpty
+              ? [scheme.primary, scheme.secondary]
+              : [_hex(colors[i]), _hex(colors[(i + 1) % count])],
+        ),
+      ),
+      child: Center(
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.black54,
+            borderRadius: BorderRadius.circular(AppDimens.cardRadius),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.hide_image_outlined, color: Colors.white),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  context.tr('p16_image_unavailable'),
+                  style: const TextStyle(color: Colors.white, fontSize: 14),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
     return Stack(
       children: [
         PageView.builder(
-          itemCount: colors.length,
+          itemCount: count,
           onPageChanged: onPageChanged,
-          itemBuilder: (context, i) => Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  _hex(colors[i]),
-                  _hex(colors[(i + 1) % colors.length]),
-                ],
-              ),
-            ),
-            child: const Center(
-              child: Icon(
-                Icons.image_outlined,
-                size: 64,
-                color: Colors.white70,
-              ),
-            ),
-          ),
+          itemBuilder: (context, i) {
+            if (i != 0 || cover == null || cover!.isEmpty) {
+              return unavailable(i);
+            }
+            return Image.asset(
+              cover!,
+              semanticLabel: title,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => unavailable(i),
+            );
+          },
         ),
         // Photo counter (e.g. 1/3).
         Positioned(
@@ -544,11 +580,11 @@ class _Gallery extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.45),
+              color: Colors.black.withValues(alpha: 0.65),
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
-              '${index + 1}/${colors.length}',
+              '${index + 1}/$count',
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 12,
@@ -565,7 +601,7 @@ class _Gallery extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              for (var i = 0; i < colors.length; i++)
+              for (var i = 0; i < count; i++)
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
                   margin: const EdgeInsets.symmetric(horizontal: 3),
@@ -584,33 +620,30 @@ class _Gallery extends StatelessWidget {
   }
 }
 
-/// Circular icon button for the gallery app bar, with a translucent backdrop so
-/// it stays readable over the image.
-class _CircleAppBarButton extends StatelessWidget {
-  const _CircleAppBarButton({
+class _GalleryButton extends StatelessWidget {
+  const _GalleryButton({
     required this.icon,
     required this.onPressed,
-    this.tooltip,
+    required this.tooltip,
   });
 
   final IconData icon;
   final VoidCallback onPressed;
-  final String? tooltip;
+  final String tooltip;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.35),
-        shape: BoxShape.circle,
-      ),
+    final colors = Theme.of(context).colorScheme;
+    return Center(
       child: IconButton(
-        icon: Icon(icon, color: Colors.white),
+        style: IconButton.styleFrom(
+          backgroundColor: colors.surface,
+          foregroundColor: colors.onSurface,
+          fixedSize: const Size.square(48),
+        ),
+        icon: Icon(icon),
         onPressed: onPressed,
         tooltip: tooltip,
-        constraints: const BoxConstraints.tightFor(width: 40, height: 40),
-        padding: EdgeInsets.zero,
       ),
     );
   }

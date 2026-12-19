@@ -864,6 +864,21 @@ class _ExplorePageState extends State<ExplorePage> {
             const SizedBox(height: AppDimens.spacingLG),
             ..._interestDeck(context, forYou),
           ],
+          if (!_savedScope && _query.isEmpty && _category == 'semua')
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  exploreSectionHeader(
+                    context,
+                    context.tr('explore.conservation'),
+                  ),
+                  const SizedBox(height: 8),
+                  const _ConservationLinks(),
+                ],
+              ),
+            ),
           if (others.isNotEmpty) ...[
             const SizedBox(height: AppDimens.spacingLG),
             Padding(
@@ -929,6 +944,50 @@ class _ExplorePageState extends State<ExplorePage> {
       offline: _offline,
       tileProvider: widget.mapTileProvider,
       onOpenProject: (id) => context.push('/project/$id'),
+    );
+  }
+}
+
+class _ConservationLinks extends StatelessWidget {
+  const _ConservationLinks();
+
+  @override
+  Widget build(BuildContext context) {
+    final large = MediaQuery.textScalerOf(context).scale(14) > 21;
+    Widget link(IconData icon, String title, String path) => Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push(path),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Icon(icon, size: 20, color: context.colorScheme.primary),
+                const SizedBox(width: 8),
+                Expanded(child: Text(context.tr(title), style: Theme.of(context).textTheme.labelLarge)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final areas = link(Icons.waves, 'mpa_title', Routes.mpa);
+    final restoration = link(Icons.spa_outlined, 'restoration_title', Routes.restoration);
+    if (large) {
+      return Column(children: [areas, const SizedBox(height: 8), restoration]);
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: areas),
+          const SizedBox(width: 8),
+          Expanded(child: restoration),
+        ],
+      ),
     );
   }
 }

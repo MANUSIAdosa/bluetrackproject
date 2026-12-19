@@ -11,6 +11,8 @@ abstract final class Routes {
   static const explore = '/explore';
   static const impact = '/impact';
   static const monitoring = '/monitoring';
+  static const restoration = '/restoration';
+  static const mpa = '/mpa';
   static const notifications = '/notifications';
   static const learn = '/learn';
   static const profile = '/profile';
@@ -101,6 +103,8 @@ abstract final class Routes {
     explore,
     impact,
     monitoring,
+    restoration,
+    mpa,
     notifications,
     learn,
     profile,
