@@ -20,14 +20,16 @@ abstract interface class ImpactRepository {
 /// twelve months, the goal uses the latest row as its reference month, and
 /// both chart windows are filtered here.
 class MockImpactRepository implements ImpactRepository {
-  const MockImpactRepository();
+  const MockImpactRepository({this.profile = impactMockProfile});
+
+  final ImpactMockProfile profile;
 
   static const _fullAsset = 'assets/mock/impact.json';
   static const _partialAsset = 'assets/mock/impact_partial.json';
 
   @override
   Future<ImpactOverview> getOverview() async {
-    final asset = impactMockProfile == ImpactMockProfile.full
+    final asset = profile == ImpactMockProfile.full
         ? _fullAsset
         : _partialAsset;
     final raw = await rootBundle.loadString(asset);

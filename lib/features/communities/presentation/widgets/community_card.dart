@@ -25,23 +25,37 @@ abstract final class CommunityFocusStyle {
   };
 }
 
-ShapeBorder _cardShape(BuildContext context) => RoundedRectangleBorder(
-  borderRadius: BorderRadius.circular(AppDimens.cardRadius),
-  side: BorderSide(color: context.colorScheme.outlineVariant),
-);
+ShapeBorder _cardShape(BuildContext context, {bool highlighted = false}) =>
+    RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppDimens.cardRadius),
+      side: highlighted
+          ? BorderSide(color: context.colorScheme.primary, width: 2)
+          : BorderSide(color: context.colorScheme.outlineVariant),
+    );
 
-/// One community as a read-only ledger row: identity (focus tile, name,
-/// region) above its facts (focus badge, member count).
+/// One community as a ledger row: identity (focus tile, name, region) above
+/// its facts (focus badge, member count).
 ///
-/// Step 1 has no detail sheet, so the card carries no ripple or chevron: it
-/// never promises an action it cannot keep.
+/// With [onTap] the whole card opens the detail: ripple on press, a chevron
+/// that promises more, and a button role for screen readers. [highlighted]
+/// draws an ocean outline (Material animates the change) so the card whose
+/// detail is open, or was just closed, stays recognisable in the list.
 class CommunityCard extends StatelessWidget {
-  const CommunityCard({super.key, required this.community, this.query = ''});
+  const CommunityCard({
+    super.key,
+    required this.community,
+    this.query = '',
+    this.onTap,
+    this.highlighted = false,
+  });
 
   final Community community;
 
   /// Committed search text; matching parts of the name and region are marked.
   final String query;
+
+  final VoidCallback? onTap;
+  final bool highlighted;
 
   @override
   Widget build(BuildContext context) {
@@ -70,124 +84,154 @@ class CommunityCard extends StatelessWidget {
       margin: EdgeInsets.zero,
       elevation: 0,
       color: scheme.surface,
-      shape: _cardShape(context),
+      clipBehavior: Clip.antiAlias,
+      shape: _cardShape(context, highlighted: highlighted),
       child: Semantics(
         container: true,
+        button: onTap != null,
+        selected: highlighted,
+        onTapHint: onTap == null
+            ? null
+            : context.tr('community_card_open_hint'),
         label: context.tr('community_card_semantics', {
           'name': community.name,
           'region': community.region,
           'focus': focusLabel,
           'members': members,
         }),
-        child: ExcludeSemantics(
-          child: Padding(
-            padding: const EdgeInsets.all(AppDimens.padding),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _FocusTile(focus: community.focus),
-                    const SizedBox(width: AppDimens.spacingMD),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text.rich(
-                            TextSpan(
-                              children: _highlight(
-                                context,
-                                community.name,
-                                needle,
-                                nameStyle,
+        child: InkWell(
+          onTap: onTap,
+          // The card's own semantics above already describe the tap.
+          excludeFromSemantics: true,
+          child: ExcludeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.all(AppDimens.padding),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _FocusTile(focus: community.focus),
+                      const SizedBox(width: AppDimens.spacingMD),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text.rich(
+                              TextSpan(
+                                children: _highlight(
+                                  context,
+                                  community.name,
+                                  needle,
+                                  nameStyle,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: AppDimens.spacingXS),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.only(top: 1),
-                                child: Icon(
-                                  Icons.location_on_outlined,
-                                  size: 16,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                              const SizedBox(width: AppDimens.spacingXS),
-                              Expanded(
-                                child: Text.rich(
-                                  TextSpan(
-                                    children: _highlight(
-                                      context,
-                                      community.region,
-                                      needle,
-                                      regionStyle,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppDimens.spacingMD),
-                Divider(height: 1, thickness: 1, color: scheme.outlineVariant),
-                const SizedBox(height: AppDimens.spacingMD),
-                // Wrap, not Row: at 200% text the badge and the figure stack
-                // instead of overflowing.
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: AppDimens.spacingSM,
-                  runSpacing: AppDimens.spacingSM,
-                  children: [
-                    CommunityFocusBadge(focus: community.focus),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.groups_outlined,
-                          size: 16,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: AppDimens.spacingXS),
-                        // Flexible: at 200% text "128 anggota" may need a
-                        // second line instead of running past the card.
-                        Flexible(
-                          child: Text.rich(
-                            TextSpan(
+                            const SizedBox(height: AppDimens.spacingXS),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                TextSpan(
-                                  text: members,
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                    color: scheme.onSurface,
-                                    fontFeatures: const [
-                                      FontFeature.tabularFigures(),
-                                    ],
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 1),
+                                  child: Icon(
+                                    Icons.location_on_outlined,
+                                    size: 16,
+                                    color: scheme.onSurfaceVariant,
                                   ),
                                 ),
-                                TextSpan(
-                                  text: ' $membersUnit',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: scheme.onSurfaceVariant,
+                                const SizedBox(width: AppDimens.spacingXS),
+                                Expanded(
+                                  child: Text.rich(
+                                    TextSpan(
+                                      children: _highlight(
+                                        context,
+                                        community.region,
+                                        needle,
+                                        regionStyle,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
+                          ],
+                        ),
+                      ),
+                      if (onTap != null) ...[
+                        const SizedBox(width: AppDimens.spacingXS),
+                        // Centred on the 48dp focus tile, the chevron reads as
+                        // part of the identity row: "this opens".
+                        SizedBox(
+                          height: 48,
+                          child: Icon(
+                            Icons.chevron_right,
+                            color: highlighted
+                                ? scheme.primary
+                                : scheme.onSurfaceVariant,
                           ),
                         ),
                       ],
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                  const SizedBox(height: AppDimens.spacingMD),
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: scheme.outlineVariant,
+                  ),
+                  const SizedBox(height: AppDimens.spacingMD),
+                  // Wrap, not Row: at 200% text the badge and the figure stack
+                  // instead of overflowing.
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppDimens.spacingSM,
+                    runSpacing: AppDimens.spacingSM,
+                    children: [
+                      CommunityFocusBadge(focus: community.focus),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.groups_outlined,
+                            size: 16,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: AppDimens.spacingXS),
+                          // Flexible: at 200% text "128 anggota" may need a
+                          // second line instead of running past the card.
+                          Flexible(
+                            child: Text.rich(
+                              TextSpan(
+                                children: [
+                                  TextSpan(
+                                    text: members,
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w800,
+                                          color: scheme.onSurface,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                  ),
+                                  TextSpan(
+                                    text: ' $membersUnit',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

@@ -75,5 +75,70 @@ Community? _parseRow(Map<String, dynamic> row) {
     region: region,
     focus: focus,
     members: members.toInt(),
+    profile: _parseProfile(row['profile']),
   );
+}
+
+/// The detail is optional and parsed leniently: a malformed part drops only
+/// that part, never the community from the list.
+CommunityProfile? _parseProfile(Object? raw) {
+  if (raw is! Map<String, dynamic>) return null;
+
+  final activities = raw['activities'];
+  final programs = raw['programs'];
+  final needs = raw['needs'];
+  final story = raw['story'];
+  final founded = raw['foundedYear'];
+
+  CommunityStory? parsedStory;
+  if (story is Map<String, dynamic>) {
+    final quote = _parseText(story['quote']);
+    final speaker = _parseText(story['speaker']);
+    if (quote != null && speaker != null) {
+      parsedStory = CommunityStory(quote: quote, speaker: speaker);
+    }
+  }
+
+  return CommunityProfile(
+    foundedYear: founded is num ? founded.toInt() : null,
+    tagline: _parseText(raw['tagline']),
+    summary: _parseText(raw['summary']),
+    activities: [
+      if (activities is List)
+        for (final item in activities) ?_parseText(item),
+    ],
+    whyItMatters: _parseText(raw['whyItMatters']),
+    programs: [
+      if (programs is List)
+        for (final item in programs)
+          if (item is Map<String, dynamic>) ?_parseProgram(item),
+    ],
+    needs: [
+      if (needs is List)
+        for (final item in needs) ?CommunitySupportNeed.tryParse(item),
+    ],
+    story: parsedStory,
+  );
+}
+
+CommunityProgram? _parseProgram(Map<String, dynamic> raw) {
+  final name = _parseText(raw['name']);
+  final benefit = _parseText(raw['benefit']);
+  if (name == null || benefit == null) return null;
+  final icon = raw['icon'];
+  return CommunityProgram(
+    iconKey: icon is String ? icon : '',
+    name: name,
+    benefit: benefit,
+  );
+}
+
+/// Accepts `{"id": "...", "en": "..."}` or a plain Indonesian string.
+LocalizedText? _parseText(Object? raw) {
+  if (raw is String) return raw.trim().isEmpty ? null : LocalizedText(raw);
+  if (raw is! Map<String, dynamic>) return null;
+  final id = raw['id'];
+  if (id is! String || id.trim().isEmpty) return null;
+  final en = raw['en'];
+  return LocalizedText(id, en is String ? en : null);
 }
