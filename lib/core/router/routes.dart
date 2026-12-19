@@ -11,6 +11,10 @@ abstract final class Routes {
   static const explore = '/explore';
   static const impact = '/impact';
   static const monitoring = '/monitoring';
+  static const transparency = '/transparency';
+  static const disbursement = '$transparency/disbursements/:id';
+  static String disbursementUrl(String id) =>
+      '$transparency/disbursements/${Uri.encodeComponent(id)}';
   static const notifications = '/notifications';
   static const learn = '/learn';
   static const profile = '/profile';
@@ -101,6 +105,8 @@ abstract final class Routes {
     explore,
     impact,
     monitoring,
+    transparency,
+    disbursement,
     notifications,
     learn,
     profile,

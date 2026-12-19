@@ -672,6 +672,12 @@ const _communitiesItem = _ShortcutItem(
 
 const _otherItems = <_ShortcutItem>[
   _ShortcutItem(
+    id: 'profile-shortcut-transparency',
+    icon: Icons.account_balance_outlined,
+    labelKey: 'profile.shortcut.transparency',
+    route: Routes.transparency,
+  ),
+  _ShortcutItem(
     id: 'profile-shortcut-notifications',
     icon: Icons.notifications_outlined,
     labelKey: 'profile.shortcut.notifications',
