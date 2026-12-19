@@ -19,6 +19,8 @@ import '../../features/learn/presentation/learn_page.dart';
 import '../../features/legal/presentation/legal_page.dart';
 import '../../features/my_actions/presentation/my_actions_page.dart';
 import '../../features/monitoring/presentation/monitoring_page.dart';
+import '../../features/restoration/presentation/restoration_page.dart';
+import '../../features/mpa/presentation/mpa_page.dart';
 import '../../features/my_reports/presentation/my_report_detail_page.dart';
 import '../../features/my_reports/presentation/my_reports_page.dart';
 import '../../features/project/domain/report.dart';
@@ -111,6 +113,16 @@ GoRouter createRouter({required bool onboardingDone}) {
         path: Routes.monitoring,
         parentNavigatorKey: rootKey,
         builder: (context, state) => const MonitoringPage(),
+      ),
+      GoRoute(
+        path: Routes.restoration,
+        parentNavigatorKey: rootKey,
+        builder: (context, state) => const RestorationPage(),
+      ),
+      GoRoute(
+        path: Routes.mpa,
+        parentNavigatorKey: rootKey,
+        builder: (context, state) => const MpaPage(),
       ),
       GoRoute(
         path: Routes.transparency,

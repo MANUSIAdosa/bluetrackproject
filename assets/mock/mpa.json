@@ -1,0 +1,251 @@
+[
+  {
+    "id": "mpa01",
+    "name": "Teluk Nila",
+    "region": "Sulawesi Utara",
+    "lat": 1.6,
+    "lng": 124.7,
+    "areaKm2": 125.5,
+    "zoneType": "core",
+    "ecosystems": [
+      "terumbu_karang",
+      "lamun"
+    ],
+    "description": "Perairan dangkal di tepi teluk.",
+    "allowed": [
+      "Penelitian berizin"
+    ],
+    "prohibited": [
+      "Penangkapan ikan"
+    ],
+    "threats": [
+      "Jangkar kapal"
+    ],
+    "patrolStatus": "Rutin",
+    "projectIds": [
+      "p09"
+    ],
+    "healthScore": 82,
+    "healthTrend": "up",
+    "pressureLevel": "low",
+    "lastSurvey": "2026-10-10",
+    "descriptionEn": "Shallow waters along the bay.",
+    "allowedEn": [
+      "Licensed research"
+    ],
+    "prohibitedEn": [
+      "Fishing"
+    ],
+    "threatsEn": [
+      "Boat anchors"
+    ],
+    "patrolStatusEn": "Routine"
+  },
+  {
+    "id": "mpa02",
+    "name": "Muara Lembayung",
+    "region": "Kalimantan Timur",
+    "lat": -0.6,
+    "lng": 117.5,
+    "areaKm2": 84,
+    "zoneType": "limited",
+    "ecosystems": [
+      "mangrove"
+    ],
+    "description": "Hutan bakau di sepanjang muara.",
+    "allowed": [
+      "Susur sungai berpemandu"
+    ],
+    "prohibited": [
+      "Penebangan bakau"
+    ],
+    "threats": [
+      "Alih fungsi lahan"
+    ],
+    "patrolStatus": "Berkala",
+    "projectIds": [
+      "p11"
+    ],
+    "healthScore": 49,
+    "healthTrend": "down",
+    "pressureLevel": "high",
+    "lastSurvey": "2026-10-11",
+    "descriptionEn": "A mangrove forest along the estuary.",
+    "allowedEn": [
+      "Guided river tours"
+    ],
+    "prohibitedEn": [
+      "Mangrove logging"
+    ],
+    "threatsEn": [
+      "Land conversion"
+    ],
+    "patrolStatusEn": "Periodic"
+  },
+  {
+    "id": "mpa03",
+    "name": "Selat Ranu",
+    "region": "Kepulauan Riau",
+    "lat": 1.1,
+    "lng": 104.5,
+    "areaKm2": 96.5,
+    "zoneType": "fishing",
+    "ecosystems": [
+      "lamun",
+      "mangrove"
+    ],
+    "description": "Padang lamun di sisi selat.",
+    "allowed": [
+      "Pancing ulur"
+    ],
+    "prohibited": [
+      "Pukat dasar"
+    ],
+    "threats": [
+      "Sedimentasi"
+    ],
+    "patrolStatus": "Rutin",
+    "projectIds": [
+      "p15"
+    ],
+    "healthScore": 68,
+    "healthTrend": "stable",
+    "pressureLevel": "medium",
+    "lastSurvey": "2026-10-12",
+    "descriptionEn": "Seagrass beds along the strait.",
+    "allowedEn": [
+      "Handline fishing"
+    ],
+    "prohibitedEn": [
+      "Bottom trawling"
+    ],
+    "threatsEn": [
+      "Sedimentation"
+    ],
+    "patrolStatusEn": "Routine"
+  },
+  {
+    "id": "mpa04",
+    "name": "Gosong Arunika",
+    "region": "Jawa Tengah",
+    "lat": -5.8,
+    "lng": 110.4,
+    "areaKm2": 42,
+    "zoneType": "limited",
+    "ecosystems": [
+      "terumbu_karang"
+    ],
+    "description": "Gugusan karang dekat pesisir.",
+    "allowed": [
+      "Snorkeling berpemandu"
+    ],
+    "prohibited": [
+      "Pengambilan karang"
+    ],
+    "threats": [
+      "Sampah laut"
+    ],
+    "patrolStatus": "Berkala",
+    "projectIds": [
+      "p10"
+    ],
+    "healthScore": 50,
+    "healthTrend": "up",
+    "pressureLevel": "medium",
+    "lastSurvey": "2026-10-13",
+    "descriptionEn": "A cluster of nearshore reefs.",
+    "allowedEn": [
+      "Guided snorkeling"
+    ],
+    "prohibitedEn": [
+      "Coral removal"
+    ],
+    "threatsEn": [
+      "Marine litter"
+    ],
+    "patrolStatusEn": "Periodic"
+  },
+  {
+    "id": "mpa05",
+    "name": "Pulau Embun",
+    "region": "Kepulauan Riau",
+    "lat": 3.2,
+    "lng": 106.3,
+    "areaKm2": 72,
+    "zoneType": "core",
+    "ecosystems": [
+      "lamun"
+    ],
+    "description": "Habitat biota di padang lamun.",
+    "allowed": [
+      "Pemantauan berizin"
+    ],
+    "prohibited": [
+      "Wisata perahu"
+    ],
+    "threats": [
+      "Lalu lintas kapal"
+    ],
+    "patrolStatus": "Rutin",
+    "projectIds": [
+      "p05"
+    ],
+    "healthScore": 70,
+    "healthTrend": "stable",
+    "pressureLevel": "low",
+    "lastSurvey": "2026-10-14",
+    "descriptionEn": "A marine habitat in seagrass beds.",
+    "allowedEn": [
+      "Licensed monitoring"
+    ],
+    "prohibitedEn": [
+      "Boat tours"
+    ],
+    "threatsEn": [
+      "Boat traffic"
+    ],
+    "patrolStatusEn": "Routine"
+  },
+  {
+    "id": "mpa06",
+    "name": "Teluk Seroja",
+    "region": "Sulawesi Utara",
+    "lat": 1.4,
+    "lng": 124.6,
+    "areaKm2": 180,
+    "zoneType": "fishing",
+    "ecosystems": [
+      "mangrove",
+      "terumbu_karang"
+    ],
+    "description": "Teluk dengan bakau dan karang tepi.",
+    "allowed": [
+      "Perikanan tradisional"
+    ],
+    "prohibited": [
+      "Penggunaan bahan peledak"
+    ],
+    "threats": [
+      "Penangkapan berlebih"
+    ],
+    "patrolStatus": "Berkala",
+    "projectIds": [
+      "p09"
+    ],
+    "healthScore": 41,
+    "healthTrend": "down",
+    "pressureLevel": "high",
+    "lastSurvey": "2026-10-15",
+    "descriptionEn": "A bay with mangroves and fringing reefs.",
+    "allowedEn": [
+      "Traditional fishing"
+    ],
+    "prohibitedEn": [
+      "Blast fishing"
+    ],
+    "threatsEn": [
+      "Overfishing"
+    ],
+    "patrolStatusEn": "Periodic"
+  }
+]

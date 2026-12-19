@@ -1,0 +1,190 @@
+[
+  {
+    "id": "rest-mangrove",
+    "ecosystem": "mangrove",
+    "target": 5000,
+    "achieved": 3600,
+    "unit": "seedlings",
+    "survivalRate": 87,
+    "conditionSeries": [
+      32,
+      33,
+      35,
+      39,
+      42,
+      45,
+      44,
+      49,
+      52,
+      54,
+      58,
+      61
+    ],
+    "startMonth": "2026-01",
+    "milestones": [
+      {
+        "date": "2026-01-10",
+        "id": "Survei kondisi awal",
+        "en": "Baseline survey",
+        "done": true
+      },
+      {
+        "date": "2026-03-10",
+        "id": "Penanaman bibit mangrove",
+        "en": "Mangrove planting",
+        "done": true
+      },
+      {
+        "date": "2026-06-10",
+        "id": "Pemantauan tingkat hidup",
+        "en": "Survival monitoring",
+        "done": true
+      },
+      {
+        "date": "2026-09-10",
+        "id": "Pengukuran tutupan",
+        "en": "Cover assessment",
+        "done": true
+      },
+      {
+        "date": "2026-12-10",
+        "id": "Evaluasi akhir tahun",
+        "en": "Year-end review",
+        "done": false
+      }
+    ],
+    "beforePhoto": null,
+    "afterPhoto": null,
+    "verified": true,
+    "projectIds": [
+      "p03",
+      "p11"
+    ]
+  },
+  {
+    "id": "rest-coral",
+    "ecosystem": "coral",
+    "target": 1200,
+    "achieved": 780,
+    "unit": "fragments",
+    "survivalRate": 81,
+    "conditionSeries": [
+      21,
+      23,
+      25,
+      27,
+      28,
+      32,
+      34,
+      33,
+      36,
+      39,
+      41,
+      45
+    ],
+    "startMonth": "2026-01",
+    "milestones": [
+      {
+        "date": "2026-01-11",
+        "id": "Survei kondisi awal",
+        "en": "Baseline survey",
+        "done": true
+      },
+      {
+        "date": "2026-03-11",
+        "id": "Transplantasi fragmen karang",
+        "en": "Coral transplantation",
+        "done": true
+      },
+      {
+        "date": "2026-06-11",
+        "id": "Pemantauan tingkat hidup",
+        "en": "Survival monitoring",
+        "done": true
+      },
+      {
+        "date": "2026-09-11",
+        "id": "Pengukuran tutupan",
+        "en": "Cover assessment",
+        "done": true
+      },
+      {
+        "date": "2026-12-11",
+        "id": "Evaluasi akhir tahun",
+        "en": "Year-end review",
+        "done": false
+      }
+    ],
+    "beforePhoto": null,
+    "afterPhoto": null,
+    "verified": true,
+    "projectIds": [
+      "p02",
+      "p09",
+      "p10"
+    ]
+  },
+  {
+    "id": "rest-seagrass",
+    "ecosystem": "seagrass",
+    "target": 800,
+    "achieved": 416,
+    "unit": "m²",
+    "survivalRate": 76,
+    "conditionSeries": [
+      17,
+      18,
+      19,
+      22,
+      25,
+      24,
+      26,
+      28,
+      29,
+      33,
+      35,
+      38
+    ],
+    "startMonth": "2026-01",
+    "milestones": [
+      {
+        "date": "2026-01-12",
+        "id": "Survei kondisi awal",
+        "en": "Baseline survey",
+        "done": true
+      },
+      {
+        "date": "2026-03-12",
+        "id": "Penanaman tunas lamun",
+        "en": "Seagrass planting",
+        "done": true
+      },
+      {
+        "date": "2026-06-12",
+        "id": "Pemantauan tingkat hidup",
+        "en": "Survival monitoring",
+        "done": true
+      },
+      {
+        "date": "2026-09-12",
+        "id": "Pengukuran tutupan",
+        "en": "Cover assessment",
+        "done": true
+      },
+      {
+        "date": "2026-12-12",
+        "id": "Evaluasi akhir tahun",
+        "en": "Year-end review",
+        "done": false
+      }
+    ],
+    "beforePhoto": null,
+    "afterPhoto": null,
+    "verified": false,
+    "projectIds": [
+      "p05",
+      "p14",
+      "p15"
+    ]
+  }
+]
