@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import 'package:hive/hive.dart';
 
 import 'package:blue_track/app/app.dart';
+import 'package:blue_track/core/router/routes.dart';
+import 'package:blue_track/features/transparency/presentation/disbursement_detail_page.dart';
 import 'package:blue_track/features/actions/presentation/action_detail_page.dart';
 import 'package:blue_track/features/actions/presentation/actions_page.dart';
 import 'package:blue_track/features/explore/presentation/explore_page.dart';
@@ -57,6 +59,22 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
   }
+
+  testWidgets('public disbursement links resolve by id without extras', (
+    tester,
+  ) async {
+    await pumpApp(tester, onboardingDone: true);
+    final url = Routes.disbursementUrl('dis001');
+    expect(Routes.isKnown(url), isTrue);
+    await navigation(tester, routerContextOf(tester, ExplorePage), url);
+    expect(find.text('Patroli dan penjagaan sarang'), findsOneWidget);
+    await navigation(
+      tester,
+      routerContextOf(tester, DisbursementDetailPage),
+      Routes.disbursementUrl('unknown'),
+    );
+    expect(find.text('Penyaluran tidak ditemukan.'), findsOneWidget);
+  });
 
   testWidgets(
     'onboarding not done: any other location is redirected to /onboarding',

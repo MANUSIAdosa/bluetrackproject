@@ -1,11 +1,5 @@
 /// Status of a single conservation fund disbursement.
-enum DisbursementStatus {
-  disalurkan,
-  menunggu;
-
-  static DisbursementStatus fromJson(String raw) =>
-      raw == 'disalurkan' ? DisbursementStatus.disalurkan : DisbursementStatus.menunggu;
-}
+enum DisbursementStatus { disalurkan, menunggu }
 
 /// One public disbursement record from `assets/mock/disbursements.json`.
 class Disbursement {
@@ -18,6 +12,7 @@ class Disbursement {
     required this.dueDate,
     required this.executor,
     required this.proofPhoto,
+    this.activityPhoto = '',
   });
 
   final String id;
@@ -28,20 +23,45 @@ class Disbursement {
   final DateTime dueDate;
   final String executor;
   final String proofPhoto;
+  final String activityPhoto;
 
   bool get isDisbursed => status == DisbursementStatus.disalurkan;
 
   factory Disbursement.fromJson(Map<String, dynamic> json) {
+    String requiredText(String key) {
+      final value = json[key];
+      if (value is! String || value.trim().isEmpty) throw FormatException(key);
+      return value.trim();
+    }
+
+    final amount = json['amount'];
+    if (amount is! int || amount <= 0) throw const FormatException('amount');
+    final rawDate = requiredText('dueDate');
+    final date = DateTime.parse(rawDate);
+    // DateTime.parse normalizes impossible dates such as 31 February.
+    final canonical = date.toIso8601String();
+    if (rawDate != canonical &&
+        rawDate != canonical.replaceFirst('.000', '') &&
+        rawDate != canonical.split('T').first) {
+      throw const FormatException('dueDate');
+    }
+    final status = DisbursementStatus.values.byName(requiredText('status'));
+    final proof = (json['proofPhoto'] as String? ?? '').trim();
     return Disbursement(
-      id: json['id'] as String? ?? '',
-      locationId: json['locationId'] as String? ?? '',
-      category: json['category'] as String? ?? '',
-      amount: (json['amount'] as num?)?.toInt() ?? 0,
-      status: DisbursementStatus.fromJson(json['status'] as String? ?? ''),
-      dueDate: DateTime.tryParse(json['dueDate'] as String? ?? '') ??
-          DateTime.utc(2026),
-      executor: json['executor'] as String? ?? '',
-      proofPhoto: json['proofPhoto'] as String? ?? '',
+      id: requiredText('id'),
+      locationId: requiredText('locationId'),
+      category: requiredText('category'),
+      amount: amount,
+      status: status,
+      dueDate: date,
+      executor: requiredText('executor'),
+      activityPhoto: (json['activityPhoto'] as String? ?? '').trim(),
+      // The shared mock ledger uses generic report illustrations, not evidence.
+      proofPhoto:
+          status == DisbursementStatus.disalurkan &&
+              !proof.startsWith('assets/mock/report_photo_')
+          ? proof
+          : '',
     );
   }
 }

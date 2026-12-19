@@ -33,6 +33,7 @@ import '../../features/settings/presentation/delete_account_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
 import '../../features/shell/app_shell.dart';
 import '../../features/support/presentation/donation_trace_page.dart';
+import '../../features/transparency/presentation/disbursement_detail_page.dart';
 import '../../features/transparency/presentation/transparency_page.dart';
 
 /// Centralized router.
@@ -115,6 +116,11 @@ GoRouter createRouter({required bool onboardingDone}) {
         path: Routes.transparency,
         parentNavigatorKey: rootKey,
         builder: (context, state) => const TransparencyPage(),
+      ),
+      GoRoute(
+        path: Routes.disbursement,
+        parentNavigatorKey: rootKey,
+        builder: DisbursementDetailPage.fromRoute,
       ),
       GoRoute(
         path: Routes.donatePlatform,

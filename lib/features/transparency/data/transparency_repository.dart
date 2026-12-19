@@ -2,7 +2,32 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
+import '../../../core/config/app_config.dart';
 import '../domain/disbursement.dart';
+
+/// Holds session-scoped Fund B (Kantong B) platform contributions so
+/// returning to [TransparencyPage] immediately reflects the new total.
+class PlatformDonationStore {
+  PlatformDonationStore._();
+
+  static final PlatformDonationStore instance = PlatformDonationStore._();
+
+  int _totalAdded = 0;
+
+  int get totalAdded => _totalAdded;
+
+  // Keep rupiah totals exact on Flutter web as well as native platforms.
+  bool canRecord(int amount) =>
+      amount >= AppConfig.minDonationAmount &&
+      amount <= 0x1fffffffffffff - AppConfig.mockFundBTotal - _totalAdded;
+
+  void recordContribution(int amount) {
+    if (!canRecord(amount)) throw ArgumentError.value(amount);
+    _totalAdded += amount;
+  }
+
+  void reset() => _totalAdded = 0;
+}
 
 /// Public transparency data source (P07).
 abstract interface class TransparencyRepository {
@@ -16,23 +41,23 @@ class MockTransparencyRepository implements TransparencyRepository {
 
   final String assetPath;
 
-  // Mock Fund B (platform operational) totals kept separate from Fund A
-  // project disbursements.
-  static const int _mockFundBTotal = 18500000;
-  static const int _mockFundBAllocated = 12400000;
-
   @override
   Future<TransparencyOverview> loadOverview() async {
     final raw = await rootBundle.loadString(assetPath);
     final decoded = jsonDecode(raw) as List<dynamic>;
-    final items = decoded
-        .map((e) => Disbursement.fromJson(e as Map<String, dynamic>))
-        .toList()
-      ..sort((a, b) => b.dueDate.compareTo(a.dueDate));
+    final items =
+        decoded
+            .map((e) => Disbursement.fromJson(e as Map<String, dynamic>))
+            .toList()
+          ..sort((a, b) => b.dueDate.compareTo(a.dueDate));
 
     var disbursed = 0;
     var pending = 0;
+    final ids = <String>{};
     for (final item in items) {
+      if (!ids.add(item.id)) {
+        throw const FormatException('Duplicate disbursement');
+      }
       if (item.isDisbursed) {
         disbursed += item.amount;
       } else {
@@ -44,8 +69,9 @@ class MockTransparencyRepository implements TransparencyRepository {
       disbursements: items,
       fundADisbursed: disbursed,
       fundAPending: pending,
-      fundBTotal: _mockFundBTotal,
-      fundBAllocated: _mockFundBAllocated,
+      fundBTotal:
+          AppConfig.mockFundBTotal + PlatformDonationStore.instance.totalAdded,
+      fundBAllocated: AppConfig.mockFundBAllocated,
     );
   }
 }

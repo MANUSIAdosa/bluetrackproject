@@ -48,6 +48,8 @@ abstract final class AppConfig {
   // "dukungan" wording belongs to the part that revises the donate UI.
   /// Minimal amount for a donation, in rupiah (no decimals) — minimum dukungan.
   static const int minDonationAmount = 10000;
+  static const int mockFundBTotal = 18500000;
+  static const int mockFundBAllocated = 12400000;
 
   static const List<int> donationPresets = [25000, 50000, 100000, 250000];
 
