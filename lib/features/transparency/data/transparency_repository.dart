@@ -19,7 +19,8 @@ class PlatformDonationStore {
   // Keep rupiah totals exact on Flutter web as well as native platforms.
   bool canRecord(int amount) =>
       amount >= AppConfig.minDonationAmount &&
-      amount <= 0x1fffffffffffff - AppConfig.mockFundBTotal - _totalAdded;
+      amount <=
+          AppConfig.maxRupiahTotal - AppConfig.mockFundBTotal - _totalAdded;
 
   void recordContribution(int amount) {
     if (!canRecord(amount)) throw ArgumentError.value(amount);

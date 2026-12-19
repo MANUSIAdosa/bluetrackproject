@@ -24,6 +24,7 @@ class DonatePlatformPage extends StatefulWidget {
 
 class _DonatePlatformPageState extends State<DonatePlatformPage> {
   static final RegExp _digits = RegExp(r'^\d+$');
+  static final RegExp _groupedDigits = RegExp(r'^\d{1,3}(\.\d{3})+$');
 
   final _customController = TextEditingController();
   int? _selectedPreset = AppConfig.donationPresets[1];
@@ -42,7 +43,10 @@ class _DonatePlatformPageState extends State<DonatePlatformPage> {
   int get _resolvedAmount {
     if (_selectedPreset != null) return _selectedPreset!;
     final raw = _customController.text.trim();
-    return _digits.hasMatch(raw) ? int.tryParse(raw) ?? 0 : 0;
+    final normalized = _groupedDigits.hasMatch(raw)
+        ? raw.replaceAll('.', '')
+        : raw;
+    return _digits.hasMatch(normalized) ? int.tryParse(normalized) ?? 0 : 0;
   }
 
   String _frequencyLabel(BuildContext context, {bool? monthly}) => context.tr(
@@ -71,7 +75,7 @@ class _DonatePlatformPageState extends State<DonatePlatformPage> {
       _showAmountError = false;
       _submitting = true;
     });
-    await Future<void>.delayed(const Duration(milliseconds: 250));
+    await Future<void>.delayed(AppConfig.supportSubmitDelay);
     if (!mounted) return;
     PlatformDonationStore.instance.recordContribution(amount);
     setState(() {
@@ -170,7 +174,8 @@ class _DonatePlatformPageState extends State<DonatePlatformPage> {
                                     label: context.tr(
                                       'donatePlatform.backToTransparency',
                                     ),
-                                    onPressed: _back,
+                                    onPressed: () =>
+                                        context.go(Routes.transparency),
                                   ),
                                 ],
                               ),

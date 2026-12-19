@@ -478,20 +478,22 @@ void main() {
     await tester.pumpAndSettle();
 
     // Returning refreshes Kantong B total (18.500.000 + default preset 50.000)
+    await tester.tap(find.text('Kantong B'));
+    await tester.pumpAndSettle();
+    final updatedFundBList = find
+        .descendant(
+          of: find.byType(ListView).last,
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    expect(find.text('Rp6.150.000'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Rp18.550.000'),
-      -120,
-      scrollable: fundBList,
+      120,
+      scrollable: updatedFundBList,
     );
     await tester.pumpAndSettle();
     expect(find.text('Rp18.550.000'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Rp6.150.000'),
-      -120,
-      scrollable: fundBList,
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Rp6.150.000'), findsOneWidget);
     await tester.tap(find.text('Kantong A'));
     await tester.pumpAndSettle();
     expect(find.text('Rp9.000.000'), findsOneWidget);

@@ -95,13 +95,13 @@ void main() {
   ) async {
     await tester.pumpWidget(wrapPage(const TransparencyPage()));
     await tester.pumpAndSettle();
-    expect(find.text('Transparansi'), findsWidgets);
+    expect(find.text('Transparansi Publik'), findsWidgets);
 
     await tester.pumpWidget(
       wrapPage(const TransparencyPage(), locale: const Locale('en')),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Transparency'), findsWidgets);
+    expect(find.text('Public Transparency'), findsWidgets);
   });
 
   test('description keys resolve in every supported locale', () {

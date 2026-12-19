@@ -34,6 +34,13 @@ class Disbursement {
       return value.trim();
     }
 
+    String optionalText(String key) {
+      final value = json[key];
+      if (value == null) return '';
+      if (value is! String) throw FormatException(key);
+      return value.trim();
+    }
+
     final amount = json['amount'];
     if (amount is! int || amount <= 0) throw const FormatException('amount');
     final rawDate = requiredText('dueDate');
@@ -46,7 +53,7 @@ class Disbursement {
       throw const FormatException('dueDate');
     }
     final status = DisbursementStatus.values.byName(requiredText('status'));
-    final proof = (json['proofPhoto'] as String? ?? '').trim();
+    final proof = optionalText('proofPhoto');
     return Disbursement(
       id: requiredText('id'),
       locationId: requiredText('locationId'),
@@ -55,7 +62,7 @@ class Disbursement {
       status: status,
       dueDate: date,
       executor: requiredText('executor'),
-      activityPhoto: (json['activityPhoto'] as String? ?? '').trim(),
+      activityPhoto: optionalText('activityPhoto'),
       // The shared mock ledger uses generic report illustrations, not evidence.
       proofPhoto:
           status == DisbursementStatus.disalurkan &&

@@ -18,7 +18,8 @@ abstract final class AppConfig {
       'notification_action_reminders';
   static const String notificationProjectUpdatesKey =
       'notification_project_updates';
-  static const String notificationReportStatusKey = 'notification_report_status';
+  static const String notificationReportStatusKey =
+      'notification_report_status';
 
   // --- Onboarding ---------------------------------------------------------
   // TODO(P01-part-4): the five interest IDs are the revised set
@@ -50,6 +51,8 @@ abstract final class AppConfig {
   static const int minDonationAmount = 10000;
   static const int mockFundBTotal = 18500000;
   static const int mockFundBAllocated = 12400000;
+  static const int maxRupiahTotal = 0x1fffffffffffff;
+  static const Duration supportSubmitDelay = Duration(milliseconds: 250);
 
   static const List<int> donationPresets = [25000, 50000, 100000, 250000];
 
