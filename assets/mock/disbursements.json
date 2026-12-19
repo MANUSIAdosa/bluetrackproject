@@ -1,62 +1,68 @@
 [
   {
     "id": "dis001",
+    "activityPhoto": "assets/images/transparency/patrol.jpg",
     "locationId": "p01",
     "category": "Patroli dan penjagaan sarang",
     "amount": 6000000,
     "status": "disalurkan",
     "dueDate": "2026-10-05T08:00:00Z",
     "executor": "Yayasan Laut Biru",
-    "proofPhoto": "assets/mock/report_photo_wildlife.png"
+    "proofPhoto": "assets/images/transparency/proof_nest.jpg"
   },
   {
     "id": "dis002",
+    "activityPhoto": "assets/images/transparency/training.jpg",
     "locationId": "p01",
     "category": "Pelatihan relawan lokal",
     "amount": 4500000,
     "status": "disalurkan",
     "dueDate": "2026-09-12T09:00:00Z",
     "executor": "Yayasan Laut Biru",
-    "proofPhoto": "assets/mock/report_photo_marine_debris.png"
+    "proofPhoto": ""
   },
   {
     "id": "dis003",
+    "activityPhoto": "assets/images/transparency/tagging.jpg",
     "locationId": "p01",
     "category": "Peralatan penandaan dan pencatatan",
     "amount": 3000000,
     "status": "menunggu",
     "dueDate": "2026-11-10T07:00:00Z",
     "executor": "Yayasan Laut Biru",
-    "proofPhoto": "assets/mock/report_photo_wildlife.png"
+    "proofPhoto": ""
   },
   {
     "id": "dis004",
+    "activityPhoto": "assets/images/transparency/volunteers.jpg",
     "locationId": "p06",
     "category": "Pelatihan relawan lokal",
     "amount": 2000000,
     "status": "disalurkan",
     "dueDate": "2026-10-22T07:30:00Z",
     "executor": "Konsorsium Pesisir Hijau",
-    "proofPhoto": "assets/mock/report_photo_mangrove.png"
+    "proofPhoto": "assets/images/transparency/proof_mangrove.jpg"
   },
   {
     "id": "dis005",
+    "activityPhoto": "assets/images/transparency/monitoring.jpg",
     "locationId": "p06",
     "category": "Pelaporan dan monitoring",
     "amount": 800000,
     "status": "menunggu",
     "dueDate": "2026-11-06T06:00:00Z",
     "executor": "Konsorsium Pesisir Hijau",
-    "proofPhoto": "assets/mock/report_photo_coral_reef.png"
+    "proofPhoto": ""
   },
   {
     "id": "dis006",
+    "activityPhoto": "assets/images/transparency/nest.jpg",
     "locationId": "p08",
     "category": "Patroli dan penjagaan sarang",
     "amount": 3000000,
     "status": "disalurkan",
     "dueDate": "2026-08-20T05:00:00Z",
     "executor": "Yayasan Laut Biru",
-    "proofPhoto": "assets/mock/report_photo_wildlife.png"
+    "proofPhoto": ""
   }
 ]

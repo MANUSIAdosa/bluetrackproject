@@ -150,6 +150,14 @@ class _ZoomablePhotoViewerState extends State<ZoomablePhotoViewer> {
                   IconButton(
                     onPressed: _close,
                     tooltip: widget.closeLabel,
+                    style: IconButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      foregroundColor: AppColors.surface,
+                      side: BorderSide.none,
+                      shape: const CircleBorder(),
+                      minimumSize: const Size.square(48),
+                      maximumSize: const Size.square(48),
+                    ),
                     icon: const Icon(Icons.close, color: AppColors.surface),
                     constraints: const BoxConstraints.tightFor(
                       width: 48,

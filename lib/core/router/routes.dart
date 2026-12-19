@@ -13,6 +13,10 @@ abstract final class Routes {
   static const monitoring = '/monitoring';
   static const restoration = '/restoration';
   static const mpa = '/mpa';
+  static const transparency = '/transparency';
+  static const disbursement = '$transparency/disbursements/:id';
+  static String disbursementUrl(String id) =>
+      '$transparency/disbursements/${Uri.encodeComponent(id)}';
   static const notifications = '/notifications';
   static const learn = '/learn';
   static const profile = '/profile';
@@ -105,6 +109,8 @@ abstract final class Routes {
     monitoring,
     restoration,
     mpa,
+    transparency,
+    disbursement,
     notifications,
     learn,
     profile,
