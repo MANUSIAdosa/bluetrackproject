@@ -1,7 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/community_repository.dart';
+import '../../explore/data/project_repository.dart';
+import '../../explore/domain/project.dart';
+import '../../organization/data/organization_repository.dart';
+import '../../organization/domain/organization.dart';
+import '../../repositories.dart';
 import '../domain/community.dart';
+import '../domain/community_links.dart';
 
 /// Komunitas Pesisir state (Riverpod 3).
 ///
@@ -62,3 +68,46 @@ final filteredCommunitiesProvider =
             (all) => filterCommunities(all, query: query, focus: focus),
           );
     });
+
+// --- Step 3: accompanying organization and related projects ----------------
+
+/// The app's existing organization data (P05), bound here so tests can swap
+/// in an in-memory source.
+final communityOrganizationRepositoryProvider =
+    Provider<OrganizationRepository>((ref) => Repositories.organizations);
+
+/// The app's existing project data (P03/P04).
+final communityProjectRepositoryProvider = Provider<ProjectRepository>(
+  (ref) => Repositories.projects,
+);
+
+/// Resolves one community's `orgId` and `projectIds` against the app data.
+///
+/// Keyed by the [Community] instance from [communitiesProvider], so the sheet
+/// and its retry read the same entry. Only listed ids are shown, in their
+/// order and capped at [communityRelatedProjectLimit]; an unknown id is
+/// skipped rather than replaced, so a project never appears under the wrong
+/// community. Both sources are bundled assets, so this works offline.
+final communityLinksProvider = FutureProvider.autoDispose
+    .family<CommunityLinks, Community>((ref, community) async {
+      final organizations = ref.watch(communityOrganizationRepositoryProvider);
+      final projectRepository = ref.watch(communityProjectRepositoryProvider);
+
+      // Both reads start before either is awaited.
+      final orgId = community.orgId;
+      final organizationFuture = orgId == null
+          ? Future<Organization?>.value()
+          : organizations.getById(orgId);
+      final projectsFuture = Future.wait(
+        community.projectIds.map(projectRepository.getProjectById),
+      );
+
+      final organization = await organizationFuture;
+      final projects = <Project>[
+        for (final project in await projectsFuture) ?project,
+      ];
+      return CommunityLinks(
+        organization: organization,
+        projects: projects.take(communityRelatedProjectLimit).toList(),
+      );
+    }, retry: (_, _) => null);

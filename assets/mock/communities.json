@@ -2,6 +2,8 @@
   "communities": [
     {
       "id": "c01",
+      "orgId": "o01",
+      "projectIds": ["p10", "p02", "p14"],
       "name": "Nelayan Tradisional Tanjung Harapan",
       "region": "Lombok Timur, Nusa Tenggara Barat",
       "focus": "nelayan_kecil",
@@ -75,6 +77,8 @@
     },
     {
       "id": "c02",
+      "orgId": "o03",
+      "projectIds": ["p11", "p03"],
       "name": "Penjaga Bakau Teluk Benoa",
       "region": "Denpasar, Bali",
       "focus": "pengelola_mangrove",
@@ -148,6 +152,8 @@
     },
     {
       "id": "c03",
+      "orgId": "o01",
+      "projectIds": ["p05", "p15"],
       "name": "Kelompok Rumput Laut Nusa Lembongan",
       "region": "Klungkung, Bali",
       "focus": "budidaya_rumput_laut",
@@ -213,6 +219,8 @@
     },
     {
       "id": "c04",
+      "orgId": "o04",
+      "projectIds": ["p09", "p13", "p12"],
       "name": "Pesona Bahari Wakatobi",
       "region": "Wakatobi, Sulawesi Tenggara",
       "focus": "ekowisata",
@@ -286,6 +294,8 @@
     },
     {
       "id": "c05",
+      "orgId": "o02",
+      "projectIds": ["p03", "p06"],
       "name": "Mangrove Lestari Pesisir Demak",
       "region": "Demak, Jawa Tengah",
       "focus": "pengelola_mangrove",
@@ -351,6 +361,8 @@
     },
     {
       "id": "c06",
+      "orgId": "o05",
+      "projectIds": ["p01", "p08"],
       "name": "Nelayan Kecil Sendang Biru",
       "region": "Malang, Jawa Timur",
       "focus": "nelayan_kecil",

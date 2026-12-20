@@ -35,6 +35,8 @@ class Community {
     required this.focus,
     required this.members,
     this.profile,
+    this.orgId,
+    this.projectIds = const [],
   });
 
   final String id;
@@ -48,6 +50,16 @@ class Community {
   /// Story shown in the detail sheet (step 2). Null when the mock row has
   /// none; the sheet then shows the identity alone.
   final CommunityProfile? profile;
+
+  /// The accompanying organization (`organizations.json` id), step 3.
+  final String? orgId;
+
+  /// Related projects (`projects.json` ids) in display order, step 3. The
+  /// first one that resolves is the target of the support button.
+  final List<String> projectIds;
+
+  /// True when the sheet has an organization or projects to show.
+  bool get hasLinks => orgId != null || projectIds.isNotEmpty;
 }
 
 /// Mock copy in both app languages. Indonesian is required; English falls

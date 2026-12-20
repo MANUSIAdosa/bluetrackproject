@@ -455,4 +455,114 @@ void main() {
 
     expect(tester.takeException(), isNull);
   });
+
+  group('gerbang Komunitas Pesisir di baris tab', () {
+    Future<GoRouter> pumpGate(
+      WidgetTester tester, {
+      required double width,
+      double textScale = 1,
+    }) async {
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1.0;
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      final router = GoRouter(
+        initialLocation: '/actions',
+        routes: [
+          GoRoute(
+            path: '/actions',
+            builder: (context, state) => ActionsPage(
+              repository: FakeActionRepository([buildAction()]),
+              participationStore: InMemoryActionParticipationStore(),
+            ),
+          ),
+          GoRoute(
+            path: '/communities',
+            builder: (context, state) =>
+                const Scaffold(body: Text('stub-communities')),
+          ),
+        ],
+      );
+      await tester.pumpWidget(wrapRouter(router));
+      await tester.pumpAndSettle();
+      return router;
+    }
+
+    final gate = find.byKey(const ValueKey('actions.communities'));
+    final joinedTab = find.byKey(const ValueKey('actions.tab.joined'));
+
+    // Widths below are for the test font, which is wider than Plus Jakarta
+    // Sans; the page measures the real labels, so the tiers hold for both.
+
+    testWidgets('berlabel di samping tab Aksi yang Diikuti bila muat', (
+      tester,
+    ) async {
+      await pumpGate(tester, width: 640);
+
+      expect(gate, findsOneWidget);
+      expect(
+        find.descendant(of: gate, matching: find.text('Komunitas')),
+        findsOneWidget,
+      );
+      final joined = tester.getRect(joinedTab);
+      final gateRect = tester.getRect(gate);
+      // Same row, right of the tabs, never covering them.
+      expect(gateRect.center.dy, closeTo(joined.center.dy, 4));
+      expect(gateRect.left, greaterThanOrEqualTo(joined.right));
+      expect(gateRect.right, lessThanOrEqualTo(640 - 16 + 0.5));
+      expect(tester.getSize(gate).height, greaterThanOrEqualTo(48));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('menjadi ikon bertooltip di baris tab saat agak sempit', (
+      tester,
+    ) async {
+      await pumpGate(tester, width: 500);
+
+      expect(gate, findsOneWidget);
+      expect(find.byTooltip('Buka Komunitas Pesisir'), findsOneWidget);
+      expect(
+        find.descendant(of: gate, matching: find.text('Komunitas')),
+        findsNothing,
+      );
+      final joined = tester.getRect(joinedTab);
+      final gateRect = tester.getRect(gate);
+      expect(gateRect.center.dy, closeTo(joined.center.dy, 4));
+      // Both tabs stay fully visible beside the icon.
+      expect(joined.right, lessThanOrEqualTo(gateRect.left));
+      expect(tester.getSize(gate).width, greaterThanOrEqualTo(48));
+      expect(tester.getSize(gate).height, greaterThanOrEqualTo(48));
+    });
+
+    testWidgets('pindah ke baris judul saat tab butuh seluruh lebar', (
+      tester,
+    ) async {
+      await pumpGate(tester, width: 320, textScale: 1.3);
+
+      // One gate only, above the tabs, which keep the full row.
+      expect(gate, findsOneWidget);
+      expect(find.byTooltip('Buka Komunitas Pesisir'), findsOneWidget);
+      expect(
+        tester.getRect(gate).bottom,
+        lessThanOrEqualTo(tester.getRect(joinedTab).top + 1),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('membuka /communities dan bisa kembali', (tester) async {
+      final router = await pumpGate(tester, width: 640);
+
+      await tester.tap(gate);
+      await tester.pumpAndSettle();
+      expect(find.text('stub-communities'), findsOneWidget);
+      expect(router.canPop(), isTrue);
+
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(ActionsPage), findsOneWidget);
+    });
+  });
 }

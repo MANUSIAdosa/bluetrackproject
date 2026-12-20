@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_segmented_button_style.dart';
 import '../../../shared/widgets/app_page_bar.dart';
 import '../../../shared/widgets/empty_state.dart';
@@ -128,23 +131,38 @@ class _ActionsPageState extends State<ActionsPage>
 
   @override
   Widget build(BuildContext context) {
+    final agendaLabel = context.tr('action.tab.agenda');
+    final joinedLabel = context.tr('action.tab.joined');
+    final gatePlacement = _placeCommunitiesGate(context, [
+      agendaLabel,
+      joinedLabel,
+    ]);
+
     return Scaffold(
       appBar: AppPageBar(
         title: Text(context.tr('nav.aksi')),
-        bottom: TabBar(
-          controller: _tabController,
-          isScrollable: true,
-          tabAlignment: TabAlignment.start,
-          tabs: [
-            Tab(
-              key: const ValueKey('actions.tab.agenda'),
-              text: context.tr('action.tab.agenda'),
+        actions: gatePlacement == _GatePlacement.titleRow
+            ? const [_CommunitiesGate(labelled: false)]
+            : null,
+        bottom: _TabRowWithGate(
+          gate: switch (gatePlacement) {
+            _GatePlacement.tabRowLabelled => const _CommunitiesGate(
+              labelled: true,
             ),
-            Tab(
-              key: const ValueKey('actions.tab.joined'),
-              text: context.tr('action.tab.joined'),
+            _GatePlacement.tabRowIcon => const _CommunitiesGate(
+              labelled: false,
             ),
-          ],
+            _GatePlacement.titleRow => null,
+          },
+          tabBar: TabBar(
+            controller: _tabController,
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            tabs: [
+              Tab(key: const ValueKey('actions.tab.agenda'), text: agendaLabel),
+              Tab(key: const ValueKey('actions.tab.joined'), text: joinedLabel),
+            ],
+          ),
         ),
       ),
       body: _buildBody(context),
@@ -356,6 +374,142 @@ class _ActionsPageState extends State<ActionsPage>
               ),
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+/// Where the Komunitas Pesisir gate fits on this screen.
+enum _GatePlacement { tabRowLabelled, tabRowIcon, titleRow }
+
+/// The gate belongs beside the Agenda / Aksi yang Diikuti tabs: communities
+/// are where joined actions come from. Both tabs must stay fully visible, so
+/// the gate measures the real tab labels (font, text scale and language) and
+/// steps down: a labelled pill, then the same icon with a tooltip, and on
+/// very narrow screens with large text the icon moves up into the title row.
+_GatePlacement _placeCommunitiesGate(
+  BuildContext context,
+  List<String> tabLabels,
+) {
+  const tabPadding = 32.0; // Scrollable tab: 16dp label padding each side.
+  const pillChrome = 12 + 18 + 8 + 12 + 2.0; // Padding, icon, gap, border.
+  const iconWidth = 48.0;
+  const rowSpacing = AppDimens.spacingSM + AppDimens.padding;
+
+  final style = Theme.of(context).textTheme.labelLarge
+      ?.copyWith(fontWeight: FontWeight.w700);
+  double textWidth(String text) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
+
+  // AppPageBar centres its tabs in an 840dp column on wide windows.
+  final available = math.min(MediaQuery.sizeOf(context).width, 840.0);
+  final tabs = tabLabels.fold<double>(
+    0,
+    (sum, label) => sum + textWidth(label) + tabPadding,
+  );
+  final pill = textWidth(context.tr('community_entry')) + pillChrome;
+
+  if (tabs + pill + rowSpacing <= available) {
+    return _GatePlacement.tabRowLabelled;
+  }
+  if (tabs + iconWidth + rowSpacing <= available) {
+    return _GatePlacement.tabRowIcon;
+  }
+  return _GatePlacement.titleRow;
+}
+
+/// The tab bar with the gate at the end of the same row. Without a [gate]
+/// (it moved to the title row) the tabs get the full width.
+class _TabRowWithGate extends StatelessWidget implements PreferredSizeWidget {
+  const _TabRowWithGate({required this.tabBar, this.gate});
+
+  final TabBar tabBar;
+  final Widget? gate;
+
+  @override
+  Size get preferredSize => tabBar.preferredSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final gate = this.gate;
+    if (gate == null) return tabBar;
+    return Row(
+      children: [
+        Expanded(child: tabBar),
+        const SizedBox(width: AppDimens.spacingSM),
+        gate,
+        const SizedBox(width: AppDimens.padding),
+      ],
+    );
+  }
+}
+
+/// Entry to Komunitas Pesisir. A page link, not a third tab: an outlined
+/// pill with an icon, so it never looks selectable like the tabs beside it.
+class _CommunitiesGate extends StatelessWidget {
+  const _CommunitiesGate({required this.labelled});
+
+  final bool labelled;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final tooltip = context.tr('community_entry_tooltip');
+    void open() => context.push(Routes.communities);
+
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppDimens.cardRadius),
+    );
+    final side = BorderSide(color: scheme.outlineVariant);
+
+    if (!labelled) {
+      return IconButton(
+        key: const ValueKey('actions.communities'),
+        tooltip: tooltip,
+        onPressed: open,
+        icon: const Icon(Icons.diversity_3_outlined, size: 20),
+        style: IconButton.styleFrom(
+          minimumSize: const Size(40, 36),
+          tapTargetSize: MaterialTapTargetSize.padded,
+          backgroundColor: scheme.surface,
+          foregroundColor: scheme.primary,
+          side: side,
+          shape: shape,
+        ),
+      );
+    }
+
+    return Tooltip(
+      message: tooltip,
+      child: OutlinedButton.icon(
+        key: const ValueKey('actions.communities'),
+        onPressed: open,
+        icon: const Icon(Icons.diversity_3_outlined, size: 18),
+        label: Text(context.tr('community_entry'), maxLines: 1),
+        style: OutlinedButton.styleFrom(
+          // 36dp pill inside the 48dp tab row; the padded tap target keeps
+          // the touch area at 48dp.
+          minimumSize: const Size(0, 36),
+          tapTargetSize: MaterialTapTargetSize.padded,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          backgroundColor: scheme.surface,
+          // Deep ocean label: bright ocean text is under 4.5:1.
+          foregroundColor: scheme.onPrimaryContainer,
+          iconColor: scheme.primary,
+          side: side,
+          shape: shape,
+          textStyle: Theme.of(context).textTheme.labelLarge
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
       ),
     );

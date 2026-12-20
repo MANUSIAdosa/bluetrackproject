@@ -824,8 +824,6 @@ class AppLocalizations {
       'profile.shortcut.actions': 'Agenda Aksi',
       'profile.shortcut.notifications': 'Notifikasi',
       'profile.shortcut.learn': 'Belajar',
-      'profile.shortcut.actions.caption': 'Aksi yang kamu ikuti',
-      'profile.shortcut.communities.caption': 'Kenali penjaga pesisir',
       'settings.title': 'Pengaturan',
       'settings.menu.description': 'Atur preferensi dan akun Anda',
       'settings.group.preferences': 'Preferensi',
@@ -1456,6 +1454,25 @@ class AppLocalizations {
       'community_need_pendanaan': 'Pendanaan',
       'community_need_promosi': 'Promosi',
       'community_need_kajian': 'Kajian ilmiah',
+      'community_detail_jump': 'Lihat pendamping & proyek terkait',
+      'community_detail_org_title': 'Didampingi oleh',
+      'community_detail_org_open': 'Lihat profil organisasi',
+      'community_detail_org_semantics': 'Didampingi oleh {name}. {meta}.',
+      'community_detail_projects_title': 'Proyek terkait',
+      'community_detail_projects_body':
+          'Proyek BlueTrack yang sejalan dengan kegiatan komunitas ini. Ketuk proyek untuk melihat detailnya.',
+      'community_detail_support_title': 'Ikut mendukung',
+      'community_detail_support_target':
+          'Tombol di bawah membuka donasi untuk proyek pertama di atas:',
+      'community_support_fund_a': '100% donasi disalurkan ke program (Fund A)',
+      'community_support_cta': 'Dukung proyek terkait',
+      'community_support_cta_semantics':
+          'Dukung proyek terkait: {project}. Membuka langkah memilih nominal donasi.',
+      'community_support_reassure':
+          'Kamu memilih nominal di langkah berikutnya. Tidak ada pembayaran sebelum kamu mengonfirmasi.',
+      'community_links_loading': 'Memuat pendamping dan proyek terkait',
+      'community_links_error':
+          'Pendamping dan proyek terkait belum bisa dimuat.',
     },
     'en': {
       'mpa_average': 'Average index',
@@ -2242,8 +2259,6 @@ class AppLocalizations {
       'profile.shortcut.actions': 'Action Agenda',
       'profile.shortcut.notifications': 'Notifications',
       'profile.shortcut.learn': 'Learn',
-      'profile.shortcut.actions.caption': 'Actions you have joined',
-      'profile.shortcut.communities.caption': 'Meet the coast keepers',
       'settings.title': 'Settings',
       'settings.menu.description': 'Manage your preferences and account',
       'settings.group.preferences': 'Preferences',
@@ -2870,6 +2885,25 @@ class AppLocalizations {
       'community_need_pendanaan': 'Funding',
       'community_need_promosi': 'Promotion',
       'community_need_kajian': 'Scientific study',
+      'community_detail_jump': 'See partner & related projects',
+      'community_detail_org_title': 'Accompanied by',
+      'community_detail_org_open': 'View organization profile',
+      'community_detail_org_semantics': 'Accompanied by {name}. {meta}.',
+      'community_detail_projects_title': 'Related projects',
+      'community_detail_projects_body':
+          'BlueTrack projects that match this community’s work. Tap a project to see its details.',
+      'community_detail_support_title': 'Lend your support',
+      'community_detail_support_target':
+          'The button below opens the donation for the first project above:',
+      'community_support_fund_a': '100% of donations go to the program (Fund A)',
+      'community_support_cta': 'Support related project',
+      'community_support_cta_semantics':
+          'Support related project: {project}. Opens the step to choose a donation amount.',
+      'community_support_reassure':
+          'You choose the amount in the next step. Nothing is paid until you confirm.',
+      'community_links_loading': 'Loading partner and related projects',
+      'community_links_error':
+          'The partner and related projects could not be loaded.',
     },
   };
 }

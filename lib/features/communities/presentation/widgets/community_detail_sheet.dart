@@ -1,28 +1,47 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/router/routes.dart';
 import '../../../../core/state/app_state.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/coral_icon.dart';
+import '../../../explore/domain/project.dart';
+import '../../../organization/domain/organization.dart';
 import '../../domain/community.dart';
 import 'community_card.dart';
+import 'community_section_heading.dart';
+import 'community_support_chapter.dart';
 
-/// Opens the Komunitas Pesisir detail as a modal bottom sheet (step 2).
+/// What the reader chose before the sheet closed: support for one related
+/// project. The page opens the donation flow after the sheet is gone, so
+/// backing out of that flow lands on the list, not on a stale sheet.
+class CommunitySupportRequest {
+  const CommunitySupportRequest(this.projectId);
+
+  final String projectId;
+}
+
+/// Opens the Komunitas Pesisir detail as a modal bottom sheet.
 ///
 /// The sheet starts at 90% of the available height and can be pulled up to
 /// full height for reading, or down to close. It is a modal on the page's own
 /// navigator, so the list underneath keeps its search text, focus filter and
 /// scroll offset, and the system back button closes the sheet first. No route
-/// is added. The [Community] that was tapped is passed in, so the sheet needs
-/// no network and works offline.
-Future<void> showCommunityDetailSheet(
+/// is added. The [Community] that was tapped is passed in, so the story needs
+/// no network and works offline; the partner and related projects come from
+/// the bundled organization and project data.
+///
+/// Completes with a [CommunitySupportRequest] when the reader pressed the
+/// support button, or null when the sheet was simply closed.
+Future<CommunitySupportRequest?> showCommunityDetailSheet(
   BuildContext context, {
   required Community community,
 }) {
-  return showModalBottomSheet<void>(
+  return showModalBottomSheet<CommunitySupportRequest>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -84,6 +103,7 @@ abstract final class CommunityDetailIcons {
 /// Reading order answers the user's questions in turn: who they are (hero,
 /// facts) → what they do → why it matters (with one illustrative voice) →
 /// which programs run and what each one changes → what support they need →
+/// who accompanies them, which projects carry the work and how to help →
 /// a clear end with the way back. The fixed top bar keeps the close button
 /// in reach and shows the community name once the hero scrolls away, so the
 /// reader never loses track of whose profile this is.
@@ -111,6 +131,12 @@ class _CommunityDetailSheetState extends State<CommunityDetailSheet>
     duration: const Duration(milliseconds: 560),
   );
   bool _condensed = false;
+
+  /// Set while a route opened from the sheet is in flight, so a double tap
+  /// cannot push the same page twice or pop the sheet twice.
+  bool _navigating = false;
+
+  final _chapterKey = GlobalKey();
 
   @override
   void initState() {
@@ -142,7 +168,41 @@ class _CommunityDetailSheetState extends State<CommunityDetailSheet>
     if (condensed != _condensed) setState(() => _condensed = condensed);
   }
 
-  void _close() => Navigator.of(context).maybePop();
+  void _close() {
+    if (_navigating) return;
+    Navigator.of(context).maybePop();
+  }
+
+  /// The organization profile opens above the sheet; back returns here with
+  /// the reading position intact.
+  Future<void> _openOrganization(Organization organization) async {
+    if (_navigating) return;
+    _navigating = true;
+    try {
+      await context.push(Routes.orgDetailUrl(organization.id));
+    } finally {
+      _navigating = false;
+    }
+  }
+
+  /// Closes the sheet and lets the page open the donation flow.
+  void _support(Project project) {
+    if (_navigating) return;
+    _navigating = true;
+    Navigator.of(context).pop(CommunitySupportRequest(project.id));
+  }
+
+  void _jumpToChapter() {
+    final target = _chapterKey.currentContext;
+    if (target == null) return;
+    Scrollable.ensureVisible(
+      target,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 400),
+      curve: Curves.easeInOut,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -158,7 +218,12 @@ class _CommunityDetailSheetState extends State<CommunityDetailSheet>
         _Reveal(animation: _entrance, index: math.min(step++, 4), child: child);
 
     final sections = <Widget>[
-      reveal(_Hero(community: community)),
+      reveal(
+        _Hero(
+          community: community,
+          onJump: community.hasLinks ? _jumpToChapter : null,
+        ),
+      ),
       if (profile == null)
         reveal(
           Padding(
@@ -189,6 +254,14 @@ class _CommunityDetailSheetState extends State<CommunityDetailSheet>
         if (profile.needs.isNotEmpty)
           reveal(_NeedsSection(needs: profile.needs)),
       ],
+      reveal(
+        CommunitySupportChapter(
+          key: _chapterKey,
+          community: community,
+          onOpenOrganization: _openOrganization,
+          onSupport: _support,
+        ),
+      ),
       reveal(_Closure(name: community.name, onBack: _close)),
     ];
 
@@ -202,7 +275,10 @@ class _CommunityDetailSheetState extends State<CommunityDetailSheet>
           _TopBar(name: community.name, condensed: _condensed, onClose: _close),
           const _OfflineNote(),
           Expanded(
-            child: ListView(
+            // One bounded profile, built in full: the hero's jump link can
+            // then reach the support chapter at the end (a lazy list would
+            // not have built it yet), and scrolling only repaints.
+            child: SingleChildScrollView(
               key: const ValueKey('community-detail-scroll'),
               controller: widget.controller,
               padding: EdgeInsets.fromLTRB(
@@ -211,7 +287,10 @@ class _CommunityDetailSheetState extends State<CommunityDetailSheet>
                 AppDimens.padding,
                 AppDimens.spacingXL + bottomInset,
               ),
-              children: sections,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: sections,
+              ),
             ),
           ),
         ],
@@ -409,9 +488,13 @@ class _OfflineNote extends StatelessWidget {
 /// three facts. A soft tint of the focus hue with faint wave lines sets the
 /// scene; every text stays in ink for contrast.
 class _Hero extends StatelessWidget {
-  const _Hero({required this.community});
+  const _Hero({required this.community, this.onJump});
 
   final Community community;
+
+  /// Scrolls to the support chapter; null hides the link (no partner and no
+  /// related projects in the data).
+  final VoidCallback? onJump;
 
   @override
   Widget build(BuildContext context) {
@@ -523,6 +606,28 @@ class _Hero extends StatelessWidget {
                 ],
                 const SizedBox(height: AppDimens.spacingLG),
                 _FactStrip(community: community, lang: lang),
+                if (onJump case final onJump?) ...[
+                  const SizedBox(height: AppDimens.spacingSM),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      key: const ValueKey('community-detail-jump'),
+                      onPressed: onJump,
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                        foregroundColor: scheme.onPrimaryContainer,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppDimens.spacingSM,
+                        ),
+                        textStyle: theme.textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      icon: const Icon(Icons.arrow_downward, size: 18),
+                      label: Text(context.tr('community_detail_jump')),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -709,43 +814,6 @@ class _ShoreWavesPainter extends CustomPainter {
 
 // --- Sections ----------------------------------------------------------------
 
-/// Section title: theme-coloured icon plus a bold heading, the same icon +
-/// label pairing as the Profil and Pengaturan group headers, one size up for
-/// a reading surface.
-class _SectionHeading extends StatelessWidget {
-  const _SectionHeading({required this.icon, required this.title});
-
-  final IconData icon;
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Semantics(
-      header: true,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Icon(icon, size: 20, color: theme.colorScheme.primary),
-          ),
-          const SizedBox(width: AppDimens.spacingSM),
-          Expanded(
-            child: Text(
-              title,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: theme.colorScheme.onSurface,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Space above every section after the hero: whitespace, not boxes, groups
 /// the story.
 const _sectionGap = 32.0;
@@ -771,7 +839,7 @@ class _AboutSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (summary != null) ...[
-            _SectionHeading(
+            CommunitySectionHeading(
               icon: Icons.groups_outlined,
               title: context.tr('community_detail_about_title'),
             ),
@@ -786,7 +854,7 @@ class _AboutSection extends StatelessWidget {
           ],
           if (profile.activities.isNotEmpty) ...[
             if (summary != null) const SizedBox(height: _sectionGap),
-            _SectionHeading(
+            CommunitySectionHeading(
               icon: Icons.waves,
               title: context.tr('community_detail_activities_title'),
             ),
@@ -909,7 +977,7 @@ class _WhySection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (why != null) ...[
-            _SectionHeading(
+            CommunitySectionHeading(
               icon: Icons.lightbulb_outline,
               title: context.tr('community_detail_why_title'),
             ),
@@ -1080,7 +1148,7 @@ class _ProgramsSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _SectionHeading(
+          CommunitySectionHeading(
             icon: Icons.event_repeat_outlined,
             title: context.tr('community_detail_programs_title'),
           ),
@@ -1215,8 +1283,9 @@ class _ProgramRow extends StatelessWidget {
   }
 }
 
-/// Support needs as read-only chips. Step 2 only informs; ways to help come
-/// in a later step, so nothing here is tappable.
+/// Support needs as read-only chips: they describe the community, and the
+/// way to act on them is the support chapter below, so nothing here is
+/// tappable (a chip that does nothing would invite a wrong tap).
 class _NeedsSection extends StatelessWidget {
   const _NeedsSection({required this.needs});
 
@@ -1235,19 +1304,10 @@ class _NeedsSection extends StatelessWidget {
         children: [
           Divider(height: 1, thickness: 1, color: scheme.outlineVariant),
           const SizedBox(height: _sectionGap),
-          _SectionHeading(
-            icon: Icons.handshake_outlined,
+          CommunitySectionHeading(
+            icon: Icons.inventory_2_outlined,
             title: context.tr('community_detail_needs_title'),
-          ),
-          const SizedBox(height: AppDimens.spacingXS),
-          Padding(
-            padding: const EdgeInsets.only(left: 28),
-            child: Text(
-              context.tr('community_detail_needs_body'),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
+            subtitle: context.tr('community_detail_needs_body'),
           ),
           const SizedBox(height: AppDimens.spacingMD),
           Wrap(

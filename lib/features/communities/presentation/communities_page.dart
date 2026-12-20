@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/router/routes.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_page_bar.dart';
@@ -68,7 +70,17 @@ class _CommunitiesPageState extends ConsumerState<CommunitiesPage> {
     setState(() => _highlightedId = community.id);
 
     try {
-      await showCommunityDetailSheet(context, community: community);
+      final request = await showCommunityDetailSheet(
+        context,
+        community: community,
+      );
+      // The support button closed the sheet; the existing donation flow
+      // opens from here, so backing out of it returns to this list with its
+      // search, filter and scroll position unchanged. The guard stays up
+      // until the flow is popped, so no second sheet can open under it.
+      if (request != null && mounted) {
+        await context.push(Routes.donationUrl(request.projectId));
+      }
     } finally {
       _sheetOpen = false;
       if (mounted) {

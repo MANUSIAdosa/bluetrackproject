@@ -76,7 +76,23 @@ Community? _parseRow(Map<String, dynamic> row) {
     focus: focus,
     members: members.toInt(),
     profile: _parseProfile(row['profile']),
+    orgId: _nonEmptyString(row['orgId']),
+    projectIds: _parseIds(row['projectIds']),
   );
+}
+
+String? _nonEmptyString(Object? raw) =>
+    raw is String && raw.trim().isNotEmpty ? raw.trim() : null;
+
+/// Distinct non-empty ids in their original order.
+List<String> _parseIds(Object? raw) {
+  if (raw is! List) return const [];
+  final ids = <String>[];
+  for (final item in raw) {
+    final id = _nonEmptyString(item);
+    if (id != null && !ids.contains(id)) ids.add(id);
+  }
+  return ids;
 }
 
 /// The detail is optional and parsed leniently: a malformed part drops only
