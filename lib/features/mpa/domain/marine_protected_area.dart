@@ -76,7 +76,7 @@ class MpaResults {
       items.fold<double>(0, (sum, area) => sum + area.areaKm2);
 }
 
-String healthBand(int score) => score < 50
+String healthBand(num score) => score < 50
     ? 'risk'
     : score < 70
     ? 'watch'

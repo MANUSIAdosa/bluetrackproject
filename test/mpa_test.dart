@@ -109,7 +109,7 @@ void main() {
     await tester.tap(find.text('Mangrove').first);
     await tester.pumpAndSettle();
     expect(find.text('Kawasan tidak ditemukan'), findsOneWidget);
-    expect(find.text('Rata-rata indeks · —'), findsOneWidget);
+    expect(find.text('—'), findsOneWidget);
     expect(find.text('0 kawasan · total 0 km²'), findsOneWidget);
     await tester.dragFrom(const Offset(180, 680), const Offset(0, -450));
     await tester.pumpAndSettle();
@@ -159,9 +159,11 @@ void main() {
     await showPage(tester, _Repository(areas));
     await tester.enterText(find.byType(TextField), 'Teluk');
     await tester.pumpAndSettle(const Duration(milliseconds: 350));
+    await tester.ensureVisible(find.text('Terumbu Karang').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Terumbu Karang').first);
     await tester.pumpAndSettle();
-    expect(find.text('Rata-rata indeks · 61,5'), findsOneWidget);
+    expect(find.text('61,5/100'), findsOneWidget);
     await tester.tap(find.text('Indeks tertinggi'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Indeks terendah'));

@@ -10,6 +10,7 @@ import '../../../core/router/routes.dart';
 import '../../../shared/widgets/app_page_bar.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_state.dart';
+import '../../../shared/widgets/filter_chip_row.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/offline_banner.dart';
 import '../../../shared/widgets/skeleton.dart';
@@ -27,6 +28,12 @@ const _icons = {
   'mangrove': Icons.forest_outlined,
   'terumbu_karang': Icons.hub_outlined,
   'lamun': Icons.grass,
+};
+
+const _bandIcons = {
+  'risk': Icons.warning_amber,
+  'watch': Icons.visibility_outlined,
+  'healthy': Icons.check_circle_outline,
 };
 
 class MpaPage extends ConsumerStatefulWidget {
@@ -70,18 +77,23 @@ class _MpaPageState extends ConsumerState<MpaPage> {
     final data = ref.watch(provider);
     return Scaffold(
       appBar: AppPageBar(
-        leading: BackButton(
-          onPressed: () {
-            if (Navigator.canPop(context)) {
-              Navigator.pop(context);
-            } else {
-              context.go(Routes.explore);
-            }
-          },
+        leading: Center(
+          child: BackButton(
+            onPressed: () {
+              if (Navigator.canPop(context)) {
+                Navigator.pop(context);
+              } else {
+                context.go(Routes.explore);
+              }
+            },
+          ),
         ),
-        title: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(context.tr('mpa_title')),
+        title: Padding(
+          padding: const EdgeInsets.only(right: AppDimens.padding),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(context.tr('mpa_title')),
+          ),
         ),
       ),
       body: SafeArea(
@@ -94,21 +106,26 @@ class _MpaPageState extends ConsumerState<MpaPage> {
               children: [
                 const OfflineBanner(),
                 Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.symmetric(vertical: 16),
                   child: data.when(
                     loading: () => Semantics(
                       label: context.tr('common.loading'),
-                      child: const Column(
-                        children: [
-                          SkeletonCard(),
-                          SkeletonCard(),
-                          SkeletonCard(),
-                        ],
+                      child: const _Gutter(
+                        child: Column(
+                          spacing: 12,
+                          children: [
+                            SkeletonCard(),
+                            SkeletonCard(),
+                            SkeletonCard(),
+                          ],
+                        ),
                       ),
                     ),
-                    error: (_, _) => ErrorState(
-                      message: context.tr('mpa_error'),
-                      onRetry: () => ref.invalidate(provider),
+                    error: (_, _) => _Gutter(
+                      child: ErrorState(
+                        message: context.tr('mpa_error'),
+                        onRetry: () => ref.invalidate(provider),
+                      ),
                     ),
                     skipLoadingOnRefresh: false,
                     data: _content,
@@ -134,7 +151,6 @@ class _MpaPageState extends ConsumerState<MpaPage> {
       if (_order == 'name' || score == 0) return a.name.compareTo(b.name);
       return _order == 'highest' ? -score : score;
     });
-    final average = results.average;
     final numbers = NumberFormat.decimalPattern(
       Localizations.localeOf(context).languageCode,
     );
@@ -144,171 +160,213 @@ class _MpaPageState extends ConsumerState<MpaPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          context.tr('monitoring_sampleData'),
-          style: theme.textTheme.labelMedium,
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: _search,
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search),
-            hintText: context.tr('mpa_search'),
-            hintMaxLines: 2,
-          ),
-          onChanged: (text) {
-            _timer?.cancel();
-            _timer = Timer(
-              const Duration(milliseconds: 300),
-              () => setState(() => _query = text.trim()),
-            );
-          },
-        ),
-        const SizedBox(height: 16),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(context.tr('mpa_zone'), style: theme.textTheme.titleSmall),
-            if (active && results.items.isNotEmpty)
-              TextButton(
-                onPressed: _reset,
-                child: Text(context.tr('p03_filter_reset')),
-              ),
-          ],
-        ),
-        _Choices(
-          options: _zones,
-          selected: _zone,
-          onSelect: (id) => setState(() => _zone = id),
-        ),
-        const SizedBox(height: 8),
-        Text(context.tr('mpa_ecosystem'), style: theme.textTheme.titleSmall),
-        _Choices(
-          options: {for (final id in _icons.keys) id: 'cat.$id'},
-          selected: _ecosystem,
-          onSelect: (id) => setState(() => _ecosystem = id),
-        ),
-        const SizedBox(height: 16),
-        Semantics(
-          liveRegion: true,
+        _Gutter(
           child: Text(
-            context.tr('mpa_summary', {
-              'count': numbers.format(results.items.length),
-              'area': numbers.format(results.totalKm2),
-            }),
-            style: theme.textTheme.titleMedium,
+            context.tr('monitoring_sampleData'),
+            style: theme.textTheme.labelMedium,
           ),
         ),
-        Text(
-          "${context.tr('mpa_average')} · ${average == null ? '—' : numbers.format(average)}",
-          style: theme.textTheme.titleMedium,
-        ),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          children: [
-            TextButton.icon(
-              onPressed: () => _legend(context),
-              icon: const Icon(Icons.info_outline),
-              label: Text(context.tr('mpa_legend')),
+        const SizedBox(height: 8),
+        _Gutter(
+          child: TextField(
+            controller: _search,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              hintText: context.tr('mpa_search'),
+              hintMaxLines: 2,
             ),
-            PopupMenuButton<String>(
-              initialValue: _order,
-              onSelected: (value) => setState(() => _order = value),
-              itemBuilder: (context) => [
-                for (final id in ['highest', 'lowest', 'name'])
-                  PopupMenuItem(value: id, child: Text(context.tr('mpa_$id'))),
-              ],
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.sort),
-                    const SizedBox(width: 6),
-                    Flexible(child: Text(context.tr('mpa_$_order'))),
-                  ],
+            onChanged: (text) {
+              _timer?.cancel();
+              _timer = Timer(
+                const Duration(milliseconds: 300),
+                () => setState(() => _query = text.trim()),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 16),
+        _Gutter(
+          child: Text(
+            context.tr('mpa_zone'),
+            style: theme.textTheme.titleSmall,
+          ),
+        ),
+        _choices(_zones, _zone, (id) => setState(() => _zone = id)),
+        const SizedBox(height: 4),
+        _Gutter(
+          child: Text(
+            context.tr('mpa_ecosystem'),
+            style: theme.textTheme.titleSmall,
+          ),
+        ),
+        _choices(
+          {for (final id in _icons.keys) id: 'cat.$id'},
+          _ecosystem,
+          (id) => setState(() => _ecosystem = id),
+        ),
+        const SizedBox(height: 8),
+        _Gutter(
+          child: _Summary(results: results, numbers: numbers),
+        ),
+        _Gutter(
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              PopupMenuButton<String>(
+                initialValue: _order,
+                onSelected: (value) => setState(() => _order = value),
+                itemBuilder: (context) => [
+                  for (final id in ['highest', 'lowest', 'name'])
+                    PopupMenuItem(
+                      value: id,
+                      child: Text(context.tr('mpa_$id')),
+                    ),
+                ],
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.sort, size: 20),
+                      const SizedBox(width: 6),
+                      Flexible(child: Text(context.tr('mpa_$_order'))),
+                      const Icon(Icons.arrow_drop_down, size: 20),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+              if (active && results.items.isNotEmpty)
+                TextButton(
+                  onPressed: _reset,
+                  child: Text(context.tr('p03_filter_reset')),
+                ),
+            ],
+          ),
         ),
         if (results.items.isEmpty)
-          EmptyState(
-            title: context.tr('mpa_empty'),
-            message: context.tr('mpa_suggestion'),
-            actionLabel: context.tr('p03_filter_reset'),
-            onAction: _reset,
+          _Gutter(
+            child: EmptyState(
+              title: context.tr('mpa_empty'),
+              message: context.tr('mpa_suggestion'),
+              actionLabel: context.tr('p03_filter_reset'),
+              onAction: _reset,
+            ),
           ),
         for (final area in results.items)
-          _AreaCard(area: area, numbers: numbers),
+          _Gutter(
+            child: _AreaCard(area: area, numbers: numbers),
+          ),
       ],
     );
   }
+
+  Widget _choices(
+    Map<String, String> options,
+    String selected,
+    ValueChanged<String> onSelected,
+  ) => FilterChipRow(
+    selectedId: selected,
+    onSelected: onSelected,
+    options: [
+      for (final option in {'': 'cat.semua', ...options}.entries)
+        ChipOption(id: option.key, label: context.tr(option.value)),
+    ],
+  );
 }
 
-class _Choices extends StatelessWidget {
-  const _Choices({
-    required this.options,
-    required this.selected,
-    required this.onSelect,
-  });
-  final Map<String, String> options;
-  final String selected;
-  final ValueChanged<String> onSelect;
+/// Page gutter. The chip rows skip it so they scroll to the screen edge.
+class _Gutter extends StatelessWidget {
+  const _Gutter({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: AppDimens.padding),
+    child: child,
+  );
+}
+
+/// The average index leads because it answers how healthy the listed areas
+/// are; the count and the protected area support it.
+class _Summary extends StatelessWidget {
+  const _Summary({required this.results, required this.numbers});
+
+  final MpaResults results;
+  final NumberFormat numbers;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Wrap(
-      spacing: 8,
-      runSpacing: 6,
-      children: [
-        for (final option in {'': 'cat.semua', ...options}.entries)
-          Semantics(
-            selected: selected == option.key,
-            child: TextButton(
-              style: TextButton.styleFrom(
-                minimumSize: const Size(48, 48),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppDimens.cardRadius),
-                ),
-                backgroundColor: selected == option.key
-                    ? colors.primaryContainer
-                    : colors.surface,
-                foregroundColor: selected == option.key
-                    ? colors.onPrimaryContainer
-                    : colors.onSurface,
-                side: BorderSide(
-                  color: selected == option.key
-                      ? colors.primary
-                      : colors.outlineVariant,
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onPrimaryContainer;
+    final average = results.average;
+    final band = average == null ? null : healthBand(average);
+    final oneDecimal = NumberFormat.decimalPattern(
+      Localizations.localeOf(context).languageCode,
+    )..maximumFractionDigits = 1;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primaryContainer,
+        borderRadius: BorderRadius.circular(AppDimens.cardRadius),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            context.tr('mpa_average'),
+            style: theme.textTheme.titleSmall?.copyWith(color: color),
+          ),
+          Wrap(
+            spacing: 12,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                average == null ? '—' : '${oneDecimal.format(average)}/100',
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
-              onPressed: () => onSelect(option.key),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (selected == option.key) ...[
-                    const Icon(Icons.check, size: 16),
+              if (band != null)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(_bandIcons[band], size: 20, color: color),
                     const SizedBox(width: 4),
-                  ],
-                  Flexible(
-                    child: Text(
-                      context.tr(option.value),
-                      textAlign: TextAlign.center,
+                    Flexible(
+                      child: Text(
+                        context.tr('mpa_$band'),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: color,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              context.tr('mpa_summary', {
+                'count': numbers.format(results.items.length),
+                'area': numbers.format(results.totalKm2),
+              }),
+              style: theme.textTheme.bodyMedium?.copyWith(color: color),
             ),
           ),
-      ],
+          TextButton.icon(
+            style: TextButton.styleFrom(padding: EdgeInsets.zero),
+            onPressed: () => _legend(context),
+            icon: const Icon(Icons.info_outline),
+            label: Text(context.tr('mpa_legend')),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -344,7 +402,12 @@ class _AreaCard extends StatelessWidget {
                   runSpacing: 4,
                   alignment: WrapAlignment.spaceBetween,
                   children: [
-                    Text(area.name, style: theme.textTheme.titleMedium),
+                    Text(
+                      area.name,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                     Text(
                       '${numbers.format(area.areaKm2)} km²',
                       style: theme.textTheme.titleMedium?.copyWith(
@@ -384,9 +447,20 @@ class _AreaCard extends StatelessWidget {
                 spacing: 12,
                 runSpacing: 6,
                 children: [
-                  Text(
-                    "${area.healthScore}/100 · ${context.tr('mpa_${healthBand(area.healthScore)}')}",
-                    style: theme.textTheme.titleSmall,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(_bandIcons[healthBand(area.healthScore)], size: 20),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          "${area.healthScore}/100 · ${context.tr('mpa_${healthBand(area.healthScore)}')}",
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   Row(
                     mainAxisSize: MainAxisSize.min,
@@ -441,13 +515,13 @@ void _legend(BuildContext context) {
             context.tr('mpa_legend'),
             style: Theme.of(context).textTheme.titleLarge,
           ),
-          for (final (key, range, icon) in [
-            ('risk', '0–49', Icons.warning_amber),
-            ('watch', '50–69', Icons.visibility_outlined),
-            ('healthy', '70–100', Icons.check_circle_outline),
+          for (final (key, range) in [
+            ('risk', '0–49'),
+            ('watch', '50–69'),
+            ('healthy', '70–100'),
           ])
             ListTile(
-              leading: Icon(icon),
+              leading: Icon(_bandIcons[key]),
               title: Text('${context.tr("mpa_$key")} $range'),
             ),
           TextButton(

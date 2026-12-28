@@ -122,22 +122,27 @@ class AppBottomNavigationBar extends ConsumerWidget {
     final unreadCount = ref.watch(unreadCountProvider);
     final scheme = Theme.of(context).colorScheme;
 
-    return NavigationBar(
-      selectedIndex: selectedIndex,
-      onDestinationSelected: onDestinationSelected,
-      destinations: [
-        for (final tab in tabs)
-          NavigationDestination(
-            icon: _shellDestinationIcon(tab, unreadCount, scheme: scheme),
-            selectedIcon: _shellDestinationIcon(
-              tab,
-              unreadCount,
-              scheme: scheme,
-              selected: true,
+    // Four destinations share a compact width, so labels stop growing before
+    // a word such as "Dampakku" has to break in the middle.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.15,
+      child: NavigationBar(
+        selectedIndex: selectedIndex,
+        onDestinationSelected: onDestinationSelected,
+        destinations: [
+          for (final tab in tabs)
+            NavigationDestination(
+              icon: _shellDestinationIcon(tab, unreadCount, scheme: scheme),
+              selectedIcon: _shellDestinationIcon(
+                tab,
+                unreadCount,
+                scheme: scheme,
+                selected: true,
+              ),
+              label: tab.label(context),
             ),
-            label: tab.label(context),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
