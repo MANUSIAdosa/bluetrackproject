@@ -44,14 +44,16 @@ class RestorationPage extends ConsumerWidget {
     final data = ref.watch(programsProvider);
     return Scaffold(
       appBar: AppPageBar(
-        leading: BackButton(
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go(Routes.explore);
-            }
-          },
+        leading: Center(
+          child: BackButton(
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go(Routes.explore);
+              }
+            },
+          ),
         ),
         title: FittedBox(child: Text(context.tr('restoration_title'))),
       ),
@@ -67,6 +69,7 @@ class RestorationPage extends ConsumerWidget {
                   child: data.when(
                     skipLoadingOnRefresh: false,
                     loading: () => const Column(
+                      spacing: 12,
                       children: [
                         SkeletonCard(),
                         SkeletonCard(),
@@ -316,10 +319,11 @@ class _Details extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        m.done ? Icons.check_circle_outline : Icons.schedule,
-                        color: Theme.of(context).colorScheme.secondary,
-                      ),
+                      Icon(switch (m.statusAt(DateTime.now())) {
+                        StepStatus.done => Icons.check_circle_outline,
+                        StepStatus.scheduled => Icons.schedule,
+                        StepStatus.overdue => Icons.update,
+                      }, color: Theme.of(context).colorScheme.secondary),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -330,7 +334,11 @@ class _Details extends StatelessWidget {
                               style: Theme.of(context).textTheme.titleSmall,
                             ),
                             Text(
-                              '${DateFormat.yMMMd(context.lang).format(m.date)} · ${m.done ? context.pick("Selesai", "Completed") : context.pick("Terjadwal", "Scheduled")}',
+                              '${DateFormat.yMMMd(context.lang).format(m.date)} · ${switch (m.statusAt(DateTime.now())) {
+                                StepStatus.done => context.pick("Selesai", "Completed"),
+                                StepStatus.scheduled => context.pick("Terjadwal", "Scheduled"),
+                                StepStatus.overdue => context.pick("Belum diperbarui", "Not yet updated"),
+                              }}',
                             ),
                           ],
                         ),
@@ -503,69 +511,90 @@ class _Evidence extends StatelessWidget {
     final available = photos.where((e) => e.$2 != null).toList();
     final paths = available.map((e) => e.$2!).toList();
     final missing = context.pick('Foto belum tersedia', 'Photo unavailable');
+    Widget open(String label, String path, double height) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Semantics(
+        button: true,
+        image: true,
+        label:
+            '$label · ${context.name(p)} · ${context.pick('Ketuk untuk memperbesar', 'Tap to enlarge')}',
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (c) => Theme(
+                data: Theme.of(c)
+                    .copyWith(iconButtonTheme: const IconButtonThemeData()),
+                child: ZoomablePhotoViewer(
+                  photoPaths: paths,
+                  initialIndex: available.indexOf((label, path)),
+                  closeLabel: c.pick('Tutup', 'Close'),
+                  errorLabel: missing,
+                  counterLabel: (n, total) => '${n + 1} / $total',
+                ),
+              ),
+            ),
+          ),
+          child: Column(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.asset(
+                  path,
+                  width: double.infinity,
+                  height: height,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => Text(missing),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  const Icon(Icons.zoom_in, size: 20),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text('$label · ${context.name(p)}')),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         context.heading(
           context.pick('Dokumentasi lokasi', 'Site documentation'),
         ),
-        for (final (label, path) in photos)
-          if (path == null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
-              child: Text('$label · $missing'),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Semantics(
-                button: true,
-                image: true,
-                label:
-                    '$label · ${context.name(p)} · ${context.pick('Ketuk untuk memperbesar', 'Tap to enlarge')}',
-                excludeSemantics: true,
-                child: InkWell(
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (c) => Theme(
-                        data: Theme.of(c).copyWith(
-                          iconButtonTheme: const IconButtonThemeData(),
-                        ),
-                        child: ZoomablePhotoViewer(
-                          photoPaths: paths,
-                          initialIndex: available.indexOf((label, path)),
-                          closeLabel: c.pick('Tutup', 'Close'),
-                          errorLabel: missing,
-                          counterLabel: (n, total) => '${n + 1} / $total',
-                        ),
-                      ),
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(16),
-                        child: Image.asset(
-                          path,
-                          width: double.infinity,
-                          height: 154,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Text(missing),
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          const Icon(Icons.zoom_in),
-                          const SizedBox(width: 6),
-                          Expanded(child: Text('$label · ${context.name(p)}')),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+        if (p.beforePhoto != null && p.afterPhoto != null) ...[
+          Text(
+            context.pick(
+              'Ilustrasi simulasi, bukan foto lapangan',
+              'Simulated illustration, not a site photo',
             ),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          if (MediaQuery.textScalerOf(context).scale(14) > 21)
+            for (final (label, path) in available) open(label, path!, 200)
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: [
+                for (final (label, path) in available)
+                  Expanded(child: open(label, path!, 118)),
+              ],
+            ),
+        ] else
+          for (final (label, path) in photos)
+            if (path == null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Text('$label · $missing'),
+              )
+            else
+              open(label, path, 154),
         context.heading(context.pick('Status program', 'Program status')),
         if (p.verified)
           Semantics(
@@ -580,6 +609,7 @@ class _Evidence extends StatelessWidget {
               child: Row(
                 children: [
                   VerifiedBadge(compact: true, onTap: () => _explain(context)),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: Text(context.pick('Terverifikasi', 'Verified')),
                   ),
@@ -617,6 +647,7 @@ class _Evidence extends StatelessWidget {
               children: [
                 for (final project in projects)
                   Card(
+                    margin: const EdgeInsets.only(bottom: 8),
                     child: ListTile(
                       title: Text(project.title),
                       trailing: const Icon(Icons.chevron_right),

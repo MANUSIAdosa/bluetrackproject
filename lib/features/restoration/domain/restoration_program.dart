@@ -31,6 +31,8 @@ class RestorationProgram {
   }
 }
 
+enum StepStatus { done, scheduled, overdue }
+
 class RestorationStep {
   final DateTime date;
   final String id, en;
@@ -40,4 +42,12 @@ class RestorationStep {
       id = j['id'],
       en = j['en'],
       done = j['done'];
+
+  /// A step is only overdue from the day after its date; it is never marked
+  /// done just because the date has passed.
+  StepStatus statusAt(DateTime now) {
+    if (done) return StepStatus.done;
+    final today = DateTime(now.year, now.month, now.day);
+    return date.isBefore(today) ? StepStatus.overdue : StepStatus.scheduled;
+  }
 }

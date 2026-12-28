@@ -246,6 +246,7 @@ class _ProjectDetailPageState extends State<ProjectDetailPage>
   }
 
   Widget _buildHeader(Project project, String lang) {
+    final largeText = MediaQuery.textScalerOf(context).scale(14) > 21;
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -282,12 +283,26 @@ class _ProjectDetailPageState extends State<ProjectDetailPage>
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    project.orgName,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        project.orgName,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      // Large text: the badge moves below so it does not
+                      // squeeze the name into broken words.
+                      if (project.orgVerified && largeText)
+                        VerifiedBadge(
+                          onTap: () => showVerificationSheet(
+                            context,
+                            orgId: project.orgId,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                if (project.orgVerified)
+                if (project.orgVerified && !largeText)
                   VerifiedBadge(
                     onTap: () =>
                         showVerificationSheet(context, orgId: project.orgId),

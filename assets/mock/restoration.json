@@ -53,8 +53,8 @@
         "done": false
       }
     ],
-    "beforePhoto": null,
-    "afterPhoto": null,
+    "beforePhoto": "assets/images/restoration/mangrove_before.jpg",
+    "afterPhoto": "assets/images/restoration/mangrove_after.jpg",
     "verified": true,
     "projectIds": [
       "p03",
@@ -115,8 +115,8 @@
         "done": false
       }
     ],
-    "beforePhoto": null,
-    "afterPhoto": null,
+    "beforePhoto": "assets/images/restoration/coral_before.jpg",
+    "afterPhoto": "assets/images/restoration/coral_after.jpg",
     "verified": true,
     "projectIds": [
       "p02",
@@ -178,8 +178,8 @@
         "done": false
       }
     ],
-    "beforePhoto": null,
-    "afterPhoto": null,
+    "beforePhoto": "assets/images/restoration/seagrass_before.jpg",
+    "afterPhoto": "assets/images/restoration/seagrass_after.jpg",
     "verified": false,
     "projectIds": [
       "p05",

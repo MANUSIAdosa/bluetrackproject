@@ -146,13 +146,11 @@ void main() {
         if (i == 2) {
           expect(find.text('Program belum diverifikasi'), findsOneWidget);
         }
-        if (i != 2) {
-          await tap('Ilustrasi · $name');
-          expect(find.byType(ZoomablePhotoViewer), findsOneWidget);
-          expect(find.text('1 / 1'), findsOneWidget);
-          await wait();
-          await back();
-        }
+        await tap('Sesudah · $name');
+        expect(find.byType(ZoomablePhotoViewer), findsOneWidget);
+        expect(find.text('2 / 2'), findsOneWidget);
+        await wait();
+        await back();
         if (i == 0) {
           await tap('Terverifikasi');
           expect(find.text('Verifikasi program'), findsOneWidget);
